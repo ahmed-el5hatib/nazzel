@@ -233,7 +233,13 @@ export default function App() {
           <button className="ghost small" onClick={() => window.nazzel.clearFinished()}>
             Clear finished
           </button>
-          <button className="ghost small" onClick={() => window.nazzel.openFolder()}>
+          <button
+            className="ghost small"
+            onClick={async () => {
+              const result = await window.nazzel.openFolder()
+              if (!result.ok) flash(result.reason ?? 'مش قادر يفتح الفولدر')
+            }}
+          >
             Open folder
           </button>
         </div>
@@ -260,7 +266,10 @@ export default function App() {
               onResume={(id) => window.nazzel.resume(id)}
               onCancel={(id) => window.nazzel.cancel(id)}
               onRemove={(id) => window.nazzel.remove(id)}
-              onReveal={(id) => window.nazzel.reveal(id)}
+              onReveal={async (id) => {
+                const result = await window.nazzel.reveal(id)
+                if (!result.ok) flash(result.reason ?? 'مش قادر يفتح مكان الملف')
+              }}
             />
           ))
         )}
