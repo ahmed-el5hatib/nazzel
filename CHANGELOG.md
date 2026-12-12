@@ -13,7 +13,7 @@ GitHub release: the Setup first, the portable second.
   `.nzlpart` in the Downloads folder for good.
 - Pause and resume were checked end to end: a paused download resumes from its offset and
   the finished file matches the source byte for byte.
-- Assets: {{ASSETS_0110}}
+- Assets: Setup 196,680,525 bytes, portable 181,926,596 bytes, AppImage 240,228,386 bytes, deb 201,348,400 bytes
 
 ## 0.1.9 - 2026-12-12
 
