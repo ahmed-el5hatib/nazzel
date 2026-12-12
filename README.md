@@ -32,10 +32,10 @@ the file behind a link. Chrome and Edge, loaded from the `extension` folder, no 
 
 ![The browser extension](docs/screenshots/extension-browser.webp)
 
-It ships as a load-unpacked extension on purpose: the Chrome Web Store costs a one-time
-$5 developer registration and this project does not spend money on distribution. Steps
-for Edge and Chrome are in [extension/README.md](extension/README.md): load the folder,
-paste the token from **Settings → Browser extension**, click the toolbar button.
+It is installed unpacked from this repository, on purpose, and it is not published to
+any store. Steps for Edge and Chrome are in [extension/README.md](extension/README.md):
+load the `extension` folder, paste the token from **Settings → Browser extension**, then
+click the toolbar button.
 
 ## What it does
 
