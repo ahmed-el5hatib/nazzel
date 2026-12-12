@@ -260,3 +260,38 @@ jobs:
             echo '```'
           } >> "$notes"
           gh release edit "$tag" --notes-file "$notes"
+
+      # The links he shares must keep working after the next release, without
+      # anyone editing them. A rolling "latest" release holds copies of the four
+      # files under fixed names, so each link is stable and the bytes behind it
+      # are always the newest build. It is marked not-latest on purpose: the
+      # versioned release stays the one GitHub calls latest, which is what
+      # electron-updater reads, so auto-update is unaffected.
+      - name: Point the stable download links at this build
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          tag="${GITHUB_REF_NAME}"
+          ver="${tag#v}"
+          rm -rf stable && mkdir stable
+          gh release download "$tag" --pattern '*.exe' --dir stable
+          gh release download "$tag" --pattern '*.AppImage' --dir stable
+          gh release download "$tag" --pattern '*.deb' --dir stable
+          mv stable/Nazzel-Setup-${ver}.exe stable/Nazzel-Setup.exe
+          mv stable/Nazzel-${ver}-portable.exe stable/Nazzel-portable.exe
+          mv stable/Nazzel-${ver}-x86_64.AppImage stable/Nazzel-x86_64.AppImage
+          mv stable/nazzel_${ver}_amd64.deb stable/nazzel_amd64.deb
+          if gh release view latest >/dev/null 2>&1; then
+            # Drop the previous build's files so a smaller asset can never leave a
+            # stale larger one behind, then upload this build under the same names.
+            for id in $(gh release view latest --json assets --jq '.assets[].id'); do
+              gh api -X DELETE "repos/${GITHUB_REPOSITORY}/releases/assets/$id"
+            done
+            gh release edit latest --latest=false
+          else
+            gh release create latest --latest=false \
+              --title "Latest build - stable download links" \
+              --notes "The four files here are always the newest build, under names that never change. Each one is a copy of the newest versioned release, updated by the release workflow."
+          fi
+          gh release upload latest stable/* --clobber
