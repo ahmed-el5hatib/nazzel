@@ -127,14 +127,33 @@ jobs:
             Write-Host "no notes file for $tag"
           }
 
-      - name: Attach the installers to the release
+      # Draft on purpose. Publishing is what moves GitHub's "latest" pointer,
+      # and that pointer is what the stable download links resolve through, so
+      # it must not move while the release is half-uploaded.
+      - name: Create the draft release with the Windows installers
         uses: softprops/action-gh-release@v2
         with:
+          draft: true
           files: |
             release/*.exe
           body_path: release-notes.md
           fail_on_unmatched_files: true
           generate_release_notes: false
+
+      # Same job as the upload above, so the fixed-name copies can never be
+      # separated from the files they alias.
+      - name: Add the fixed-name Windows copies to the draft
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          tag="${GITHUB_REF_NAME}"
+          ver="${tag#v}"
+          mkdir -p stable
+          cp "release/Nazzel-Setup-${ver}.exe" stable/Nazzel-Setup.exe
+          cp "release/Nazzel-${ver}-portable.exe" stable/Nazzel-portable.exe
+          gh release upload "$tag" stable/* --clobber
 
   # Separate job on purpose: the Windows build publishes first and a Linux
   # problem cannot take it down with it. Both attach to the same release, so
@@ -227,13 +246,28 @@ jobs:
       - name: Show what was produced
         run: ls -l release
 
-      - name: Attach the Linux packages to the release
+      - name: Attach the Linux packages to the draft
         uses: softprops/action-gh-release@v2
         with:
+          draft: true
           files: |
             release/*.AppImage
             release/*.deb
           fail_on_unmatched_files: true
+
+      # Same job as the upload above, so these aliases always land with the
+      # files they alias.
+      - name: Add the fixed-name Linux copies to the draft
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          tag="${GITHUB_REF_NAME}"
+          ver="${tag#v}"
+          mkdir -p stable
+          cp "release/Nazzel-${ver}-x86_64.AppImage" stable/Nazzel-x86_64.AppImage
+          cp "release/nazzel_${ver}_amd64.deb" stable/nazzel_amd64.deb
+          gh release upload "$tag" stable/* --clobber
 
       # The digests have to cover all four files, so this runs last, after the
       # Windows job has already published its two.
@@ -261,23 +295,20 @@ jobs:
           } >> "$notes"
           gh release edit "$tag" --notes-file "$notes"
 
-      # The links he shares must keep working after the next release, without
-      # anyone editing them. Every release carries the four files twice: once
-      # under its version, once under a name that never changes. GitHub serves
-      # /releases/latest/download/<name> from whichever release is newest, so a
-      # stable URL always hands out the newest build. No extra release is
-      # created, because an extra entry in the releases feed is what
-      # electron-updater reads to find an update.
-      - name: Publish the stable download names
+      # Last step of the release: every asset, both names, is in place by now,
+      # so this is the moment the "latest" pointer may move. If anything above
+      # failed, the release stays a draft and the stable links keep serving the
+      # previous build instead of 404ing.
+      - name: Publish the release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
           tag="${GITHUB_REF_NAME}"
-          ver="${tag#v}"
-          rm -rf stable && mkdir stable
-          cp "release-win/Nazzel-Setup-${ver}.exe" stable/Nazzel-Setup.exe
-          cp "release-win/Nazzel-${ver}-portable.exe" stable/Nazzel-portable.exe
-          cp "release/Nazzel-${ver}-x86_64.AppImage" stable/Nazzel-x86_64.AppImage
-          cp "release/nazzel_${ver}_amd64.deb" stable/nazzel_amd64.deb
-          gh release upload "$tag" stable/* --clobber
+          count=$(gh release view "$tag" --json assets --jq '.assets | length')
+          echo "assets on $tag: $count"
+          if [ "$count" -lt 8 ]; then
+            echo "expected 8 assets (four files, each under two names), found $count - refusing to publish"
+            exit 1
+          fi
+          gh release edit "$tag" --draft=false --latest
