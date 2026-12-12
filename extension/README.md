@@ -4,18 +4,20 @@ One click on the toolbar button hands the page you are on to the Nazzel app: the
 video on a YouTube page, or the file behind a link. The app shows it in its queue
 and downloads it like any other row.
 
-Chrome and Edge. Manifest V3. Nothing is published to any store — you load it from
-this folder.
+Chrome and Edge. Manifest V3. It is installed unpacked from this repository, and
+there is no store listing and none planned.
 
 ![The app receiving a download](../docs/screenshots/extension-app.webp)
 
 ## Load it (unpacked, on purpose)
 
-This is a load-unpacked extension, not a missing step. The Chrome Web Store charges a
-one-time $5 developer registration and this project does not spend money on
-distribution, so the folder in this repo is the install. Nothing is uploaded anywhere
-and nothing phones home. An Edge Add-ons listing (free to register) may come later;
-the folder stays the source either way.
+Unpacked is how this extension ships, on purpose. It is not on the Chrome Web Store or
+the Edge Add-ons store and it is not going to be: the code lives in this public
+repository and that is the distribution. Nothing is uploaded anywhere, nothing phones
+home, and you can read every line of what runs in your browser before you load it.
+
+The trade-off is that it does not auto-update. After a `git pull` (or a fresh
+download), open the extensions page and press the reload button on the Nazzel card.
 
 ### Edge
 
