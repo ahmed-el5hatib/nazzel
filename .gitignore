@@ -10,3 +10,4 @@ Thumbs.db
 release/
 *.tsbuildinfo
 resources/bin/
+docs/screenshots/shot-*.png

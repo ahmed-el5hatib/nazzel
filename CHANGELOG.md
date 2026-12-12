@@ -3,13 +3,16 @@
 One entry per release, newest first. Sizes are the two files attached to the
 GitHub release: the Setup first, the portable second.
 
-## 0.1.5 - 2026-12-12
+## 0.1.8 - 2026-12-12
 
-- The app can check for a new version on its own and offer it, with a **Check now**
-  button in Settings and a switch to turn the checking off. On by default.
-- It refuses to restart while a download is queued or running, and says why.
-- Update failures explain themselves in Arabic instead of failing silently.
-- Assets: Setup 196,672,064 bytes, portable 181,902,663 bytes, AppImage 240,216,168 bytes, deb 201,561,152 bytes
+- The main window says a newer version exists, on its own: the version, the download's
+  percentage, a **تحديث** button, and **لاحقًا** to hide it for this run. Before this the
+  only place that mentioned an update was the Settings card.
+- Nothing shows on the main window when there is no update - no "you are up to date" strip.
+- It never restarts the app over a queued or running download; the banner says the update
+  waits for the queue to clear.
+- A finished job row no longer blanks the window when the job record has no subtitle field.
+- Assets: {{ASSETS_018}}
 
 ## 0.1.7 - 2026-12-12
 
@@ -37,6 +40,14 @@ GitHub release: the Setup first, the portable second.
 - Tests: `tests/video-plan.test.mjs` covers link classification, the single-versus-playlist
   decision, item ranges, bitrate normalisation, subtitle parsing and playlist dumps.
 - Assets: {{ASSETS_016}}
+
+## 0.1.5 - 2026-12-12
+
+- The app can check for a new version on its own and offer it, with a **Check now**
+  button in Settings and a switch to turn the checking off. On by default.
+- It refuses to restart while a download is queued or running, and says why.
+- Update failures explain themselves in Arabic instead of failing silently.
+- Assets: Setup 196,672,064 bytes, portable 181,902,663 bytes, AppImage 240,216,168 bytes, deb 201,561,152 bytes
 
 ## 0.1.4 - 2026-12-12
 

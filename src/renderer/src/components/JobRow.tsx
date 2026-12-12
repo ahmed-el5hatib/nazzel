@@ -52,6 +52,9 @@ export default function JobRow({ job, onPause, onResume, onCancel, onRemove, onR
   const running = job.status === 'downloading' || job.status === 'probing' || job.status === 'processing'
   const paused = job.status === 'paused'
   const failed = job.status === 'error'
+  // A job read back from an older state file can arrive without these, and one
+  // undefined row used to take the whole window down.
+  const subtitleCount = job.subtitleFiles?.length ?? 0
 
   return (
     <div className={`job ${job.status}`}>
@@ -84,10 +87,10 @@ export default function JobRow({ job, onPause, onResume, onCancel, onRemove, onR
               {job.fileCount ? `${job.fileCount} ملف` : `${job.playlistCount ?? 0} فيديو`}
             </span>
           ) : null}
-          {job.subtitleFiles.length > 0 ? (
+          {subtitleCount > 0 ? (
             <span className="job-tag">
               <CaptionsIcon />
-              {job.subtitleFiles.length === 1 ? 'ترجمة' : `${job.subtitleFiles.length} ترجمة`}
+              {subtitleCount === 1 ? 'ترجمة' : `${subtitleCount} ترجمة`}
               {job.subtitleLangs?.length ? ` ${job.subtitleLangs.join('+')}` : ''}
             </span>
           ) : null}
