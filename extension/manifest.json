@@ -5,8 +5,17 @@
   "version": "0.1.0",
   "description": "Hands the page you are on, or the file behind a link, to the Nazzel download manager. Nothing leaves the browser until you click.",
   "minimum_chrome_version": "116",
-  "permissions": ["activeTab", "scripting", "contextMenus", "storage", "notifications"],
-  "host_permissions": ["http://127.0.0.1/*"],
+  "permissions": [
+    "activeTab",
+    "scripting",
+    "contextMenus",
+    "storage",
+    "notifications",
+    "downloads"
+  ],
+  "host_permissions": [
+    "http://127.0.0.1/*"
+  ],
   "background": {
     "service_worker": "background.js",
     "type": "module"

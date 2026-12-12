@@ -16,17 +16,21 @@ window.addEventListener('DOMContentLoaded', () => {
   if (selection) selection.removeAllRanges()
 })
 
-chrome.storage.local.get({ port: DEFAULT_PORT, token: '' }).then((stored) => {
+const takeoverInput = document.getElementById('takeover')
+
+chrome.storage.local.get({ port: DEFAULT_PORT, token: '', takeover: false }).then((stored) => {
   portInput.value = String(stored.port)
   tokenInput.value = stored.token
+  takeoverInput.checked = Boolean(stored.takeover)
 })
 
 document.getElementById('save').addEventListener('click', async () => {
   const port = Math.min(65535, Math.max(1024, Number(portInput.value) || DEFAULT_PORT))
   const token = tokenInput.value.trim()
   portInput.value = String(port)
-  await chrome.storage.local.set({ port, token })
-  say(token ? 'Saved.' : 'Saved, but a token is still needed.', token ? 'ok' : 'bad')
+  await chrome.storage.local.set({ port, token, takeover: takeoverInput.checked })
+  const extra = takeoverInput.checked ? ' Browser downloads will be handed to Nazzel.' : ''
+  say(token ? `Saved.${extra}` : 'Saved, but a token is still needed.', token ? 'ok' : 'bad')
 })
 
 document.getElementById('test').addEventListener('click', async () => {

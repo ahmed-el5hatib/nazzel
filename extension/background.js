@@ -166,6 +166,55 @@ chrome.contextMenus.onClicked.addListener((info, tab) => {
     .catch((err) => failed(err instanceof Error ? err.message : String(err)))
 })
 
+
+/**
+ * Browser download takeover.
+ *
+ * Off unless the user switches it on. The order here matters more than anything
+ * else in this file: Nazzel is asked FIRST, and the browser's own download is
+ * cancelled only after the app has accepted the job. If the app is closed, the
+ * token is wrong, or it refuses the URL, nothing is cancelled and the browser
+ * keeps downloading exactly as it would have. A download that goes nowhere is
+ * much worse than one that stayed in Chrome.
+ */
+async function takeoverDecision(item) {
+  const stored = await chrome.storage.local.get({ takeover: false, port: DEFAULT_PORT, token: '' })
+  if (!stored.takeover) return { take: false, reason: 'off' }
+  if (!stored.token) return { take: false, reason: 'no-token' }
+  const url = item.finalUrl || item.url || ''
+  // blob:, data:, file: and extension pages are not things the app can fetch.
+  if (!/^https?:\/\//i.test(url)) return { take: false, reason: 'not-http' }
+  try {
+    const job = await post({ url, kind: 'file', title: null })
+    return { take: true, job }
+  } catch (err) {
+    return { take: false, reason: err instanceof Error ? err.message : String(err) }
+  }
+}
+
+chrome.downloads.onCreated.addListener((item) => {
+  void (async () => {
+    const decision = await takeoverDecision(item)
+    if (!decision.take) {
+      // Anything but the switch being off is worth saying out loud once, so the
+      // user knows why the browser kept the download.
+      if (decision.reason && decision.reason !== 'off') {
+        notify('Nazzel did not take it, so the browser is downloading it', decision.reason)
+      }
+      return
+    }
+    try {
+      await chrome.downloads.cancel(item.id)
+      // Erase it from the browser's list too, or a cancelled stub sits there.
+      await chrome.downloads.erase({ id: item.id })
+    } catch {
+      /* if it already finished, there is nothing left to cancel */
+    }
+    succeeded(decision.job)
+  })()
+})
+
 // The end-to-end test drives the same function the click listener calls, because a
 // toolbar click cannot be synthesised from a test harness. Not used in normal use.
 globalThis.__nazzelTestHandleAction = handleAction
+globalThis.__nazzelTestTakeover = takeoverDecision
