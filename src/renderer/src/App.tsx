@@ -4,6 +4,8 @@ import { shouldShowBanner } from '../../shared/update-rules'
 import type { PlaylistSummary } from '../../shared/video-plan'
 import type { AddPayload } from './components/AddBar'
 import AddBar from './components/AddBar'
+import BulkDialog from './components/BulkDialog'
+import { matchesHistory } from '../../shared/bulk-links'
 import JobRow from './components/JobRow'
 import SettingsDialog from './components/SettingsDialog'
 import AboutDialog from './components/AboutDialog'
@@ -32,6 +34,8 @@ export default function App() {
   const updatePrompted = useRef(false)
   const [version, setVersion] = useState('0.1.0')
   const [filter, setFilter] = useState<Filter>('all')
+  const [search, setSearch] = useState('')
+  const [showBulk, setShowBulk] = useState(false)
   const [showSettings, setShowSettings] = useState(false)
   const [showAbout, setShowAbout] = useState(false)
   const [installing, setInstalling] = useState<{ tool: string; received: number; total: number | null } | null>(null)
@@ -129,12 +133,13 @@ export default function App() {
   }, [jobs])
 
   const visible = useMemo(() => {
+    const matched = jobs.filter((job) => matchesHistory(job, search))
     if (filter === 'active') {
-      return jobs.filter((job) => ['downloading', 'probing', 'processing', 'queued', 'paused'].includes(job.status))
+      return matched.filter((job) => ['downloading', 'probing', 'processing', 'queued', 'paused'].includes(job.status))
     }
-    if (filter === 'done') return jobs.filter((job) => ['completed', 'canceled'].includes(job.status))
-    return jobs
-  }, [jobs, filter])
+    if (filter === 'done') return matched.filter((job) => ['completed', 'canceled'].includes(job.status))
+    return matched
+  }, [jobs, filter, search])
 
   const totalSpeed = jobs.reduce((sum, job) => sum + (job.speed || 0), 0)
   const anyActive = jobs.some((job) => ['downloading', 'probing', 'processing', 'queued'].includes(job.status))
@@ -221,6 +226,8 @@ export default function App() {
           ytDlpReady={tools.ytdlp.available}
           ffmpegReady={tools.ffmpeg.available}
         />
+        <button className="ghost small bulk-button" onClick={() => setShowBulk(true)}>Add multiple links</button>
+        {showBulk && <BulkDialog onAdd={add} onClose={() => setShowBulk(false)} />}
         {!tools.ytdlp.available && (
           <div className="banner">
             yt-dlp is not installed yet, so YouTube links will download as ordinary files. Open{' '}
@@ -243,6 +250,8 @@ export default function App() {
           ))}
         </div>
         <div className="toolbar-right">
+          <input type="search" className="history-search" aria-label="Search download history"
+            placeholder="Search downloads" value={search} onChange={(event) => setSearch(event.target.value)} />
           {totalSpeed > 0 && <span className="total-speed">{speed(totalSpeed)}</span>}
           <button className="ghost small" onClick={() => setShowLogs((value) => !value)}>
             {showLogs ? 'Hide log' : 'Log'}
@@ -267,10 +276,9 @@ export default function App() {
           <div className="empty">
             <img className="mascot" src="./assets/mascot-sprint.webp" alt="" width={180} height={180} />
             <div className="empty-text">
-              <h3>{filter === 'all' ? 'Nothing downloading yet' : 'Nothing here'}</h3>
+              <h3>{search.trim() ? 'No matching downloads' : filter === 'all' ? 'Nothing downloading yet' : 'Nothing here'}</h3>
               <p>
-                Paste a link above. Files are split across several connections; YouTube links show their
-                formats first.
+                {search.trim() ? 'Try a different file name, host, or link.' : 'Paste a link above. Files are split across several connections; YouTube links show their formats first.'}
               </p>
             </div>
           </div>
@@ -290,7 +298,7 @@ export default function App() {
             />
           ))
         )}
-        {visible.length > 0 && !anyActive && counts.done > 0 && (
+        {visible.length > 0 && !search.trim() && !anyActive && counts.done > 0 && (
           <div className="done-strip">
             <img className="mascot" src="./assets/mascot-dive.webp" alt="" width={168} height={168} />
             <div className="done-text">
