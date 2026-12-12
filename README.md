@@ -8,6 +8,19 @@ across several connections with pause and resume, and video links are handled by
 
 ![Nazzel main window](docs/screenshots/nazzel-main.png)
 
+Every state carries a colour, an icon and a label: amber waits, blue works, green finished, red failed or stopped, grey paused.
+
+<table>
+  <tr>
+    <td><img src="docs/screenshots/nazzel-empty.png" alt="Empty state" width="420"></td>
+    <td><img src="docs/screenshots/nazzel-done.png" alt="All caught up" width="420"></td>
+  </tr>
+  <tr>
+    <td align="center">Nothing queued: the mouse runs off to fetch.</td>
+    <td align="center">Everything finished: the mouse dives on the file.</td>
+  </tr>
+</table>
+
 ## What it does
 
 - **Any file over HTTP/HTTPS.** The size and range support are probed first, then the file is
