@@ -42,3 +42,21 @@ export function canInstallNow(state: UpdateState, busyJobs: number): { ok: boole
   }
   return { ok: true }
 }
+
+export interface BannerInput {
+  enabled: boolean
+  state: UpdateState
+  /** Dismissed for this run of the app only. */
+  dismissed: boolean
+  version: string | null
+}
+
+/**
+ * Whether the main window shows the "there is a new version" banner. Off when
+ * updates are switched off, after "later", and when there is nothing newer.
+ */
+export function shouldShowBanner(input: BannerInput): boolean {
+  if (!input.enabled || input.dismissed) return false
+  if (!input.version) return false
+  return input.state === 'available' || input.state === 'downloading' || input.state === 'ready'
+}

@@ -1529,3 +1529,41 @@ select {
   gap: 10px;
   flex-wrap: wrap;
 }
+
+/* ---------- update banner ---------- */
+.update-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin: 10px 22px 0;
+  padding: 11px 14px;
+  border-radius: 12px;
+  border: 1px solid #bfe7d8;
+  background: #eefaf4;
+  color: #0b4f3a;
+}
+
+[data-theme='dark'] .update-banner {
+  border-color: rgba(45, 212, 191, 0.35);
+  background: rgba(45, 212, 191, 0.1);
+  color: var(--text);
+}
+
+.update-banner-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+.update-banner-text strong {
+  font-size: 13px;
+}
+
+.update-banner-actions {
+  display: flex;
+  gap: 8px;
+  flex-shrink: 0;
+}

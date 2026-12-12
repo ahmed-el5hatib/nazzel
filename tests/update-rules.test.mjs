@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { canInstallNow, friendlyUpdateError } from '../src/main/engine/update-rules.ts'
+import { canInstallNow, friendlyUpdateError, shouldShowBanner } from '../src/shared/update-rules.ts'
 
 test('an update never installs while something is downloading', () => {
   assert.equal(canInstallNow('ready', 0).ok, true)
@@ -30,4 +30,19 @@ test('network failures are explained in Arabic, unknown ones are passed through'
   const odd = friendlyUpdateError(new Error('something entirely unexpected'))
   assert.equal(odd, 'something entirely unexpected')
   assert.ok(friendlyUpdateError(null).length > 0)
+})
+
+test('the banner shows only when there is something newer, and only once per session', () => {
+  const base = { enabled: true, state: 'ready', dismissed: false, version: '0.2.0' }
+  assert.equal(shouldShowBanner(base), true)
+  assert.equal(shouldShowBanner({ ...base, state: 'downloading' }), true)
+  assert.equal(shouldShowBanner({ ...base, state: 'available' }), true)
+  // switched off in settings: never
+  assert.equal(shouldShowBanner({ ...base, enabled: false }), false)
+  // "later" dismisses it for this run
+  assert.equal(shouldShowBanner({ ...base, dismissed: true }), false)
+  // nothing newer, nothing to show
+  assert.equal(shouldShowBanner({ ...base, state: 'up-to-date', version: null }), false)
+  assert.equal(shouldShowBanner({ ...base, state: 'idle', version: null }), false)
+  assert.equal(shouldShowBanner({ ...base, state: 'error', version: '0.2.0' }), false)
 })
