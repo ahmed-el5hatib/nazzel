@@ -26,9 +26,19 @@ const settings = {
   cookiesFromBrowser: null,
   bridgeEnabled: true,
   bridgePort: 47821,
-  bridgeToken: '9f2c1d7a4b8e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60'
+  bridgeToken: '9f2c1d7a4b8e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60',
+  autoUpdate: true
 }
 const bridge = { running: true, port: 47821, error: null }
+const update = {
+  enabled: true,
+  state: 'up-to-date',
+  currentVersion: '0.1.5',
+  version: null,
+  percent: null,
+  error: null,
+  checkedAt: Date.now()
+}
 const tools = {
   ytdlp: { available: true, path: null, version: '2026.12.06', how: 'bundled with Nazzel' },
   ffmpeg: { available: true, path: null }
@@ -138,7 +148,9 @@ const doneState = [
   })
 ]
 
-ipcMain.handle('nazzel:state', () => ({ jobs: queueState, settings, tools, bridge, version: '0.1.3' }))
+ipcMain.handle('nazzel:state', () => ({ jobs: queueState, settings, tools, bridge, update, version: '0.1.5' }))
+ipcMain.handle('nazzel:update-check', () => update)
+ipcMain.handle('nazzel:update-install', () => ({ ok: true }))
 ipcMain.handle('nazzel:extension-folder', () => ({
   path: 'C:\\Users\\Ahmed\\AppData\\Roaming\\nazzel\\extension',
   exists: true,
@@ -193,7 +205,7 @@ app.whenReady().then(async () => {
   )
   await wait(700)
   await win.webContents.executeJavaScript(
-    `document.querySelector('.install-steps').scrollIntoView({ block: 'end' })`
+    `document.querySelector('.dialog-body').scrollTop = 0`
   )
   await wait(400)
   await shoot('shot-settings')

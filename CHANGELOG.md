@@ -3,6 +3,14 @@
 One entry per release, newest first. Sizes are the two files attached to the
 GitHub release: the Setup first, the portable second.
 
+## 0.1.5 - 2026-12-12
+
+- The app can check for a new version on its own and offer it, with a **Check now**
+  button in Settings and a switch to turn the checking off. On by default.
+- It refuses to restart while a download is queued or running, and says why.
+- Update failures explain themselves in Arabic instead of failing silently.
+- Assets: {{ASSETS}}
+
 ## 0.1.4 - 2026-12-12
 
 - Linux builds: an AppImage and a .deb, attached to the same release as the Windows exes,

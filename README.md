@@ -25,6 +25,20 @@ waiting (amber), downloading (blue), failed (red, a real HTTP 404), finished (gr
 Light and dark are both built in; the switch is in the header, and the choice is remembered.
 The same screens in dark are in `docs/screenshots/dark-*.webp`.
 
+## Updates
+
+Nazzel can check for a new version by itself and offer it. It is on unless you turn it
+off in **Settings**, where the same card has a **Check now** button and shows what it
+found: up to date, downloading, or ready to install.
+
+![The Updates card in Settings](docs/screenshots/updates-settings.webp)
+
+Two limits are deliberate. It never restarts the app while a download is queued or
+running - if an update is ready, the button says so and refuses until the queue is
+clear. And the builds are not code-signed, so Windows will show the SmartScreen warning
+again for the downloaded update, exactly as it did the first time you installed; if that
+nagging is not worth it, switch the check off and update by hand from the releases page.
+
 ## Install
 
 **Windows** (the primary build): download `Nazzel-Setup-<version>.exe` and run it. SmartScreen
