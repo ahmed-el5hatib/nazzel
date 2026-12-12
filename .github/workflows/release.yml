@@ -2,14 +2,65 @@ name: release
 
 on:
   push:
-    tags:
-      - 'v*'
+    branches: [main]
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
+
+# Do not let simultaneous runs upload to the same draft.
+concurrency:
+  group: nazzel-release-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
+  plan:
+    name: Check release version
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main'
+    outputs:
+      publish: ${{ steps.version.outputs.publish }}
+      tag: ${{ steps.version.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check whether this commit is a release
+        id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          ver=$(node -p 'require("./package.json").version')
+          [[ "$ver" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo '::error::Invalid release version'; exit 1; }
+          tag="v$ver"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          if [[ "$GITHUB_EVENT_NAME" == push && "$BEFORE" != 0000000000000000000000000000000000000000 ]]; then
+            git fetch --no-tags --depth=1 origin "$BEFORE"
+            previous=$(git show "$BEFORE:package.json" | node -p 'JSON.parse(require("fs").readFileSync(0, "utf8")).version')
+            if [[ "$ver" == "$previous" ]]; then
+              echo "No release: package.json version did not change ($ver)." >> "$GITHUB_STEP_SUMMARY"
+              echo 'publish=false' >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+          fi
+          test "$(node -p 'require("./package-lock.json").version')" = "$ver"
+          test -s "docs/releases/$tag.md"
+          grep -Fq "## $ver - " CHANGELOG.md
+          ref=$(git ls-remote origin "refs/tags/$tag" "refs/tags/$tag^{}")
+          if [[ -n "$ref" ]]; then
+            tagged=$(awk 'END {print $1}' <<< "$ref")
+            if [[ "$tagged" != "$GITHUB_SHA" ]]; then
+              echo "::error::$tag already points to another commit; no release was changed."
+              exit 1
+            fi
+            if gh release view "$tag" --json isDraft --jq '.isDraft' | grep -qx false; then
+              echo "No release: $tag is already published." >> "$GITHUB_STEP_SUMMARY"
+              echo 'publish=false' >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+          fi
+          echo 'publish=true' >> "$GITHUB_OUTPUT"
+
   # The engine suite runs on Linux in CI as a signal. It does not gate the
   # Windows build: a runner-only failure should be read, not silently shipped.
   engine-tests:
@@ -26,6 +77,12 @@ jobs:
 
   windows:
     name: Windows build and release
+    needs: plan
+    if: needs.plan.outputs.publish == 'true'
+    permissions:
+      contents: write
+    env:
+      RELEASE_TAG: ${{ needs.plan.outputs.tag }}
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -117,7 +174,7 @@ jobs:
       - name: Prepare the release notes
         shell: pwsh
         run: |
-          $tag = "${{ github.ref_name }}"
+          $tag = "$env:RELEASE_TAG"
           $notes = "docs/releases/$tag.md"
           if (Test-Path $notes) {
             Copy-Item $notes release-notes.md
@@ -133,6 +190,8 @@ jobs:
       - name: Create the draft release with the Windows installers
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: ${{ env.RELEASE_TAG }}
+          target_commitish: ${{ github.sha }}
           draft: true
           files: |
             release/*.exe
@@ -149,7 +208,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
-          tag="${GITHUB_REF_NAME}"
+          tag="${RELEASE_TAG}"
           if [ ! -f release/latest.yml ]; then
             echo "release/latest.yml was not produced - auto-update cannot work without it"
             exit 1
@@ -164,19 +223,22 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
-          tag="${GITHUB_REF_NAME}"
+          tag="${RELEASE_TAG}"
           ver="${tag#v}"
           mkdir -p stable
           cp "release/Nazzel-Setup-${ver}.exe" stable/Nazzel-Setup.exe
           cp "release/Nazzel-${ver}-portable.exe" stable/Nazzel-portable.exe
           gh release upload "$tag" stable/* --clobber
 
-  # Separate job on purpose: the Windows build publishes first and a Linux
-  # problem cannot take it down with it. Both attach to the same release, so
-  # this one waits for the Windows job rather than racing it for the upload.
+  # Both platforms upload to one draft. The previous release stays latest
+  # until the full asset set is ready.
   linux:
     name: Linux build and release
-    needs: windows
+    needs: [plan, windows]
+    permissions:
+      contents: write
+    env:
+      RELEASE_TAG: ${{ needs.plan.outputs.tag }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -265,6 +327,8 @@ jobs:
       - name: Attach the Linux packages to the draft
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: ${{ env.RELEASE_TAG }}
+          target_commitish: ${{ github.sha }}
           draft: true
           files: |
             release/*.AppImage
@@ -276,7 +340,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
-          tag="${GITHUB_REF_NAME}"
+          tag="${RELEASE_TAG}"
           if [ ! -f release/latest-linux.yml ]; then
             echo "release/latest-linux.yml was not produced - the AppImage cannot self-update without it"
             exit 1
@@ -290,7 +354,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
-          tag="${GITHUB_REF_NAME}"
+          tag="${RELEASE_TAG}"
           ver="${tag#v}"
           mkdir -p stable
           cp "release/Nazzel-${ver}-x86_64.AppImage" stable/Nazzel-x86_64.AppImage
@@ -304,7 +368,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
-          tag="${GITHUB_REF_NAME}"
+          tag="${RELEASE_TAG}"
           notes=release-notes-final.md
           # The Windows exes are built on a different runner, so they are not in
           # release/ here. Fetch them from the release so one block covers every
@@ -332,7 +396,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
-          tag="${GITHUB_REF_NAME}"
+          tag="${RELEASE_TAG}"
           count=$(gh release view "$tag" --json assets --jq '.assets | length')
           echo "assets on $tag: $count"
           if [ "$count" -lt 10 ]; then
@@ -340,3 +404,4 @@ jobs:
             exit 1
           fi
           gh release edit "$tag" --draft=false --latest
+          gh release view "$tag" --json url --jq '.url' >> "$GITHUB_STEP_SUMMARY"

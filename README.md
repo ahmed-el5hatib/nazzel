@@ -222,6 +222,20 @@ A watch link that happens to carry `&list=` downloads that one video. The list i
 
 *Finished rows say what they did: `MP3 192k`, `ترجمة ar`, `3 ملف`.*
 
+## Scheduled downloads
+
+Set a future date and time in the clock field next to **Add download**. The time uses
+this device's local timezone. Leave the field blank to join the normal queue. The
+scheduled row shows when it is due and does not take a download slot while waiting.
+
+![A scheduled file waiting in the queue](docs/screenshots/2-scheduled-download.webp)
+
+Keep Nazzel running and the device awake for an on-time start. Nazzel does not wake the
+computer or launch itself. The schedule stays in the queue across restarts, and an overdue
+job starts when Nazzel can next run it. The time is the earliest start, not a guarantee
+that a download slot will be free then. This is a one-time start, not a recurring window
+or an automatic stop time.
+
 ## Settings
 
 | Setting | Meaning |

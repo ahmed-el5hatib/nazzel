@@ -1,0 +1,82 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import * as fs from 'node:fs/promises'
+import * as os from 'node:os'
+import * as path from 'node:path'
+import { DownloadManager } from '../src/main/engine/manager.ts'
+import { startServer } from './test-server.mjs'
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
+
+function settings(dir) {
+  return {
+    downloadDir: dir,
+    connections: 2,
+    maxConcurrent: 1,
+    ytdlpPath: null,
+    ffmpegPath: null,
+    cookiesFromBrowser: null,
+    bridgeEnabled: false,
+    bridgePort: 47821,
+    bridgeToken: 'x'.repeat(32),
+    autoUpdate: false,
+    clipboardWatch: false
+  }
+}
+
+test('a job with a start time in the future waits, then runs by itself', async () => {
+  const server = await startServer({ size: 64 * 1024 })
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'nazzel-sched-'))
+  const manager = new DownloadManager(settings(dir), { ytdlp: null, ffmpeg: null }, dir)
+  try {
+    const when = Date.now() + 2000
+    const job = manager.add({ url: server.base + '/file.bin', kind: 'file', startAt: when })
+    assert.equal(job.startAt, when)
+    assert.equal(manager.get(job.id)?.status, 'queued')
+    await sleep(700)
+    assert.equal(manager.get(job.id)?.status, 'queued')
+    assert.equal(manager.get(job.id)?.downloadedBytes, 0)
+    await sleep(4000)
+    const after = manager.get(job.id)
+    assert.ok(after, 'the job is still in the queue')
+    assert.notEqual(after.status, 'queued', 'expected it to start on its own, status is ' + after.status)
+  } finally {
+    manager.shutdown()
+    await server.close()
+    await fs.rm(dir, { recursive: true, force: true })
+  }
+})
+
+test('a start time in the past just starts the job now', async () => {
+  const server = await startServer({ size: 32 * 1024 })
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'nazzel-sched2-'))
+  const manager = new DownloadManager(settings(dir), { ytdlp: null, ffmpeg: null }, dir)
+  try {
+    const job = manager.add({ url: server.base + '/file.bin', kind: 'file', startAt: Date.now() - 60000 })
+    assert.equal(job.startAt, null)
+    await sleep(1500)
+    assert.notEqual(manager.get(job.id)?.status, 'queued')
+  } finally {
+    manager.shutdown()
+    await server.close()
+    await fs.rm(dir, { recursive: true, force: true })
+  }
+})
+
+test('a scheduled job can be released to start now', async () => {
+  const server = await startServer({ size: 32 * 1024 })
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'nazzel-sched3-'))
+  const manager = new DownloadManager(settings(dir), { ytdlp: null, ffmpeg: null }, dir)
+  try {
+    const job = manager.add({ url: server.base + '/file.bin', kind: 'file', startAt: Date.now() + 60000 })
+    assert.equal(manager.get(job.id)?.status, 'queued')
+    const moved = manager.setStartAt(job.id, null)
+    assert.equal(moved?.startAt, null)
+    await sleep(1500)
+    assert.notEqual(manager.get(job.id)?.status, 'queued')
+  } finally {
+    manager.shutdown()
+    await server.close()
+    await fs.rm(dir, { recursive: true, force: true })
+  }
+})
