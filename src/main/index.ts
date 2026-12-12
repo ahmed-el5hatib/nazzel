@@ -301,6 +301,7 @@ function registerIpc(): void {
         playlistItems?: number[] | null
         subtitleLangs?: string[] | null
         subtitleAuto?: boolean
+        startAt?: number | null
       }
     ) => {
       if (!manager) throw new Error('The download queue is not ready yet')
@@ -315,6 +316,9 @@ function registerIpc(): void {
         throw new Error('الرابط ده فيديو، لازم يتحوّل لوضع الفيديو الأول — اضغط Add video.')
       }
 
+      if (input.startAt != null && (!Number.isFinite(input.startAt) || input.startAt <= Date.now())) {
+        throw new Error('Choose a future start time, or clear it to start without a schedule.')
+      }
       const isVideo = input.kind === 'video'
       const audio = isVideo ? normalizeAudioChoice(input.extractAudioTo ? { format: input.extractAudioTo, bitrateKbps: input.audioBitrateKbps } : null, Boolean(ffmpegPath)) : null
       const subtitles = isVideo
@@ -335,6 +339,7 @@ function registerIpc(): void {
 
       return manager.add({
         url,
+        startAt: typeof input.startAt === 'number' ? input.startAt : null,
         kind: isVideo ? 'video' : 'file',
         selector: input.selector ?? null,
         formatLabel: input.formatLabel ?? null,
@@ -364,6 +369,9 @@ function registerIpc(): void {
     })
   })
 
+  ipcMain.handle('nazzel:set-start-at', (_e, id: string, startAt: number | null) =>
+    manager?.setStartAt(id, typeof startAt === 'number' ? startAt : null)
+  )
   ipcMain.handle('nazzel:pause', (_e, id: string) => manager?.pause(id))
   ipcMain.handle('nazzel:resume', (_e, id: string) => manager?.resume(id))
   ipcMain.handle('nazzel:cancel', (_e, id: string) => manager?.cancel(id))

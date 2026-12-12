@@ -131,6 +131,11 @@ export default function JobRow({ job, onPause, onResume, onCancel, onRemove, onR
       <div className="job-meta">
         {running && <span className="job-speed">{speed(job.speed) || '…'}</span>}
         {running && <span className="job-eta">{eta(job.etaSeconds)}</span>}
+        {job.status === 'queued' && job.startAt && job.startAt > Date.now() && (
+          <span className="job-start" title="Scheduled start">
+            بيبدأ {new Date(job.startAt).toLocaleString()}
+          </span>
+        )}
         {job.status === 'completed' && <span className="job-done">Saved</span>}
       </div>
 

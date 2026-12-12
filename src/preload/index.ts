@@ -22,7 +22,10 @@ const api = {
     playlistItems?: number[] | null
     subtitleLangs?: string[] | null
     subtitleAuto?: boolean
+    startAt?: number | null
   }): Promise<Job> => ipcRenderer.invoke('nazzel:add', input),
+  setStartAt: (id: string, startAt: number | null): Promise<Job | undefined> =>
+    ipcRenderer.invoke('nazzel:set-start-at', id, startAt),
   listFormats: (url: string): Promise<VideoInfo> => ipcRenderer.invoke('nazzel:list-formats', url),
   listPlaylist: (url: string): Promise<PlaylistSummary> => ipcRenderer.invoke('nazzel:list-playlist', url),
   pause: (id: string) => ipcRenderer.invoke('nazzel:pause', id),

@@ -14,7 +14,7 @@ import {
   type AudioFormat,
   type PlaylistSummary
 } from '../../../shared/video-plan'
-import { CaptionsIcon, ListIcon, MusicIcon, VideoIcon } from './Icons'
+import { CaptionsIcon, ClockIcon, ListIcon, MusicIcon, VideoIcon } from './Icons'
 
 export const VIDEO_URL = { test: (value: string) => isVideoUrl(value) }
 
@@ -31,6 +31,8 @@ export interface AddPayload {
   playlistItems?: number[] | null
   subtitleLangs?: string[] | null
   subtitleAuto?: boolean
+  /** Epoch ms; the queue holds the job until then. Absent means start now. */
+  startAt?: number | null
 }
 
 interface Props {
@@ -48,6 +50,19 @@ const AUDIO_LABEL: Record<AudioFormat, string> = {
 }
 
 export default function AddBar({ onAdd, onFetchFormats, onFetchPlaylist, ytDlpReady, ffmpegReady }: Props) {
+  // Empty means start now, which is what almost every download wants.
+  const [startAt, setStartAt] = useState('')
+  function startAtMs(): number | null {
+    if (!startAt) return null
+    const when = new Date(startAt).getTime()
+    if (!Number.isFinite(when) || when <= Date.now()) {
+      throw new Error('Choose a future start time, or clear it to start without a schedule.')
+    }
+    return when
+  }
+  function submitAdd(payload: AddPayload): Promise<void> {
+    return onAdd({ ...payload, startAt: startAtMs() })
+  }
   const [url, setUrl] = useState(() => window.nazzel.initialUrl ?? '')
   const [video, setVideo] = useState<VideoInfo | null>(null)
   const [selected, setSelected] = useState(0)
@@ -142,7 +157,7 @@ export default function AddBar({ onAdd, onFetchFormats, onFetchPlaylist, ytDlpRe
       if (playlistMode && playlist) {
         const wholeList = chosen.length === playlist.entries.length && !playlist.truncated
         const subs = subtitleChoice()
-        await onAdd({
+        await submitAdd({
           url: target,
           kind: 'video',
           scope: 'playlist',
@@ -175,7 +190,7 @@ export default function AddBar({ onAdd, onFetchFormats, onFetchPlaylist, ytDlpRe
         const option = video.formats[selected] ?? video.formats[0]
         const subs = subtitleChoice()
         if (mode === 'audio') {
-          await onAdd({
+          await submitAdd({
             url: target,
             kind: 'video',
             scope: 'single',
@@ -187,7 +202,7 @@ export default function AddBar({ onAdd, onFetchFormats, onFetchPlaylist, ytDlpRe
             subtitleAuto: subs.includeAuto
           })
         } else {
-          await onAdd({
+          await submitAdd({
             url: target,
             kind: 'video',
             scope: 'single',
@@ -200,9 +215,10 @@ export default function AddBar({ onAdd, onFetchFormats, onFetchPlaylist, ytDlpRe
           })
         }
       } else {
-        await onAdd({ url: target, kind: 'file' })
+        await submitAdd({ url: target, kind: 'file' })
       }
       setUrl('')
+      setStartAt('')
       setVideo(null)
       setPlaylist(null)
       setPlaylistOpen(false)
@@ -243,6 +259,16 @@ export default function AddBar({ onAdd, onFetchFormats, onFetchPlaylist, ytDlpRe
             <span className="tag">{playlistMode ? (shape.container === 'channel' ? 'channel' : 'playlist') : 'video'}</span>
           )}
         </div>
+        <label className="start-at-field" title="Local start time. Leave blank to add without a schedule.">
+          <ClockIcon />
+          <input
+            className="start-at"
+            type="datetime-local"
+            value={startAt}
+            onChange={(event) => setStartAt(event.target.value)}
+            aria-label="Start at"
+          />
+        </label>
         <button
           className="primary"
           type="submit"
