@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { AppState, BridgeStatus, ExtensionInfo, Job, Settings, ToolState, UpdateStatus, VideoInfo } from './lib/app-types'
+import type { PlaylistSummary } from '../../shared/video-plan'
+import type { AddPayload } from './components/AddBar'
 import AddBar from './components/AddBar'
 import JobRow from './components/JobRow'
 import SettingsDialog from './components/SettingsDialog'
@@ -79,7 +81,7 @@ export default function App() {
   }, [])
 
   const add = useCallback(
-    async (input: { url: string; kind: 'file' | 'video'; selector?: string; formatLabel?: string; extractAudioTo?: 'mp3' | null }) => {
+    async (input: AddPayload) => {
       try {
         await window.nazzel.add(input)
       } catch (err) {
@@ -91,6 +93,10 @@ export default function App() {
   )
 
   const fetchFormats = useCallback(async (url: string): Promise<VideoInfo> => window.nazzel.listFormats(url), [])
+  const fetchPlaylist = useCallback(
+    async (url: string): Promise<PlaylistSummary> => window.nazzel.listPlaylist(url),
+    []
+  )
 
   const counts = useMemo(() => {
     const active = jobs.filter((job) => ['downloading', 'probing', 'processing', 'queued'].includes(job.status)).length
@@ -147,7 +153,13 @@ export default function App() {
       </header>
 
       <section className="hero">
-        <AddBar onAdd={add} onFetchFormats={fetchFormats} ytDlpReady={tools.ytdlp.available} />
+        <AddBar
+          onAdd={add}
+          onFetchFormats={fetchFormats}
+          onFetchPlaylist={fetchPlaylist}
+          ytDlpReady={tools.ytdlp.available}
+          ffmpegReady={tools.ffmpeg.available}
+        />
         {!tools.ytdlp.available && (
           <div className="banner">
             yt-dlp is not installed yet, so YouTube links will download as ordinary files. Open{' '}

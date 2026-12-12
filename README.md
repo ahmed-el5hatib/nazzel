@@ -4,7 +4,8 @@
 
 A desktop download manager. Paste any link: files download over HTTP/HTTPS split across several
 connections with pause and resume, and video links are handled by
-[yt-dlp](https://github.com/yt-dlp/yt-dlp) with a format picker and an audio-only option.
+[yt-dlp](https://github.com/yt-dlp/yt-dlp) with a format picker, an audio-only mode, subtitles,
+and playlists or channels as a choice you make, not something that happens to you.
 
 ![Nazzel download list showing every state](docs/screenshots/light-states.webp)
 
@@ -95,19 +96,65 @@ folder from the repo - see [extension/README.md](extension/README.md).
 - **A queue.** Add as many links as you like; the number of simultaneous downloads is a setting.
 - **Video links.** YouTube, Vimeo, and everything else yt-dlp supports. Formats are listed
   before the download starts: best quality, specific resolutions, a concrete stream, or
-  audio-only (M4A without re-encoding, MP3 when ffmpeg is available).
+  audio-only. See [YouTube: audio, subtitles and playlists](#youtube-audio-subtitles-and-playlists).
+- **Audio only as a real choice.** MP3 or M4A at a bitrate you pick (128, 192, 256, 320 kbps
+  for MP3), or the original stream untouched when ffmpeg is not installed.
+- **Subtitles.** The languages the video actually has are listed, real tracks first and
+  automatic captions in a separate group marked as worse. The subtitle file lands next to
+  the media as `.srt`, or `.vtt` when ffmpeg is not there to convert it.
+- **Playlists and channels.** The count and the first 25 titles are shown, and the whole list
+  is one explicit choice with per-item checkboxes for a subset. A single video stays a single
+  video: a `&list=` on the link offers the list behind a button instead of expanding it.
 - **Sensible fallbacks.** Servers that ignore `Range` get a single stream. Servers that
   compress the response are decompressed. A connection that drops mid-range is retried from
   the byte it reached. Existing files are never overwritten (`report.pdf`, `report (1).pdf`).
 - **Helper installs.** yt-dlp and ffmpeg can be installed from Settings into the app's own
   folder, no system PATH editing.
 
+## YouTube: audio, subtitles and playlists
+
+<table>
+  <tr>
+    <td><img src="docs/screenshots/youtube-video.webp" alt="A YouTube link with its formats and the subtitle picker"></td>
+    <td><img src="docs/screenshots/youtube-audio.webp" alt="Audio-only mode with MP3 and a bitrate"></td>
+  </tr>
+  <tr>
+    <td align="center"><em>A video link: formats, the languages it actually has, and the list it sits in offered behind a button.</em></td>
+    <td align="center"><em>Audio only: MP3 or M4A at a bitrate you choose.</em></td>
+  </tr>
+</table>
+
+**Audio.** The video/audio switch above the format list turns any video into an audio
+download. MP3 offers 128, 192, 256 and 320 kbps, M4A up to 256, and "original" keeps the
+stream as served with no re-encoding and no ffmpeg needed.
+
+**Subtitles.** The picker lists what the video has. Real tracks come first; automatic
+captions are a separate group that says they are worse, because they are. The subtitle file
+is written beside the media, so `Clip.mp4` gets `Clip.ar.srt`.
+
+**Playlists and channels.** Paste a playlist or channel link and Nazzel shows how many videos
+are inside and the first 25 titles, with a checkbox each. The button then says exactly what it
+will do: `Add playlist (5)` for the whole list, `Add playlist (3)` after you untick two.
+
+![A playlist with its count, titles and a chosen subset](docs/screenshots/youtube-playlist.webp)
+
+*Five videos, three ticked, and the button counts them.*
+
+A watch link that happens to carry `&list=` downloads that one video. The list is offered as
+"open the list and pick from it", never expanded behind your back.
+
+![Two finished jobs, one audio with a subtitle and one playlist](docs/screenshots/youtube-done.webp)
+
+*Finished rows say what they did: `MP3 192k`, `ترجمة ar`, `3 ملف`.*
+
 ## Requirements
 
 - Windows 10/11, macOS or Linux
 - Node.js 18 or newer
 - ffmpeg is optional. Without it, video downloads are limited to a single progressive file
-  (usually 720p) and MP3 extraction is unavailable. Settings can install it on Windows.
+  (usually 720p), MP3/M4A conversion is unavailable (audio-only still works as the original
+  stream), and subtitles are saved as `.vtt` instead of `.srt`. Settings can install it on
+  Windows.
 
 ## Run it
 
@@ -126,7 +173,8 @@ To make a single-file installer later, add
 ```
 src/main/engine/probe.ts        one request to learn size, range support, real file name
 src/main/engine/http-download.ts segmented download, resume state, retries, single-stream fallback
-src/main/engine/ytdlp.ts        yt-dlp discovery, format listing, download with progress
+src/main/engine/ytdlp.ts        yt-dlp discovery, format/subtitle/playlist listing, download
+src/shared/video-plan.ts        what a link is, and the format/playlist/subtitle decisions
 src/main/engine/manager.ts      the queue: what runs, what pauses, what resumes
 src/main/index.ts               Electron main process, IPC, settings, tool installs
 src/preload/index.ts            the narrow bridge the UI is allowed to use
@@ -155,6 +203,8 @@ checks:
 - resume after the downloader process is `SIGKILL`ed mid-download
 - retry after a dropped connection, a 404, a redirect, an unknown content length
 - the server-supplied file name, and never overwriting an existing file
+- the video decisions: a single video never expands, a playlist is only a playlist when the
+  plan says so, item ranges, bitrates, subtitle parsing and playlist dumps
 
 ## Settings
 
@@ -170,8 +220,7 @@ checks:
 Version 0.1.0. Working: HTTP/HTTPS downloads with parallel ranges and resume, the queue, the
 video path with format selection and audio-only, tool installs, settings persistence.
 
-Not there yet: an installer, auto-update, per-host speed limits, browser integration
-("take over downloads"), playlists, subtitles.
+Not there yet: auto-update, per-host speed limits, scheduled downloads.
 
 ## License
 

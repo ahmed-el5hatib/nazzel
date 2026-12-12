@@ -1,3 +1,5 @@
+import type { DownloadScope, PlaylistSummary, SubtitleTrack } from '../../shared/video-plan.js'
+
 export type JobKind = 'file' | 'video'
 
 export type JobStatus =
@@ -25,7 +27,21 @@ export interface Job {
   connections: number
   formatId: string | null
   formatLabel: string | null
-  extractAudioTo: 'mp3' | null
+  /** Audio-only jobs: mp3 or m4a are re-encoded, null means the format list decided. */
+  extractAudioTo: 'mp3' | 'm4a' | null
+  audioBitrateKbps: number | null
+  /** `single` never expands, even when the link carries a list id. */
+  scope: DownloadScope
+  playlistTitle: string | null
+  playlistCount: number | null
+  /** 1-based positions for a playlist; null or empty means the whole list. */
+  playlistItems: number[] | null
+  subtitleLangs: string[] | null
+  subtitleAuto: boolean
+  /** Subtitle files that landed next to the media. */
+  subtitleFiles: string[]
+  /** How many media files the job produced (a playlist produces several). */
+  fileCount: number
   error: string | null
   createdAt: number
   finishedAt: number | null
@@ -69,6 +85,10 @@ export interface VideoInfo {
   thumbnail: string | null
   extractor: string
   formats: FormatOption[]
+  /** Real tracks first, then automatic captions. */
+  subtitles: SubtitleTrack[]
+  /** Set when the link itself is a playlist or a channel. */
+  playlist: PlaylistSummary | null
 }
 
 export interface ToolStatus {
