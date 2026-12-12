@@ -1,6 +1,6 @@
 import { EventEmitter } from 'node:events'
 import { autoUpdater, type ProgressInfo, type UpdateInfo } from 'electron-updater'
-import { canInstallNow, friendlyUpdateError, type UpdateState } from './update-rules.js'
+import { canInstallNow, friendlyUpdateError, type UpdateState } from '../../shared/update-rules.js'
 
 /**
  * App updates.

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { AppState, BridgeStatus, ExtensionInfo, Job, Settings, ToolState, UpdateStatus, VideoInfo } from './lib/app-types'
+import { shouldShowBanner } from '../../shared/update-rules'
 import type { PlaylistSummary } from '../../shared/video-plan'
 import type { AddPayload } from './components/AddBar'
 import AddBar from './components/AddBar'
@@ -23,6 +24,7 @@ export default function App() {
   const [bridge, setBridge] = useState<BridgeStatus>({ running: false, port: 47821, error: null })
   const [extension, setExtension] = useState<ExtensionInfo | null>(null)
   const [update, setUpdate] = useState<UpdateStatus | null>(null)
+  const [bannerDismissed, setBannerDismissed] = useState(false)
   const [version, setVersion] = useState('0.1.0')
   const [filter, setFilter] = useState<Filter>('all')
   const [showSettings, setShowSettings] = useState(false)
@@ -73,6 +75,11 @@ export default function App() {
       offLog()
     }
   }, [])
+
+  const busyJobs = useMemo(
+    () => jobs.filter((job) => ['queued', 'probing', 'downloading', 'processing'].includes(job.status)).length,
+    [jobs]
+  )
 
   const flash = useCallback((message: string) => {
     setNotice(message)
@@ -151,6 +158,43 @@ export default function App() {
           </button>
         </div>
       </header>
+
+      {update &&
+        shouldShowBanner({
+          enabled: update.enabled,
+          state: update.state,
+          dismissed: bannerDismissed,
+          version: update.version
+        }) && (
+          <div className="update-banner" role="status">
+            <div className="update-banner-text">
+              <strong>فيه نسخة جديدة {update.version}</strong>
+              <span>
+                {update.state === 'ready'
+                  ? busyJobs > 0
+                    ? 'التحديث جاهز، وهيتثبّت أول ما التحميل الحالي يخلص.'
+                    : 'التحديث جاهز — اضغط تحديث والبرنامج هيفتح تاني على النسخة الجديدة.'
+                  : `بيتنزّل في الخلفية… ${update.percent ?? 0}%`}
+              </span>
+            </div>
+            <div className="update-banner-actions">
+              {update.state === 'ready' && (
+                <button
+                  className="primary small"
+                  onClick={async () => {
+                    const result = await window.nazzel.updateInstall()
+                    if (!result.ok) flash(result.reason ?? 'مش قادر يثبّت التحديث دلوقتي')
+                  }}
+                >
+                  تحديث
+                </button>
+              )}
+              <button className="ghost small" onClick={() => setBannerDismissed(true)}>
+                لاحقًا
+              </button>
+            </div>
+          </div>
+        )}
 
       <section className="hero">
         <AddBar
