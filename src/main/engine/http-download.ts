@@ -1,3 +1,4 @@
+import type { DownloadRateLimiter } from './rate-limit.js'
 import * as fsp from 'node:fs/promises'
 import * as path from 'node:path'
 import type { FileHandle } from 'node:fs/promises'
@@ -62,6 +63,7 @@ export interface HttpDownloadOptions {
    * what the person asked for.
    */
   rejectHtml?: boolean
+  rateLimiter?: DownloadRateLimiter
   timeoutMs?: number
 }
 
@@ -92,6 +94,7 @@ export class HttpDownload {
   private readonly rejectHtml: boolean
   private readonly timeoutMs: number
 
+  private readonly rateLimiter: DownloadRateLimiter | undefined
   private finalUrl = ''
   private finalPath = ''
   private partPath = ''
@@ -112,6 +115,7 @@ export class HttpDownload {
 
   constructor(options: HttpDownloadOptions) {
     this.url = options.url
+    this.rateLimiter = options.rateLimiter
     this.destDir = options.destDir
     this.requestedName = options.filename ?? null
     this.connections = Math.max(1, Math.min(32, options.connections ?? 8))
@@ -327,10 +331,12 @@ export class HttpDownload {
         const buffer = chunk as Buffer
         const remaining = segment.end - position + 1
         const slice = buffer.length > remaining ? buffer.subarray(0, remaining) : buffer
-        await handle.write(slice, 0, slice.length, position)
-        position += slice.length
-        segment.done += slice.length
-        this.addBytes(slice.length)
+        for await (const part of this.paced(slice)) {
+          await handle.write(part, 0, part.length, position)
+          position += part.length
+          segment.done += part.length
+          this.addBytes(part.length)
+        }
         if (segment.done >= length) break
       }
     } finally {
@@ -367,12 +373,26 @@ export class HttpDownload {
     try {
       for await (const chunk of stream) {
         if (this.paused || this.canceled) break
-        await handle.write(chunk, 0, chunk.length, position)
-        position += chunk.length
-        this.addBytes(chunk.length)
+        for await (const part of this.paced(chunk)) {
+          await handle.write(part, 0, part.length, position)
+          position += part.length
+          this.addBytes(part.length)
+        }
       }
     } finally {
       res.destroy()
+    }
+  }
+
+  private async *paced(chunk: Buffer): AsyncGenerator<Buffer> {
+    const limiter = this.rateLimiter
+    if (!limiter) { yield chunk; return }
+    const host = new URL(this.url).hostname
+    for (let offset = 0; offset < chunk.length && !this.paused && !this.canceled;) {
+      const part = chunk.subarray(offset, offset + limiter.maxChunk(host))
+      if (!await limiter.acquire(host, part.length, () => this.paused || this.canceled)) return
+      yield part
+      offset += part.length
     }
   }
 
