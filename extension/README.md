@@ -9,17 +9,36 @@ this folder.
 
 ![The app receiving a download](../docs/screenshots/extension-app.webp)
 
-## Load it
+## Load it (unpacked, on purpose)
 
-1. Install and open Nazzel. Go to **Settings → Browser extension** and leave the
-   bridge on. Note the **port** (47821 unless you changed it) and copy the **token**.
-2. Open `chrome://extensions` (or `edge://extensions`).
+This is a load-unpacked extension, not a missing step. The Chrome Web Store charges a
+one-time $5 developer registration and this project does not spend money on
+distribution, so the folder in this repo is the install. Nothing is uploaded anywhere
+and nothing phones home. An Edge Add-ons listing (free to register) may come later;
+the folder stays the source either way.
+
+### Edge
+
+1. Install and open Nazzel. Go to **Settings → Browser extension** and leave the bridge
+   on. Note the **port** (47821 unless you changed it) and copy the **token**.
+2. Open `edge://extensions`.
+3. Turn on **Developer mode** in the left sidebar.
+4. Click **Load unpacked** and choose this `extension` folder.
+5. Click **Details** on the new Nazzel card → **Extension options**, paste the port and
+   the token, **Save**, then **Test connection**. It should say "Connected to Nazzel".
+6. Pin the icon: the puzzle-piece button next to the address bar → the pin beside Nazzel.
+
+### Chrome
+
+1. Same first step: copy the port and token from **Settings → Browser extension**.
+2. Open `chrome://extensions`.
 3. Turn on **Developer mode** (top right).
 4. Click **Load unpacked** and choose this `extension` folder.
-5. Right-click the new Nazzel icon → **Options**, paste the port and the token,
-   **Save**, then **Test connection**. It should say "Connected to Nazzel".
+5. Right-click the Nazzel icon → **Options** (or the card's **Details → Extension
+   options**), paste the port and token, **Save**, **Test connection**.
+6. Pin it from the puzzle-piece menu so the button sits on the toolbar.
 
-The icon can be pinned to the toolbar from the puzzle-piece menu.
+After either path the button is one click away on every page.
 
 ![The extension's result in the browser](../docs/screenshots/extension-browser.webp)
 

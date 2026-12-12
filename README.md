@@ -32,8 +32,10 @@ the file behind a link. Chrome and Edge, loaded from the `extension` folder, no 
 
 ![The browser extension](docs/screenshots/extension-browser.webp)
 
-Steps are in [extension/README.md](extension/README.md): load it unpacked, paste the
-token from **Settings → Browser extension**, and click the toolbar button.
+It ships as a load-unpacked extension on purpose: the Chrome Web Store costs a one-time
+$5 developer registration and this project does not spend money on distribution. Steps
+for Edge and Chrome are in [extension/README.md](extension/README.md): load the folder,
+paste the token from **Settings → Browser extension**, click the toolbar button.
 
 ## What it does
 
