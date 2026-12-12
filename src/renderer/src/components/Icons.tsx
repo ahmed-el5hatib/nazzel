@@ -33,15 +33,19 @@ export function FileIcon() {
   )
 }
 
+/**
+ * A solid cog with eight teeth. The previous version was a circle with spokes,
+ * which at 16px reads as a sun and sat right next to the theme toggle - two
+ * controls that looked like the same kind of thing. Teeth make it a gear.
+ */
 export function GearIcon() {
   return (
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      <circle cx="12" cy="12" r="3.2" stroke="currentColor" strokeWidth="1.6" />
       <path
-        d="M12 3.2v2.1M12 18.7v2.1M20.8 12h-2.1M5.3 12H3.2M18.2 5.8l-1.5 1.5M7.3 16.7l-1.5 1.5M18.2 18.2l-1.5-1.5M7.3 7.3 5.8 5.8"
-        stroke="currentColor"
-        strokeWidth="1.6"
-        strokeLinecap="round"
+        fillRule="evenodd"
+        clipRule="evenodd"
+        fill="currentColor"
+        d="M10.60 5.24 L10.05 2.60 L13.95 2.60 L13.40 5.24 L15.79 6.23 L17.27 3.98 L20.02 6.73 L17.77 8.21 L18.76 10.60 L21.40 10.05 L21.40 13.95 L18.76 13.40 L17.77 15.79 L20.02 17.27 L17.27 20.02 L15.79 17.77 L13.40 18.76 L13.95 21.40 L10.05 21.40 L10.60 18.76 L8.21 17.77 L6.73 20.02 L3.98 17.27 L6.23 15.79 L5.24 13.40 L2.60 13.95 L2.60 10.05 L5.24 10.60 L6.23 8.21 L3.98 6.73 L6.73 3.98 L8.21 6.23 Z M12 8.8a3.2 3.2 0 1 0 0 6.4 3.2 3.2 0 1 0 0-6.4Z"
       />
     </svg>
   )
@@ -187,6 +191,28 @@ export function ListIcon() {
     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
       <path d="M4 6.5h16M4 12h16M4 17.5h9" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
       <path d="M17.4 15.2v5l3.4-2.5-3.4-2.5Z" fill="currentColor" />
+    </svg>
+  )
+}
+
+/** "opens outside the app": a box with an arrow leaving it. */
+export function ExternalIcon() {
+  return (
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path
+        d="M14 4h6v6M20 4l-8 8"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M18.5 14.5V19a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 19V7A1.5 1.5 0 0 1 5 5.5h4.5"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
     </svg>
   )
 }

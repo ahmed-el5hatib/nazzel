@@ -347,6 +347,9 @@ export class DownloadManager extends EventEmitter {
       job.title = path.basename(job.filePath)
     }
     job.speed = 0
+    // A finished job is done: yt-dlp's last progress line can carry a zero, and a
+    // completed row that reads 0 of 220 MB is a lie about what happened.
+    if (job.totalBytes) job.downloadedBytes = job.totalBytes
     job.finishedAt = Date.now()
     this.log(job.id, `saved to ${job.filePath}`)
     if (result.subtitleFiles.length > 0) {
@@ -355,7 +358,11 @@ export class DownloadManager extends EventEmitter {
   }
 
   private applyProgress(job: Job, update: ProgressUpdate): void {
-    job.downloadedBytes = update.downloaded
+    // Never let a zero overwrite real progress for the same stream; a merge step
+    // reports finished with no byte count and used to reset the row to nothing.
+    if (update.downloaded > 0 || job.downloadedBytes === 0) {
+      job.downloadedBytes = update.downloaded
+    }
     if (update.total) job.totalBytes = update.total
     job.speed = update.speed
     job.etaSeconds = update.etaSeconds

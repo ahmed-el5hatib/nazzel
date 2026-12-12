@@ -406,6 +406,9 @@ export function downloadVideo(options: VideoDownloadOptions): Promise<VideoDownl
     ...tool.args,
     ...planArgs(options.plan, hasFfmpeg),
     '--newline',
+    // --print (below) turns the progress line off, so ask for it back explicitly.
+    // Without this every yt-dlp download reported nothing and the row sat at 0%.
+    '--progress',
     '--no-colors',
     '--no-warnings',
     '--no-simulate',
@@ -456,6 +459,21 @@ export function downloadVideo(options: VideoDownloadOptions): Promise<VideoDownl
       }
     }, 300)
 
+    const handleProgress = (line: string): void => {
+      const [status, downloaded, total, estimate, speed, eta] = line.slice(7).split('|')
+      const totalBytes = Number(total) || Number(estimate) || null
+      const downloadedBytes = Number(downloaded) || 0
+      const speedBps = Number(speed) || 0
+      options.onProgress?.({
+        downloaded: downloadedBytes,
+        total: totalBytes,
+        speed: speedBps,
+        etaSeconds: Number(eta) || null,
+        connections: 1
+      })
+      if (status === 'finished') options.onLog?.('download complete, finishing up')
+    }
+
     const handleLine = (line: string): void => {
       const subtitle = SUBTITLE_LINE.exec(line)
       if (subtitle) {
@@ -464,18 +482,7 @@ export function downloadVideo(options: VideoDownloadOptions): Promise<VideoDownl
         return
       }
       if (line.startsWith('nazzel:')) {
-        const [status, downloaded, total, estimate, speed, eta] = line.slice(7).split('|')
-        const totalBytes = Number(total) || Number(estimate) || null
-        const downloadedBytes = Number(downloaded) || 0
-        const speedBps = Number(speed) || 0
-        options.onProgress?.({
-          downloaded: downloadedBytes,
-          total: totalBytes,
-          speed: speedBps,
-          etaSeconds: Number(eta) || null,
-          connections: 1
-        })
-        if (status === 'finished') options.onLog?.('download complete, finishing up')
+        handleProgress(line)
         return
       }
       if (line.startsWith('NAZZEL_FILE:')) {
@@ -496,19 +503,26 @@ export function downloadVideo(options: VideoDownloadOptions): Promise<VideoDownl
 
     const handleStream = (chunk: Buffer): void => {
       stdoutBuffer += chunk.toString()
-      const lines = stdoutBuffer.split(/\r?\n/)
+      const lines = stdoutBuffer.split(/\r\n|\r|\n/)
       stdoutBuffer = lines.pop() ?? ''
       for (const line of lines) handleLine(line)
     }
 
     child.stdout?.on('data', handleStream)
     child.stderr?.on('data', (chunk: Buffer) => {
-      stderr += chunk.toString()
+      const text = chunk.toString()
+      stderr += text
       if (stderr.length > 20_000) stderr = stderr.slice(-20_000)
-      // yt-dlp announces subtitle files on its log stream, which is not always stdout.
-      for (const line of chunk.toString().split(/\r?\n/)) {
+      // yt-dlp announces subtitle files on its log stream, which is not always stdout,
+      // and an older build can render progress there too. Read both streams the same
+      // way so a number never depends on which one the tool picked.
+      for (const line of text.split(/\r\n|\r|\n/)) {
         const subtitle = SUBTITLE_LINE.exec(line)
-        if (subtitle) remember(subtitleFiles, subtitle[1])
+        if (subtitle) {
+          remember(subtitleFiles, subtitle[1])
+          continue
+        }
+        if (line.startsWith('nazzel:')) handleProgress(line)
       }
     })
 

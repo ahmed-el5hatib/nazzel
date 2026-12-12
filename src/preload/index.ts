@@ -48,6 +48,7 @@ const api = {
     ipcRenderer.on('nazzel:update', listener)
     return () => ipcRenderer.removeListener('nazzel:update', listener)
   },
+  openUrl: (url: string): Promise<{ ok: boolean; error?: string }> => ipcRenderer.invoke('nazzel:open-url', url),
   openExtensionsPage: (browser: 'edge' | 'chrome'): Promise<{ asked: boolean; url: string; error?: string }> =>
     ipcRenderer.invoke('nazzel:open-extensions-page', browser),
   refreshTools: (): Promise<ToolState> => ipcRenderer.invoke('nazzel:refresh-tools'),

@@ -12,6 +12,12 @@ import type { Settings } from './engine/types.js'
 import { isVideoUrl } from '../shared/video-hosts.js'
 import { clampIndexes, normalizeAudioChoice, normalizeSubtitleChoice } from '../shared/video-plan.js'
 
+/** The only external links the app opens, both from About. */
+const ABOUT_LINKS = new Set([
+  'https://github.com/ahmed-el5hatib',
+  'https://www.linkedin.com/in/el5hatib'
+])
+
 const isDev = !app.isPackaged
 let mainWindow: BrowserWindow | null = null
 let manager: DownloadManager | null = null
@@ -154,6 +160,14 @@ function createWindow(): void {
       sandbox: false,
       contextIsolation: true,
       nodeIntegration: false
+    }
+  })
+
+  // A click on a link must not turn the download manager into a browser.
+  mainWindow.webContents.on('will-navigate', (event, url) => {
+    if (!url.startsWith('file://')) {
+      event.preventDefault()
+      if (ABOUT_LINKS.has(url)) void shell.openExternal(url)
     }
   })
 
@@ -325,6 +339,18 @@ function registerIpc(): void {
   // A browser refuses its own internal pages when they arrive as an external
   // navigation, so this is best effort: it reports that it asked, not that the
   // page opened. The steps in Settings are the part that always works.
+  // The About dialog's two links. Only these open, and they open in the real
+  // browser - never inside the app window.
+  ipcMain.handle('nazzel:open-url', async (_e, url: string) => {
+    if (!ABOUT_LINKS.has(url)) return { ok: false, error: 'That link is not one of the app own links' }
+    try {
+      await shell.openExternal(url)
+      return { ok: true }
+    } catch (err) {
+      return { ok: false, error: err instanceof Error ? err.message : String(err) }
+    }
+  })
+
   ipcMain.handle('nazzel:open-extensions-page', async (_e, browser: 'edge' | 'chrome') => {
     const url = browser === 'edge' ? 'edge://extensions' : 'chrome://extensions'
     try {
