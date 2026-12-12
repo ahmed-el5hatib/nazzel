@@ -138,6 +138,25 @@ dropped on the floor.
 The app is still reached the same way: the loopback port and the bearer token from
 **Settings -> Browser extension**. No web page can reach it.
 
+### Watching the clipboard
+
+Nazzel can take a link you copy and put it straight in the queue, so a download does not need
+the Add bar. It is a switch in Settings, **off unless you turn it on**.
+
+![The clipboard switch in Settings](docs/screenshots/clipboard-settings.webp)
+
+Only a whole clipboard value counts, and only when it is an `http` or `https` address whose
+path ends in a file type Nazzel can fetch (an installer, an archive, a document, a video, an
+audio file). Anything else is ignored: a sentence that contains a link, a page address, a
+video watch page, a `ftp://` or `file://` path. Ignored text is not stored anywhere, and the
+app keeps no history of what was on the clipboard. The only thing remembered is the last value
+it saw, in memory, so it does not re-read an unchanged clipboard, plus the links it already
+took so the same one is never queued twice. Both are dropped when the app closes.
+
+When it takes a link the window flashes and a notification names the file and the host, so a
+job never appears out of nowhere. A link the browser extension has just handed over is not
+taken a second time, and neither is one that is already in the queue.
+
 ## What it does
 
 - **Any file over HTTP/HTTPS.** The size and range support are probed first, then the file is

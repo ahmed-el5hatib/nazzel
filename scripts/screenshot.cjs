@@ -27,7 +27,8 @@ const settings = {
   bridgeEnabled: true,
   bridgePort: 47821,
   bridgeToken: '9f2c1d7a4b8e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60',
-  autoUpdate: true
+  autoUpdate: true,
+  clipboardWatch: true
 }
 const bridge = { running: true, port: 47821, error: null }
 const update = {

@@ -3,6 +3,17 @@
 One entry per release, newest first. Sizes are the two files attached to the
 GitHub release: the Setup first, the portable second.
 
+## 0.1.13 - 2026-12-12
+
+- Copying a download link can now put it straight in the queue. A new switch in Settings,
+  off by default, watches the clipboard for a link that is unambiguously a file: an http or
+  https address whose path ends in a file type Nazzel can fetch. Everything else is ignored,
+  and nothing else from the clipboard is stored, kept or sent anywhere.
+- When it takes a link the window flashes and a notification names the file and the host, so a
+  download never appears out of nowhere. The same link is only taken once, and a link the
+  browser extension just handed over is not queued a second time.
+- Assets: Setup PENDING bytes, portable PENDING bytes, AppImage PENDING bytes, deb PENDING bytes
+
 ## 0.1.12 - 2026-12-12
 
 - The browser extension can take over downloads. A new switch in its options, off by default,

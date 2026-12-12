@@ -109,4 +109,6 @@ export interface Settings {
   bridgeToken: string
   /** Look for a new version on GitHub and offer it. */
   autoUpdate: boolean
+  /** Watch the clipboard for a copied download link. Off unless asked for. */
+  clipboardWatch: boolean
 }

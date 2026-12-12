@@ -1626,3 +1626,11 @@ select {
   gap: 8px;
   margin-top: 18px;
 }
+
+/* The line under a Settings switch, when the switch needs explaining. */
+.switch-hint {
+  margin: -6px 0 14px 26px;
+  font-size: 12px;
+  line-height: 1.45;
+  color: #64748b;
+}
