@@ -25,6 +25,16 @@ waiting (amber), downloading (blue), failed (red, a real HTTP 404), finished (gr
 Light and dark are both built in; the switch is in the header, and the choice is remembered.
 The same screens in dark are in `docs/screenshots/dark-*.webp`.
 
+## Browser extension
+
+Send what you are looking at straight to the queue: the video on a YouTube page, or
+the file behind a link. Chrome and Edge, loaded from the `extension` folder, no store.
+
+![The browser extension](docs/screenshots/extension-browser.webp)
+
+Steps are in [extension/README.md](extension/README.md): load it unpacked, paste the
+token from **Settings → Browser extension**, and click the toolbar button.
+
 ## What it does
 
 - **Any file over HTTP/HTTPS.** The size and range support are probed first, then the file is

@@ -1,7 +1,15 @@
+import { randomBytes } from 'node:crypto'
 import * as fs from 'node:fs'
 import * as os from 'node:os'
 import * as path from 'node:path'
 import type { Settings } from './types.js'
+
+export const DEFAULT_BRIDGE_PORT = 47821
+
+/** A token is a bearer secret; 24 random bytes is plenty and never leaves the machine. */
+export function newBridgeToken(): string {
+  return randomBytes(24).toString('hex')
+}
 
 export function defaultDownloadDir(): string {
   const home = os.homedir()
@@ -22,7 +30,10 @@ export function defaultSettings(): Settings {
     maxConcurrent: 2,
     ytdlpPath: null,
     ffmpegPath: null,
-    cookiesFromBrowser: null
+    cookiesFromBrowser: null,
+    bridgeEnabled: true,
+    bridgePort: DEFAULT_BRIDGE_PORT,
+    bridgeToken: newBridgeToken()
   }
 }
 
@@ -45,8 +56,18 @@ export function normalizeSettings(input: Settings): Settings {
     maxConcurrent: Math.min(5, Math.max(1, maxConcurrent)),
     ytdlpPath: input.ytdlpPath || null,
     ffmpegPath: input.ffmpegPath || null,
-    cookiesFromBrowser: input.cookiesFromBrowser || null
+    cookiesFromBrowser: input.cookiesFromBrowser || null,
+    bridgeEnabled: input.bridgeEnabled !== false,
+    bridgePort: normalizePort(input.bridgePort),
+    bridgeToken: typeof input.bridgeToken === 'string' && input.bridgeToken.length >= 16 ? input.bridgeToken : newBridgeToken()
   }
+}
+
+function normalizePort(value: unknown): number {
+  const port = Number(value)
+  if (!Number.isFinite(port)) return DEFAULT_BRIDGE_PORT
+  const rounded = Math.round(port)
+  return rounded >= 1024 && rounded <= 65535 ? rounded : DEFAULT_BRIDGE_PORT
 }
 
 export function saveSettings(file: string, settings: Settings): void {

@@ -13,7 +13,7 @@
     "build": "electron-vite build",
     "start": "electron-vite preview",
     "typecheck": "tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.web.json",
-    "test": "node --experimental-strip-types --import ./tests/ts-register.mjs --test tests/engine.test.mjs tests/video-urls.test.mjs",
+    "test": "node --experimental-strip-types --import ./tests/ts-register.mjs --test tests/engine.test.mjs tests/video-urls.test.mjs tests/bridge.test.mjs",
     "package:win": "npm run build && electron-builder --win"
   },
   "dependencies": {},

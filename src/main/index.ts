@@ -4,7 +4,8 @@ import * as fs from 'node:fs'
 import { DownloadManager } from './engine/manager.js'
 import { findFfmpeg, listVideoInfo, resolveYtDlp, type YtDlpTool } from './engine/ytdlp.js'
 import { installFfmpeg, installYtDlp } from './engine/install-tools.js'
-import { loadSettings, normalizeSettings, saveSettings } from './engine/settings.js'
+import { loadSettings, newBridgeToken, normalizeSettings, saveSettings } from './engine/settings.js'
+import { startBridge, type BridgeHandle, type BridgeRequest } from './engine/bridge.js'
 import type { Settings } from './engine/types.js'
 import { isVideoUrl } from '../shared/video-hosts.js'
 
@@ -14,6 +15,8 @@ let manager: DownloadManager | null = null
 let settings: Settings
 let ytDlp: YtDlpTool | null = null
 let ffmpegPath: string | null = null
+let bridge: BridgeHandle | null = null
+let bridgeError: string | null = null
 
 function userData(...parts: string[]): string {
   return path.join(app.getPath('userData'), ...parts)
@@ -64,6 +67,60 @@ function broadcast(channel: string, payload: unknown): void {
   mainWindow?.webContents.send(channel, payload)
 }
 
+function bridgeStatus(): { running: boolean; port: number; error: string | null } {
+  return { running: Boolean(bridge), port: bridge?.port ?? settings.bridgePort, error: bridgeError }
+}
+
+/**
+ * The browser extension's way in. Same rules as the Add bar: a video URL can
+ * only become a video job, and a video job needs yt-dlp.
+ */
+async function queueFromBridge(request: BridgeRequest): Promise<{ id: string; title: string }> {
+  if (!manager) throw new Error('The download queue is not ready yet')
+  if (request.kind === 'video' && !ytDlp) {
+    throw new Error('yt-dlp مش موجود، والرابط ده صفحة فيديو مش ملف. ثبّته من Settings وبعدين جرّب تاني.')
+  }
+  if (isVideoUrl(request.url) && request.kind !== 'video') {
+    throw new Error('الرابط ده فيديو، محتاج وضع الفيديو')
+  }
+  const job = manager.add({
+    url: request.url,
+    kind: request.kind,
+    title: request.title,
+    selector: null,
+    formatLabel: null,
+    extractAudioTo: null
+  })
+  return { id: job.id, title: job.title }
+}
+
+async function restartBridge(): Promise<void> {
+  if (bridge) {
+    await bridge.close()
+    bridge = null
+  }
+  bridgeError = null
+  if (!settings.bridgeEnabled) {
+    broadcast('nazzel:bridge', bridgeStatus())
+    return
+  }
+  try {
+    bridge = await startBridge({
+      port: settings.bridgePort,
+      token: settings.bridgeToken,
+      version: app.getVersion(),
+      queue: queueFromBridge
+    })
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err)
+    bridgeError =
+      (err as NodeJS.ErrnoException)?.code === 'EADDRINUSE'
+        ? `Port ${settings.bridgePort} is already used by another program — pick a different port`
+        : message
+  }
+  broadcast('nazzel:bridge', bridgeStatus())
+}
+
 function createWindow(): void {
   mainWindow = new BrowserWindow({
     width: 1180,
@@ -102,6 +159,7 @@ function registerIpc(): void {
     jobs: manager?.list() ?? [],
     settings,
     tools: toolState(),
+    bridge: bridgeStatus(),
     version: app.getVersion()
   }))
 
@@ -173,6 +231,15 @@ function registerIpc(): void {
     manager?.setSettings(settings)
     broadcast('nazzel:settings', settings)
     void refreshTools()
+    void restartBridge()
+    return settings
+  })
+
+  ipcMain.handle('nazzel:new-bridge-token', async () => {
+    settings = normalizeSettings({ ...settings, bridgeToken: newBridgeToken() })
+    saveSettings(settingsPath(), settings)
+    broadcast('nazzel:settings', settings)
+    await restartBridge()
     return settings
   })
 
@@ -218,6 +285,7 @@ if (!gotLock) {
     await refreshTools()
     registerIpc()
     createWindow()
+    await restartBridge()
 
     app.on('activate', () => {
       if (BrowserWindow.getAllWindows().length === 0) createWindow()
@@ -230,5 +298,7 @@ if (!gotLock) {
 
   app.on('before-quit', () => {
     manager?.shutdown()
+    void bridge?.close()
+    bridge = null
   })
 }

@@ -1,29 +1,34 @@
 import { useState } from 'react'
-import type { Settings } from '../lib/app-types'
+import type { BridgeStatus, Settings } from '../lib/app-types'
 import type { ToolState } from '../lib/app-types'
 import { bytes } from '../lib/format'
 
 interface Props {
   settings: Settings
   tools: ToolState
+  bridge: BridgeStatus
   installing: { tool: string; received: number; total: number | null } | null
   onClose: () => void
   onSave: (patch: Partial<Settings>) => Promise<void>
   onChooseFolder: () => Promise<string>
+  onNewToken: () => Promise<void>
   onInstall: (tool: 'ytdlp' | 'ffmpeg') => Promise<void>
 }
 
 export default function SettingsDialog({
   settings,
   tools,
+  bridge,
   installing,
   onClose,
   onSave,
   onChooseFolder,
+  onNewToken,
   onInstall
 }: Props) {
   const [draft, setDraft] = useState<Settings>(settings)
   const [saving, setSaving] = useState(false)
+  const [copied, setCopied] = useState(false)
 
   async function save() {
     setSaving(true)
@@ -127,6 +132,81 @@ export default function SettingsDialog({
                 </button>
               )}
             </div>
+          </div>
+
+          <div className="section-head">
+            <h3>Browser extension</h3>
+            <span className="hint">Send the page you are on straight to the queue</span>
+          </div>
+
+          <div className="tool-card">
+            <div>
+              <div className="tool-name">Connection</div>
+              <div className="tool-state">
+                {bridge.running
+                  ? `Listening on 127.0.0.1:${bridge.port} — this computer only`
+                  : bridge.error
+                    ? `Stopped: ${bridge.error}`
+                    : 'Off — the extension cannot add downloads'}
+              </div>
+            </div>
+            <label className="switch">
+              <input
+                type="checkbox"
+                checked={draft.bridgeEnabled}
+                onChange={(event) => setDraft({ ...draft, bridgeEnabled: event.target.checked })}
+              />
+              <span>Allow</span>
+            </label>
+          </div>
+
+          <label className="field">
+            <span className="field-label">
+              Port <span className="hint">must match the extension's settings</span>
+            </span>
+            <input
+              type="number"
+              min={1024}
+              max={65535}
+              value={draft.bridgePort}
+              onChange={(event) => setDraft({ ...draft, bridgePort: Number(event.target.value) })}
+            />
+          </label>
+
+          <label className="field">
+            <span className="field-label">
+              Token <span className="hint">the extension must send this with every request</span>
+            </span>
+            <div className="field-row">
+              <input className="token" value={draft.bridgeToken} readOnly />
+              <button
+                className="ghost"
+                onClick={async () => {
+                  try {
+                    await navigator.clipboard.writeText(draft.bridgeToken)
+                    setCopied(true)
+                    window.setTimeout(() => setCopied(false), 2000)
+                  } catch {
+                    /* clipboard can be refused; the field is selectable either way */
+                  }
+                }}
+              >
+                {copied ? 'Copied' : 'Copy'}
+              </button>
+            </div>
+          </label>
+
+          <div className="bridge-foot">
+            <span className="hint">
+              Load it from the <code>extension</code> folder: chrome://extensions → Developer mode → Load unpacked.
+            </span>
+            <button className="ghost" onClick={() => void onNewToken()}>
+              New token
+            </button>
+          </div>
+
+          <div className="section-head">
+            <h3>Tools</h3>
           </div>
 
           <div className="tool-card">

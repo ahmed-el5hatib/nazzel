@@ -29,6 +29,7 @@ const api = {
   chooseFolder: (): Promise<string> => ipcRenderer.invoke('nazzel:choose-folder'),
   updateSettings: (patch: Partial<Settings>): Promise<Settings> => ipcRenderer.invoke('nazzel:update-settings', patch),
   installTool: (tool: 'ytdlp' | 'ffmpeg') => ipcRenderer.invoke('nazzel:install-tool', tool),
+  newBridgeToken: (): Promise<Settings> => ipcRenderer.invoke('nazzel:new-bridge-token'),
   refreshTools: (): Promise<ToolState> => ipcRenderer.invoke('nazzel:refresh-tools'),
   onJobs: (cb: (jobs: Job[]) => void) => {
     const listener = (_event: unknown, jobs: Job[]) => cb(jobs)
@@ -49,6 +50,11 @@ const api = {
     const listener = (_event: unknown, settings: Settings) => cb(settings)
     ipcRenderer.on('nazzel:settings', listener)
     return () => ipcRenderer.removeListener('nazzel:settings', listener)
+  },
+  onBridge: (cb: (status: { running: boolean; port: number; error: string | null }) => void) => {
+    const listener = (_event: unknown, status: { running: boolean; port: number; error: string | null }) => cb(status)
+    ipcRenderer.on('nazzel:bridge', listener)
+    return () => ipcRenderer.removeListener('nazzel:bridge', listener)
   },
   onToolProgress: (cb: (progress: ToolProgress) => void) => {
     const listener = (_event: unknown, progress: ToolProgress) => cb(progress)
