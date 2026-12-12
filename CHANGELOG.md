@@ -3,6 +3,24 @@
 One entry per release, newest first. Sizes are the two files attached to the
 GitHub release: the Setup first, the portable second.
 
+## 0.1.9 - 2026-12-12
+
+- YouTube and every other yt-dlp download now report live numbers. Before this they
+  reported nothing at all: yt-dlp's `--print`, which the app uses to learn the saved
+  filename, silently switches its progress line off, so the row sat there with no bytes,
+  no percentage and no speed while an ordinary file download showed everything.
+- Every running row shows how much is done out of the total, the percentage, the current
+  speed and the time left, e.g. `116 MB / 220 MB · 53%`, `5.2 MB/s`, `20s left`.
+- When there is no total to divide by, the bar moves and the row says the size is unknown,
+  instead of showing a full-width bar stuck at zero.
+- A finished download no longer records zero bytes, and a queue saved by 0.1.8 is repaired
+  on load.
+- The Settings button is a real cog. It used to be a circle with spokes, which read as a
+  second sun next to the light/dark toggle.
+- About carries the author's name and two links, GitHub and LinkedIn, which open in the
+  real browser rather than inside the app.
+- Assets: {{ASSETS_019}}
+
 ## 0.1.8 - 2026-12-12
 
 - The main window says a newer version exists, on its own: the version, the download's
