@@ -1660,3 +1660,15 @@ select {
   font-size: 12px;
   color: #b45309;
 }
+
+.bulk-button { margin-top: 8px; }
+.bulk-links, .history-search {
+  color: inherit;
+  background: transparent;
+  border: 1px solid var(--border, #94a3b8);
+  border-radius: 9px;
+  padding: 8px 10px;
+  font: inherit;
+}
+.bulk-links { width: 100%; min-height: 130px; resize: vertical; box-sizing: border-box; }
+.history-search { width: clamp(120px, 16vw, 220px); }
