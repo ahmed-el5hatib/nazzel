@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import type { AppState, BridgeStatus, ExtensionInfo, Job, Settings, ToolState, VideoInfo } from './lib/app-types'
+import type { AppState, BridgeStatus, ExtensionInfo, Job, Settings, ToolState, UpdateStatus, VideoInfo } from './lib/app-types'
 import AddBar from './components/AddBar'
 import JobRow from './components/JobRow'
 import SettingsDialog from './components/SettingsDialog'
@@ -20,6 +20,7 @@ export default function App() {
   const [tools, setTools] = useState<ToolState>(EMPTY_TOOLS)
   const [bridge, setBridge] = useState<BridgeStatus>({ running: false, port: 47821, error: null })
   const [extension, setExtension] = useState<ExtensionInfo | null>(null)
+  const [update, setUpdate] = useState<UpdateStatus | null>(null)
   const [version, setVersion] = useState('0.1.0')
   const [filter, setFilter] = useState<Filter>('all')
   const [showSettings, setShowSettings] = useState(false)
@@ -47,12 +48,14 @@ export default function App() {
       setSettings(state.settings)
       setTools(state.tools)
       setBridge(state.bridge)
+      setUpdate(state.update)
       setVersion(state.version)
       void window.nazzel.extensionFolder().then(setExtension)
     })
     const offJobs = window.nazzel.onJobs(setJobs)
     const offTools = window.nazzel.onTools(setTools)
     const offBridge = window.nazzel.onBridge(setBridge)
+    const offUpdate = window.nazzel.onUpdate((status) => setUpdate(status as UpdateStatus))
     const offSettings = window.nazzel.onSettings(setSettings)
     const offProgress = window.nazzel.onToolProgress((progress) => setInstalling(progress))
     const offLog = window.nazzel.onLog((entry) =>
@@ -62,6 +65,7 @@ export default function App() {
       offJobs()
       offTools()
       offBridge()
+      offUpdate()
       offSettings()
       offProgress()
       offLog()
@@ -247,6 +251,17 @@ export default function App() {
           tools={tools}
           bridge={bridge}
           extension={extension}
+          update={update}
+          onCheckUpdate={async () => {
+            const status = await window.nazzel.updateCheck()
+            setUpdate(status as UpdateStatus)
+            if (status.state === 'up-to-date') flash('You are on the newest version')
+            else if (status.state === 'error') flash(status.error ?? 'Could not check for updates')
+          }}
+          onInstallUpdate={async () => {
+            const result = await window.nazzel.updateInstall()
+            if (!result.ok) flash(result.reason ?? 'The update cannot be installed right now')
+          }}
           onOpenExtensions={(browser) => window.nazzel.openExtensionsPage(browser)}
           installing={installing}
           onClose={() => {

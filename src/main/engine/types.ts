@@ -87,4 +87,6 @@ export interface Settings {
   bridgeEnabled: boolean
   bridgePort: number
   bridgeToken: string
+  /** Look for a new version on GitHub and offer it. */
+  autoUpdate: boolean
 }

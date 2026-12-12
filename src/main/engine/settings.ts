@@ -33,7 +33,8 @@ export function defaultSettings(): Settings {
     cookiesFromBrowser: null,
     bridgeEnabled: true,
     bridgePort: DEFAULT_BRIDGE_PORT,
-    bridgeToken: newBridgeToken()
+    bridgeToken: newBridgeToken(),
+    autoUpdate: true
   }
 }
 
@@ -59,7 +60,8 @@ export function normalizeSettings(input: Settings): Settings {
     cookiesFromBrowser: input.cookiesFromBrowser || null,
     bridgeEnabled: input.bridgeEnabled !== false,
     bridgePort: normalizePort(input.bridgePort),
-    bridgeToken: typeof input.bridgeToken === 'string' && input.bridgeToken.length >= 16 ? input.bridgeToken : newBridgeToken()
+    bridgeToken: typeof input.bridgeToken === 'string' && input.bridgeToken.length >= 16 ? input.bridgeToken : newBridgeToken(),
+    autoUpdate: input.autoUpdate !== false
   }
 }
 
