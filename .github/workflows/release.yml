@@ -114,13 +114,27 @@ jobs:
       - name: Show what was produced
         run: Get-ChildItem release | Format-Table Name, Length
 
+      - name: Prepare the release notes
+        shell: pwsh
+        run: |
+          $tag = "${{ github.ref_name }}"
+          $notes = "docs/releases/$tag.md"
+          if (Test-Path $notes) {
+            Copy-Item $notes release-notes.md
+            Write-Host "using $notes"
+          } else {
+            "See CHANGELOG.md." | Out-File -Encoding utf8 release-notes.md
+            Write-Host "no notes file for $tag"
+          }
+
       - name: Attach the installers to the release
         uses: softprops/action-gh-release@v2
         with:
           files: |
             release/*.exe
+          body_path: release-notes.md
           fail_on_unmatched_files: true
-          generate_release_notes: true
+          generate_release_notes: false
 
   # Separate job on purpose: the Windows build publishes first and a Linux
   # problem cannot take it down with it. Both attach to the same release, so
@@ -220,3 +234,25 @@ jobs:
             release/*.AppImage
             release/*.deb
           fail_on_unmatched_files: true
+
+      # The digests have to cover all four files, so this runs last, after the
+      # Windows job has already published its two.
+      - name: Put the checksums in the release notes
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          tag="${GITHUB_REF_NAME}"
+          notes=release-notes-final.md
+          if [ -f "docs/releases/$tag.md" ]; then cat "docs/releases/$tag.md" > "$notes"; else echo "See CHANGELOG.md." > "$notes"; fi
+          {
+            echo ""
+            echo "## SHA256"
+            echo ""
+            echo '```'
+            for f in release/*.exe release/*.AppImage release/*.deb; do
+              if [ -f "$f" ]; then sha256sum "$f" | sed 's|release/||'; fi
+            done
+            echo '```'
+          } >> "$notes"
+          gh release edit "$tag" --notes-file "$notes"
