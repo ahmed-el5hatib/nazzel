@@ -542,7 +542,7 @@ export default function AddBar({ onAdd, onFetchFormats, onFetchPlaylist, ytDlpRe
               ))}
             </select>
             <span className="muted subs-note">
-              {mode === 'video' ? 'القائمة بتنزل بأعلى جودة للفيديو' : 'القائمة بتنزل صوت بس'}
+              {mode === 'video' ? 'الجودة اللي تختارها بتنطبق على كل فيديو في القائمة' : 'القائمة بتنزل صوت بس'}
             </span>
           </div>
         </div>

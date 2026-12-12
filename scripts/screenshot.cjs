@@ -153,6 +153,24 @@ const doneState = [
 ipcMain.handle('nazzel:state', () => ({ jobs: queueState, settings, tools, bridge, update, version: '0.1.5' }))
 ipcMain.handle('nazzel:update-check', () => update)
 ipcMain.handle('nazzel:update-install', () => ({ ok: true }))
+
+const playlist = {
+  title: 'Learn TypeScript - full course',
+  uploader: 'Nazzel',
+  count: 12,
+  countExact: true,
+  truncated: false,
+  entries: [
+    { index: 1, id: 'aaaaaaaaaaa', title: '01 - Why TypeScript', durationSeconds: 754 },
+    { index: 2, id: 'bbbbbbbbbbb', title: '02 - Types that carry their weight', durationSeconds: 913 },
+    { index: 3, id: 'ccccccccccc', title: '03 - Narrowing without casts', durationSeconds: 682 },
+    { index: 4, id: 'ddddddddddd', title: '04 - Generics, slowly', durationSeconds: 1102 },
+    { index: 5, id: 'eeeeeeeeeee', title: '05 - Modules and boundaries', durationSeconds: 840 }
+  ]
+}
+ipcMain.handle('nazzel:list-playlist', () => playlist)
+ipcMain.handle('nazzel:list-formats', () => ({ title: 'clip', formats: [], subtitles: [], automaticCaptions: [] }))
+
 ipcMain.handle('nazzel:extension-folder', () => ({
   path: 'C:\\Users\\Ahmed\\AppData\\Roaming\\nazzel\\extension',
   exists: true,
@@ -213,6 +231,20 @@ app.whenReady().then(async () => {
   win.webContents.send('nazzel:jobs', doneState)
   await wait(900)
   await shoot('shot-done')
+
+
+  // The playlist panel, with the quality picker 0.1.10 adds.
+  await win.webContents.executeJavaScript(
+    `(() => {
+       const input = document.querySelector('.url-input')
+       const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set
+       setter.call(input, 'https://www.youtube.com/playlist?list=PLnazzeldemo')
+       input.dispatchEvent(new Event('input', { bubbles: true }))
+       return true
+     })()`
+  )
+  await wait(2000)
+  await shoot('shot-playlist')
 
   // The update banner on the main window, which is what 0.1.8 adds.
   win.webContents.send('nazzel:update', {
