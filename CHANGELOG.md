@@ -19,7 +19,7 @@ GitHub release: the Setup first, the portable second.
   second sun next to the light/dark toggle.
 - About carries the author's name and two links, GitHub and LinkedIn, which open in the
   real browser rather than inside the app.
-- Assets: {{ASSETS_019}}
+- Assets: Setup 196,679,813 bytes, portable 181,908,211 bytes, AppImage 240,224,390 bytes, deb 201,575,544 bytes
 
 ## 0.1.8 - 2026-12-12
 
