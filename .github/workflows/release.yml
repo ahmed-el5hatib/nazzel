@@ -244,14 +244,18 @@ jobs:
           set -euo pipefail
           tag="${GITHUB_REF_NAME}"
           notes=release-notes-final.md
+          # The Windows exes are built on a different runner, so they are not in
+          # release/ here. Fetch them from the release so one block covers every
+          # file, not just the Linux packages.
+          gh release download "$tag" --pattern '*.exe' --dir release-win
           if [ -f "docs/releases/$tag.md" ]; then cat "docs/releases/$tag.md" > "$notes"; else echo "See CHANGELOG.md." > "$notes"; fi
           {
             echo ""
             echo "## SHA256"
             echo ""
             echo '```'
-            for f in release/*.exe release/*.AppImage release/*.deb; do
-              if [ -f "$f" ]; then sha256sum "$f" | sed 's|release/||'; fi
+            for f in release-win/*.exe release/*.AppImage release/*.deb; do
+              if [ -f "$f" ]; then sha256sum "$f" | sed 's|release-win/||; s|release/||'; fi
             done
             echo '```'
           } >> "$notes"
