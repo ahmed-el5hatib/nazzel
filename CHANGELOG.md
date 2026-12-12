@@ -11,7 +11,7 @@ GitHub release: the Setup first, the portable second.
   copy, so its download list stays clean. If Nazzel is closed or will not take the link, the
   browser keeps downloading and a notification says why. The handover goes over the same
   loopback port and bearer token as before, so no web page can reach the app.
-- Assets: Setup PENDING bytes, portable PENDING bytes, AppImage PENDING bytes, deb PENDING bytes
+- Assets: Setup 196,682,847 bytes, portable 181,926,957 bytes, AppImage 240,232,507 bytes, deb 201,583,372 bytes
 
 ## 0.1.11 - 2026-12-12
 
