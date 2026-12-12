@@ -12,7 +12,7 @@ GitHub release: the Setup first, the portable second.
 - When it takes a link the window flashes and a notification names the file and the host, so a
   download never appears out of nowhere. The same link is only taken once, and a link the
   browser extension just handed over is not queued a second time.
-- Assets: Setup PENDING bytes, portable PENDING bytes, AppImage PENDING bytes, deb PENDING bytes
+- Assets: Setup 196,684,647 bytes, portable 181,931,352 bytes, AppImage 240,232,507 bytes, deb 201,348,416 bytes
 
 ## 0.1.12 - 2026-12-12
 
