@@ -1,0 +1,101 @@
+<img src="assets/brand/readme-header.png" alt="Nazzel" width="357" height="128">
+
+# Nazzel · نزّل
+
+A desktop download manager. Paste any link: files download over HTTP/HTTPS split
+across several connections with pause and resume, and video links are handled by
+[yt-dlp](https://github.com/yt-dlp/yt-dlp) with a format picker and an audio-only option.
+
+![Nazzel main window](docs/screenshots/nazzel-main.png)
+
+## What it does
+
+- **Any file over HTTP/HTTPS.** The size and range support are probed first, then the file is
+  split into byte ranges fetched in parallel, the way a download accelerator does it.
+- **Pause, resume, survive a crash.** Per-range progress is written to a small state file next
+  to the `.nzlpart` partial download, so an interrupted download continues where it stopped
+  instead of starting again. A killed process, a dropped connection and a closed app all resume.
+- **A queue.** Add as many links as you like; the number of simultaneous downloads is a setting.
+- **Video links.** YouTube, Vimeo, and everything else yt-dlp supports. Formats are listed
+  before the download starts: best quality, specific resolutions, a concrete stream, or
+  audio-only (M4A without re-encoding, MP3 when ffmpeg is available).
+- **Sensible fallbacks.** Servers that ignore `Range` get a single stream. Servers that
+  compress the response are decompressed. A connection that drops mid-range is retried from
+  the byte it reached. Existing files are never overwritten (`report.pdf`, `report (1).pdf`).
+- **Helper installs.** yt-dlp and ffmpeg can be installed from Settings into the app's own
+  folder, no system PATH editing.
+
+## Requirements
+
+- Windows 10/11, macOS or Linux
+- Node.js 18 or newer
+- ffmpeg is optional. Without it, video downloads are limited to a single progressive file
+  (usually 720p) and MP3 extraction is unavailable. Settings can install it on Windows.
+
+## Run it
+
+```bash
+npm install
+npm start
+```
+
+`npm run dev` starts it with hot reload for UI work. `npm run build` produces `out/`.
+
+To make a single-file installer later, add
+[electron-builder](https://www.electron.build/) and point it at `out/`; it is not wired up yet.
+
+## How it works
+
+```
+src/main/engine/probe.ts        one request to learn size, range support, real file name
+src/main/engine/http-download.ts segmented download, resume state, retries, single-stream fallback
+src/main/engine/ytdlp.ts        yt-dlp discovery, format listing, download with progress
+src/main/engine/manager.ts      the queue: what runs, what pauses, what resumes
+src/main/index.ts               Electron main process, IPC, settings, tool installs
+src/preload/index.ts            the narrow bridge the UI is allowed to use
+src/renderer/                   React + TypeScript interface
+tests/                          engine tests against a local server that logs every request
+```
+
+The engine has no Electron dependency, which is why it can be tested headlessly with `node --test`.
+
+Resume works like this: each byte range keeps its own offset. Every 250 ms the offsets are
+written to `<file>.nzlpart.json`. On resume the ranges continue from those offsets, after the
+server confirms the file is the same one (same total size and `ETag` when present).
+
+## Tests
+
+```bash
+npm test
+```
+
+The suite starts a local HTTP server that can throttle, drop connections and ignore ranges, then
+checks:
+
+- a download from a server without range support
+- four parallel ranges that really overlap in time, tile the file exactly, and beat the serial time
+- pause and resume, asserting the resume re-fetches less than the whole file
+- resume after the downloader process is `SIGKILL`ed mid-download
+- retry after a dropped connection, a 404, a redirect, an unknown content length
+- the server-supplied file name, and never overwriting an existing file
+
+## Settings
+
+| Setting | Meaning |
+| --- | --- |
+| Save downloads to | destination folder |
+| Connections per download | 1–16 parallel ranges (default 8) |
+| Downloads at the same time | 1–5 (default 2) |
+| Use browser cookies for YouTube | passes `--cookies-from-browser` to yt-dlp, which helps when YouTube asks to confirm you are not a bot |
+
+## Status
+
+Version 0.1.0. Working: HTTP/HTTPS downloads with parallel ranges and resume, the queue, the
+video path with format selection and audio-only, tool installs, settings persistence.
+
+Not there yet: an installer, auto-update, per-host speed limits, browser integration
+("take over downloads"), playlists, subtitles.
+
+## License
+
+MIT — see [LICENSE](LICENSE).

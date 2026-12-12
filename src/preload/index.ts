@@ -1,0 +1,58 @@
+import { contextBridge, ipcRenderer } from 'electron'
+import type { AppState, Job, Settings, ToolProgress, ToolState, VideoInfo } from '../shared/ipc.js'
+
+export type { AppState, ToolState }
+
+const api = {
+  state: (): Promise<AppState> => ipcRenderer.invoke('nazzel:state'),
+  add: (input: {
+    url: string
+    kind?: 'file' | 'video'
+    selector?: string
+    formatLabel?: string
+    extractAudioTo?: 'mp3' | null
+  }): Promise<Job> => ipcRenderer.invoke('nazzel:add', input),
+  listFormats: (url: string): Promise<VideoInfo> => ipcRenderer.invoke('nazzel:list-formats', url),
+  pause: (id: string) => ipcRenderer.invoke('nazzel:pause', id),
+  resume: (id: string) => ipcRenderer.invoke('nazzel:resume', id),
+  cancel: (id: string) => ipcRenderer.invoke('nazzel:cancel', id),
+  retry: (id: string) => ipcRenderer.invoke('nazzel:retry', id),
+  remove: (id: string) => ipcRenderer.invoke('nazzel:remove', id),
+  clearFinished: () => ipcRenderer.invoke('nazzel:clear-finished'),
+  reveal: (id: string) => ipcRenderer.invoke('nazzel:reveal', id),
+  openFile: (id: string) => ipcRenderer.invoke('nazzel:open-file', id),
+  openFolder: () => ipcRenderer.invoke('nazzel:open-folder'),
+  chooseFolder: (): Promise<string> => ipcRenderer.invoke('nazzel:choose-folder'),
+  updateSettings: (patch: Partial<Settings>): Promise<Settings> => ipcRenderer.invoke('nazzel:update-settings', patch),
+  installTool: (tool: 'ytdlp' | 'ffmpeg') => ipcRenderer.invoke('nazzel:install-tool', tool),
+  refreshTools: (): Promise<ToolState> => ipcRenderer.invoke('nazzel:refresh-tools'),
+  onJobs: (cb: (jobs: Job[]) => void) => {
+    const listener = (_event: unknown, jobs: Job[]) => cb(jobs)
+    ipcRenderer.on('nazzel:jobs', listener)
+    return () => ipcRenderer.removeListener('nazzel:jobs', listener)
+  },
+  onLog: (cb: (entry: { id: string; line: string }) => void) => {
+    const listener = (_event: unknown, entry: { id: string; line: string }) => cb(entry)
+    ipcRenderer.on('nazzel:log', listener)
+    return () => ipcRenderer.removeListener('nazzel:log', listener)
+  },
+  onTools: (cb: (tools: ToolState) => void) => {
+    const listener = (_event: unknown, tools: ToolState) => cb(tools)
+    ipcRenderer.on('nazzel:tools', listener)
+    return () => ipcRenderer.removeListener('nazzel:tools', listener)
+  },
+  onSettings: (cb: (settings: Settings) => void) => {
+    const listener = (_event: unknown, settings: Settings) => cb(settings)
+    ipcRenderer.on('nazzel:settings', listener)
+    return () => ipcRenderer.removeListener('nazzel:settings', listener)
+  },
+  onToolProgress: (cb: (progress: ToolProgress) => void) => {
+    const listener = (_event: unknown, progress: ToolProgress) => cb(progress)
+    ipcRenderer.on('nazzel:tool-progress', listener)
+    return () => ipcRenderer.removeListener('nazzel:tool-progress', listener)
+  }
+}
+
+export type NazzelApi = typeof api
+
+contextBridge.exposeInMainWorld('nazzel', api)

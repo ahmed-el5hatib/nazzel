@@ -1,0 +1,131 @@
+import type { Job } from '../../../main/engine/types'
+import { bytes, eta, percent, relativeTime, speed } from '../lib/format'
+import {
+  AlertIcon,
+  CheckIcon,
+  ClockIcon,
+  DownIcon,
+  FileIcon,
+  FolderIcon,
+  PauseIcon,
+  PlayIcon,
+  RetryIcon,
+  StopIcon,
+  TrashIcon,
+  VideoIcon
+} from './Icons'
+
+interface Props {
+  job: Job
+  onPause: (id: string) => void
+  onResume: (id: string) => void
+  onCancel: (id: string) => void
+  onRemove: (id: string) => void
+  onReveal: (id: string) => void
+}
+
+/**
+ * Colour is never the only signal: every state carries its own icon and its own
+ * label as well. Amber waits, blue works, green finished, red failed or stopped,
+ * grey paused.
+ */
+const STATUS: Record<Job['status'], { label: string; tone: 'amber' | 'blue' | 'green' | 'red' | 'grey'; icon: JSX.Element }> = {
+  queued: { label: 'في الانتظار', tone: 'amber', icon: <ClockIcon /> },
+  probing: { label: 'بيتصل', tone: 'blue', icon: <ClockIcon /> },
+  downloading: { label: 'بيتحمّل', tone: 'blue', icon: <DownIcon /> },
+  paused: { label: 'متوقف مؤقتًا', tone: 'grey', icon: <PauseIcon /> },
+  processing: { label: 'بيجهّز', tone: 'blue', icon: <ClockIcon /> },
+  completed: { label: 'خلص', tone: 'green', icon: <CheckIcon /> },
+  error: { label: 'فشل', tone: 'red', icon: <AlertIcon /> },
+  canceled: { label: 'اتوقف', tone: 'red', icon: <StopIcon /> }
+}
+
+export default function JobRow({ job, onPause, onResume, onCancel, onRemove, onReveal }: Props) {
+  const progress = percent(job)
+  const running = job.status === 'downloading' || job.status === 'probing' || job.status === 'processing'
+  const paused = job.status === 'paused'
+  const failed = job.status === 'error'
+
+  return (
+    <div className={`job ${job.status}`}>
+      <div className={`job-icon ${job.kind}`}>{job.kind === 'video' ? <VideoIcon /> : <FileIcon />}</div>
+
+      <div className="job-main">
+        <div className="job-title-row">
+          <span className="job-title" title={job.title}>
+            {job.title || job.url}
+          </span>
+          <span className={`pill ${STATUS[job.status].tone}`} title={job.status}>
+            <span className="pill-icon">{STATUS[job.status].icon}</span>
+            <span className="pill-ar">{STATUS[job.status].label}</span>
+          </span>
+        </div>
+        <div className="job-sub">
+          <span className="host">{job.host}</span>
+          {job.formatLabel && <span className="dot">·</span>}
+          {job.formatLabel && <span>{job.formatLabel}</span>}
+          {job.totalBytes ? <span className="dot">·</span> : null}
+          {job.totalBytes ? <span>{bytes(job.totalBytes)}</span> : null}
+          {job.kind === 'file' && running && job.connections > 1 ? (
+            <>
+              <span className="dot">·</span>
+              <span>{job.connections} connections</span>
+            </>
+          ) : null}
+          {job.status === 'completed' && job.finishedAt ? (
+            <>
+              <span className="dot">·</span>
+              <span>{relativeTime(job.finishedAt)}</span>
+            </>
+          ) : null}
+          {failed && job.error ? <span className="job-error">{job.error}</span> : null}
+        </div>
+
+        {(running || paused) && (
+          <div className="bar-row">
+            <div className="bar">
+              <div className={`bar-fill ${paused ? 'paused' : ''}`} style={{ width: `${progress}%` }} />
+            </div>
+            <span className="bar-label">
+              {job.totalBytes ? `${progress.toFixed(0)}%` : bytes(job.downloadedBytes)}
+            </span>
+          </div>
+        )}
+      </div>
+
+      <div className="job-meta">
+        {running && <span className="job-speed">{speed(job.speed) || '…'}</span>}
+        {running && <span className="job-eta">{eta(job.etaSeconds)}</span>}
+        {job.status === 'completed' && <span className="job-done">Saved</span>}
+      </div>
+
+      <div className="job-actions">
+        {running && (
+          <button className="icon-btn" title="Pause" onClick={() => onPause(job.id)}>
+            <PauseIcon />
+          </button>
+        )}
+        {(paused || failed) && (
+          <button className="icon-btn" title={failed ? 'Retry' : 'Resume'} onClick={() => onResume(job.id)}>
+            {failed ? <RetryIcon /> : <PlayIcon />}
+          </button>
+        )}
+        {job.status === 'completed' && (
+          <button className="icon-btn" title="Show in folder" onClick={() => onReveal(job.id)}>
+            <FolderIcon />
+          </button>
+        )}
+        {running && (
+          <button className="icon-btn danger" title="Cancel" onClick={() => onCancel(job.id)}>
+            <TrashIcon />
+          </button>
+        )}
+        {!running && (
+          <button className="icon-btn" title="Remove" onClick={() => onRemove(job.id)}>
+            <TrashIcon />
+          </button>
+        )}
+      </div>
+    </div>
+  )
+}
