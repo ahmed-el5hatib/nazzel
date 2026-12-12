@@ -20,11 +20,22 @@ export interface BridgeStatus {
   error: string | null
 }
 
+export interface UpdateStatus {
+  enabled: boolean
+  state: 'disabled' | 'idle' | 'checking' | 'up-to-date' | 'available' | 'downloading' | 'ready' | 'error'
+  currentVersion: string
+  version: string | null
+  percent: number | null
+  error: string | null
+  checkedAt: number | null
+}
+
 export interface AppState {
   jobs: Job[]
   settings: Settings
   tools: ToolState
   bridge: BridgeStatus
+  update: UpdateStatus
   version: string
 }
 

@@ -32,6 +32,14 @@ const api = {
   newBridgeToken: (): Promise<Settings> => ipcRenderer.invoke('nazzel:new-bridge-token'),
   extensionFolder: (): Promise<{ path: string; exists: boolean; files: number; error: string | null }> =>
     ipcRenderer.invoke('nazzel:extension-folder'),
+  updateCheck: (): Promise<{ enabled: boolean; state: string; error: string | null }> =>
+    ipcRenderer.invoke('nazzel:update-check'),
+  updateInstall: (): Promise<{ ok: boolean; reason?: string }> => ipcRenderer.invoke('nazzel:update-install'),
+  onUpdate: (cb: (status: { enabled: boolean; state: string; version: string | null; percent: number | null; error: string | null; currentVersion: string; checkedAt: number | null }) => void) => {
+    const listener = (_event: unknown, status: { enabled: boolean; state: string; version: string | null; percent: number | null; error: string | null; currentVersion: string; checkedAt: number | null }) => cb(status)
+    ipcRenderer.on('nazzel:update', listener)
+    return () => ipcRenderer.removeListener('nazzel:update', listener)
+  },
   openExtensionsPage: (browser: 'edge' | 'chrome'): Promise<{ asked: boolean; url: string; error?: string }> =>
     ipcRenderer.invoke('nazzel:open-extensions-page', browser),
   refreshTools: (): Promise<ToolState> => ipcRenderer.invoke('nazzel:refresh-tools'),

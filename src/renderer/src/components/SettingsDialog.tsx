@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import type { BridgeStatus, ExtensionInfo, Settings } from '../lib/app-types'
+import type { BridgeStatus, ExtensionInfo, Settings, UpdateStatus } from '../lib/app-types'
 import type { ToolState } from '../lib/app-types'
 import { bytes } from '../lib/format'
 
@@ -8,6 +8,9 @@ interface Props {
   tools: ToolState
   bridge: BridgeStatus
   extension: ExtensionInfo | null
+  update: UpdateStatus | null
+  onCheckUpdate: () => Promise<void>
+  onInstallUpdate: () => Promise<void>
   onOpenExtensions: (browser: 'edge' | 'chrome') => Promise<{ asked: boolean; url: string; error?: string }>
   installing: { tool: string; received: number; total: number | null } | null
   onClose: () => void
@@ -22,6 +25,9 @@ export default function SettingsDialog({
   tools,
   bridge,
   extension,
+  update,
+  onCheckUpdate,
+  onInstallUpdate,
   onOpenExtensions,
   installing,
   onClose,
@@ -115,6 +121,37 @@ export default function SettingsDialog({
               <option value="brave">Brave</option>
               <option value="opera">Opera</option>
             </select>
+          </label>
+
+          <div className="tool-card">
+            <div>
+              <div className="tool-name">Updates</div>
+              <div className="tool-state">{updateLabel(update)}</div>
+            </div>
+            <div className="tool-actions">
+              {update?.state === 'ready' ? (
+                <button className="primary" onClick={() => void onInstallUpdate()}>
+                  Restart and install
+                </button>
+              ) : (
+                <button
+                  className="ghost"
+                  onClick={() => void onCheckUpdate()}
+                  disabled={!draft.autoUpdate || update?.state === 'checking'}
+                >
+                  {update?.state === 'checking' ? 'Checking…' : 'Check now'}
+                </button>
+              )}
+            </div>
+          </div>
+
+          <label className="switch">
+            <input
+              type="checkbox"
+              checked={draft.autoUpdate}
+              onChange={(event) => setDraft({ ...draft, autoUpdate: event.target.checked })}
+            />
+            <span>Look for updates on its own</span>
           </label>
 
           <div className="tool-card">
@@ -301,6 +338,30 @@ export default function SettingsDialog({
       </div>
     </div>
   )
+}
+
+function updateLabel(update: UpdateStatus | null): string {
+  if (!update) return 'Not checked yet'
+  switch (update.state) {
+    case 'disabled':
+      return 'Off — it will not look for a new version'
+    case 'idle':
+      return `You are on ${update.currentVersion}. It checks on its own every few hours.`
+    case 'checking':
+      return 'Looking for a new version…'
+    case 'up-to-date':
+      return `You are up to date (${update.currentVersion}).`
+    case 'available':
+      return `Version ${update.version} found — downloading…`
+    case 'downloading':
+      return `Downloading ${update.percent ?? 0}%`
+    case 'ready':
+      return `Version ${update.version} is downloaded and ready. It will not restart while a download is running.`
+    case 'error':
+      return update.error ?? 'Something went wrong while checking'
+    default:
+      return ''
+  }
 }
 
 function progressLabel(installing: { received: number; total: number | null }): string {

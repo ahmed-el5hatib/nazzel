@@ -7,6 +7,7 @@ import { installFfmpeg, installYtDlp } from './engine/install-tools.js'
 import { loadSettings, newBridgeToken, normalizeSettings, saveSettings } from './engine/settings.js'
 import { startBridge, type BridgeHandle, type BridgeRequest } from './engine/bridge.js'
 import { materializeExtension, type ExtensionFolder } from './engine/extension-bundle.js'
+import { Updater } from './engine/updater.js'
 import type { Settings } from './engine/types.js'
 import { isVideoUrl } from '../shared/video-hosts.js'
 
@@ -19,6 +20,7 @@ let ffmpegPath: string | null = null
 let bridge: BridgeHandle | null = null
 let bridgeError: string | null = null
 let extensionFolder: ExtensionFolder | null = null
+let updater: Updater | null = null
 
 function userData(...parts: string[]): string {
   return path.join(app.getPath('userData'), ...parts)
@@ -173,6 +175,7 @@ function registerIpc(): void {
     settings,
     tools: toolState(),
     bridge: bridgeStatus(),
+    update: updater?.getStatus() ?? null,
     version: app.getVersion()
   }))
 
@@ -245,8 +248,16 @@ function registerIpc(): void {
     broadcast('nazzel:settings', settings)
     void refreshTools()
     void restartBridge()
+    updater?.setEnabled(settings.autoUpdate)
     return settings
   })
+
+  ipcMain.handle('nazzel:update-check', async () => {
+    const status = await updater?.check()
+    return status ?? { enabled: false, state: 'disabled', error: null }
+  })
+
+  ipcMain.handle('nazzel:update-install', () => updater?.install() ?? { ok: false, reason: 'The updater is not ready' })
 
   ipcMain.handle('nazzel:extension-folder', () => extensionFolder ?? {
     path: installedExtensionDir(),
@@ -273,6 +284,17 @@ function registerIpc(): void {
     saveSettings(settingsPath(), settings)
     broadcast('nazzel:settings', settings)
     await restartBridge()
+
+    // An update never restarts the app while something is downloading.
+    const busy = (): boolean => {
+      const jobs = manager?.list() ?? []
+      return jobs.some((job) =>
+        ['queued', 'probing', 'downloading', 'processing'].includes(job.status)
+      )
+    }
+    updater = new Updater({ enabled: settings.autoUpdate, currentVersion: app.getVersion(), canInstall: () => !busy() })
+    updater.on('status', (status) => broadcast('nazzel:update', status))
+    updater.start()
     return settings
   })
 
