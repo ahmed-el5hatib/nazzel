@@ -154,6 +154,20 @@ export default function SettingsDialog({
             <span>Look for updates on its own</span>
           </label>
 
+          <label className="switch">
+            <input
+              type="checkbox"
+              checked={draft.clipboardWatch}
+              onChange={(event) => setDraft({ ...draft, clipboardWatch: event.target.checked })}
+            />
+            <span>Watch the clipboard for copied download links</span>
+          </label>
+          <div className="switch-hint">
+            Off by default. Only an http or https link that ends in a file type Nazzel can fetch is
+            taken, and it goes straight into the queue. Nothing else on the clipboard is read,
+            kept or sent anywhere.
+          </div>
+
           <div className="tool-card">
             <div>
               <div className="tool-name">yt-dlp</div>

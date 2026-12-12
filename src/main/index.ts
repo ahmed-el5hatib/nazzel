@@ -1,4 +1,4 @@
-import { app, BrowserWindow, ipcMain, nativeTheme, shell, dialog } from 'electron'
+import { app, BrowserWindow, clipboard, ipcMain, nativeTheme, Notification, shell, dialog } from 'electron'
 import * as path from 'node:path'
 import * as fs from 'node:fs'
 import { DownloadManager } from './engine/manager.js'
@@ -8,6 +8,7 @@ import { loadSettings, newBridgeToken, normalizeSettings, saveSettings } from '.
 import { startBridge, type BridgeHandle, type BridgeRequest } from './engine/bridge.js'
 import { materializeExtension, type ExtensionFolder } from './engine/extension-bundle.js'
 import { Updater } from './engine/updater.js'
+import { ClipboardWatcher, type DownloadLink } from './engine/clipboard-watch.js'
 import type { Settings } from './engine/types.js'
 import { isVideoUrl } from '../shared/video-hosts.js'
 import { clampIndexes, normalizeAudioChoice, normalizeSubtitleChoice } from '../shared/video-plan.js'
@@ -28,6 +29,14 @@ let bridge: BridgeHandle | null = null
 let bridgeError: string | null = null
 let extensionFolder: ExtensionFolder | null = null
 let updater: Updater | null = null
+let clipboardWatcher: ClipboardWatcher | null = null
+/**
+ * URLs that went into the queue in this session, so the clipboard and the
+ * browser extension never add the same link twice. Memory only: it is not
+ * written to disk, and it is gone when the app closes.
+ */
+const recentQueue = new Map<string, { id: string; at: number }>()
+const RECENT_QUEUE_MS = 10 * 60 * 1000
 
 function userData(...parts: string[]): string {
   return path.join(app.getPath('userData'), ...parts)
@@ -93,6 +102,79 @@ function bridgeStatus(): { running: boolean; port: number; error: string | null 
   return { running: Boolean(bridge), port: bridge?.port ?? settings.bridgePort, error: bridgeError }
 }
 
+function recentQueueId(url: string): string | null {
+  const now = Date.now()
+  for (const [key, entry] of recentQueue) {
+    if (now - entry.at > RECENT_QUEUE_MS) recentQueue.delete(key)
+  }
+  return recentQueue.get(url)?.id ?? null
+}
+
+function noteQueued(url: string, id: string): void {
+  recentQueue.set(url, { id, at: Date.now() })
+}
+
+function notifyQueued(link: DownloadLink): void {
+  // The window is the signal that always works: a grabbed link must never look
+  // like it appeared out of nowhere, even on a machine with no notification
+  // service. The toast names the file on top of that.
+  try {
+    mainWindow?.flashFrame(true)
+  } catch {
+    /* flashing is a courtesy, not a requirement */
+  }
+  try {
+    if (!Notification.isSupported()) return
+    new Notification({
+      title: 'Added to Nazzel',
+      body: `${link.fileName}\nfrom ${link.host}`
+    }).show()
+  } catch {
+    /* a missing notification service must never stop the download */
+  }
+}
+
+/** A copied link arrived. Same rules as any other file job, plus a dedupe check. */
+function queueFromClipboard(link: DownloadLink): void {
+  if (!manager) return
+  if (recentQueueId(link.url)) return
+  const existing = manager
+    .list()
+    .find(
+      (job) =>
+        job.url === link.url &&
+        ['queued', 'probing', 'downloading', 'paused', 'processing'].includes(job.status)
+    )
+  if (existing) {
+    noteQueued(link.url, existing.id)
+    return
+  }
+  const job = manager.add({
+    url: link.url,
+    kind: 'file',
+    selector: null,
+    formatLabel: null,
+    extractAudioTo: null,
+    scope: 'single'
+  })
+  noteQueued(link.url, job.id)
+  notifyQueued(link)
+}
+
+function applyClipboardSetting(): void {
+  if (!settings.clipboardWatch) {
+    clipboardWatcher?.stop()
+    clipboardWatcher = null
+    return
+  }
+  if (clipboardWatcher) return
+  clipboardWatcher = new ClipboardWatcher({
+    read: () => clipboard.readText(),
+    onLink: (link) => queueFromClipboard(link)
+  })
+  clipboardWatcher.start()
+}
+
 /**
  * The browser extension's way in. Same rules as the Add bar: a video URL can
  * only become a video job, and a video job needs yt-dlp.
@@ -105,6 +187,12 @@ async function queueFromBridge(request: BridgeRequest): Promise<{ id: string; ti
   if (isVideoUrl(request.url) && request.kind !== 'video') {
     throw new Error('الرابط ده فيديو، محتاج وضع الفيديو')
   }
+  // The clipboard watcher may have taken the same link a moment ago.
+  const already = recentQueueId(request.url)
+  if (already) {
+    const known = manager.get(already)
+    if (known) return { id: known.id, title: known.title }
+  }
   const job = manager.add({
     url: request.url,
     kind: request.kind,
@@ -114,6 +202,7 @@ async function queueFromBridge(request: BridgeRequest): Promise<{ id: string; ti
     extractAudioTo: null,
     scope: 'single'
   })
+  noteQueued(request.url, job.id)
   return { id: job.id, title: job.title }
 }
 
@@ -346,6 +435,7 @@ function registerIpc(): void {
     settings = normalizeSettings({ ...settings, ...patch })
     saveSettings(settingsPath(), settings)
     manager?.setSettings(settings)
+    applyClipboardSetting()
     broadcast('nazzel:settings', settings)
     void refreshTools()
     void restartBridge()
@@ -459,10 +549,16 @@ if (!gotLock) {
       version: app.getVersion()
     })
     await restartBridge()
+    applyClipboardSetting()
 
     app.on('activate', () => {
       if (BrowserWindow.getAllWindows().length === 0) createWindow()
     })
+  })
+
+  app.on('will-quit', () => {
+    clipboardWatcher?.stop()
+    clipboardWatcher = null
   })
 
   app.on('window-all-closed', () => {

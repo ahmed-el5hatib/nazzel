@@ -34,7 +34,8 @@ export function defaultSettings(): Settings {
     bridgeEnabled: true,
     bridgePort: DEFAULT_BRIDGE_PORT,
     bridgeToken: newBridgeToken(),
-    autoUpdate: true
+    autoUpdate: true,
+    clipboardWatch: false
   }
 }
 
@@ -61,7 +62,8 @@ export function normalizeSettings(input: Settings): Settings {
     bridgeEnabled: input.bridgeEnabled !== false,
     bridgePort: normalizePort(input.bridgePort),
     bridgeToken: typeof input.bridgeToken === 'string' && input.bridgeToken.length >= 16 ? input.bridgeToken : newBridgeToken(),
-    autoUpdate: input.autoUpdate !== false
+    autoUpdate: input.autoUpdate !== false,
+    clipboardWatch: input.clipboardWatch === true
   }
 }
 
