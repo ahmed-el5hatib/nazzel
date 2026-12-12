@@ -134,6 +134,22 @@ export default function SettingsDialog({
             </div>
           </div>
 
+          <div className="tool-card">
+            <div>
+              <div className="tool-name">ffmpeg</div>
+              <div className="tool-state">
+                {tools.ffmpeg.available
+                  ? 'Available — needed for 1080p+ and MP3'
+                  : 'Not installed — video is limited to a single file (usually 720p) and no MP3'}
+              </div>
+            </div>
+            {!tools.ffmpeg.available && (
+              <button className="ghost" onClick={() => onInstall('ffmpeg')} disabled={Boolean(installing)}>
+                {installing?.tool === 'ffmpeg' ? progressLabel(installing) : 'Install'}
+              </button>
+            )}
+          </div>
+
           <div className="section-head">
             <h3>Browser extension</h3>
             <span className="hint">Send the page you are on straight to the queue</span>
@@ -205,25 +221,6 @@ export default function SettingsDialog({
             </button>
           </div>
 
-          <div className="section-head">
-            <h3>Tools</h3>
-          </div>
-
-          <div className="tool-card">
-            <div>
-              <div className="tool-name">ffmpeg</div>
-              <div className="tool-state">
-                {tools.ffmpeg.available
-                  ? 'Available — needed for 1080p+ and MP3'
-                  : 'Not installed — video is limited to a single file (usually 720p) and no MP3'}
-              </div>
-            </div>
-            {!tools.ffmpeg.available && (
-              <button className="ghost" onClick={() => onInstall('ffmpeg')} disabled={Boolean(installing)}>
-                {installing?.tool === 'ffmpeg' ? progressLabel(installing) : 'Install'}
-              </button>
-            )}
-          </div>
         </div>
 
         <footer className="dialog-foot">

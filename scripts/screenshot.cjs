@@ -23,8 +23,12 @@ const settings = {
   maxConcurrent: 2,
   ytdlpPath: null,
   ffmpegPath: null,
-  cookiesFromBrowser: null
+  cookiesFromBrowser: null,
+  bridgeEnabled: true,
+  bridgePort: 47821,
+  bridgeToken: '9f2c1d7a4b8e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60'
 }
+const bridge = { running: true, port: 47821, error: null }
 const tools = {
   ytdlp: { available: true, path: null, version: '2026.10.21', how: 'bundled with Nazzel' },
   ffmpeg: { available: true, path: null }
@@ -134,7 +138,7 @@ const doneState = [
   })
 ]
 
-ipcMain.handle('nazzel:state', () => ({ jobs: queueState, settings, tools, version: '0.1.1' }))
+ipcMain.handle('nazzel:state', () => ({ jobs: queueState, settings, tools, bridge, version: '0.1.2' }))
 for (const channel of ['nazzel:pause', 'nazzel:resume', 'nazzel:cancel', 'nazzel:remove', 'nazzel:retry']) {
   ipcMain.handle(channel, () => undefined)
 }
@@ -174,6 +178,17 @@ app.whenReady().then(async () => {
   win.webContents.send('nazzel:jobs', doneState)
   await wait(900)
   await shoot('shot-done')
+
+  // The Browser extension section of Settings, which is what 0.1.2 adds.
+  await win.webContents.executeJavaScript(
+    `document.querySelector('button[title="Settings"]').click()`
+  )
+  await wait(700)
+  await win.webContents.executeJavaScript(
+    `document.querySelector('input.token').scrollIntoView({ block: 'end' })`
+  )
+  await wait(400)
+  await shoot('shot-settings')
 
   app.exit(0)
 })
