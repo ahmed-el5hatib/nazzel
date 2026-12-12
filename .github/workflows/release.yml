@@ -121,3 +121,102 @@ jobs:
             release/*.exe
           fail_on_unmatched_files: true
           generate_release_notes: true
+
+  # Separate job on purpose: the Windows build publishes first and a Linux
+  # problem cannot take it down with it. Both attach to the same release, so
+  # this one waits for the Windows job rather than racing it for the upload.
+  linux:
+    name: Linux build and release
+    needs: windows
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Bundle yt-dlp (pinned, checksum verified)
+        run: |
+          set -euo pipefail
+          version=2026.12.06
+          base="https://github.com/yt-dlp/yt-dlp/releases/download/$version"
+          mkdir -p resources/bin
+          curl -fsSL --retry 4 --retry-delay 5 -o resources/bin/yt-dlp "$base/yt-dlp_linux"
+          curl -fsSL --retry 4 --retry-delay 5 -o yt-dlp-sums.txt "$base/SHA2-256SUMS"
+          expected=$(grep -E 'yt-dlp_linux$' yt-dlp-sums.txt | awk '{print $1}' | head -1)
+          actual=$(sha256sum resources/bin/yt-dlp | awk '{print $1}')
+          if [ -z "$expected" ] || [ "$expected" != "$actual" ]; then
+            echo "yt-dlp checksum mismatch: expected $expected, got $actual" >&2
+            exit 1
+          fi
+          chmod +x resources/bin/yt-dlp
+          echo "yt-dlp $version verified, sha256 $actual"
+
+      - name: Bundle ffmpeg (pinned, checksum verified, two sources)
+        run: |
+          set -euo pipefail
+          btb="https://github.com/BtbN/FFmpeg-Builds/releases/download/autobuild-2026-12-11-12-45"
+          gyan="https://www.gyan.dev/ffmpeg/builds/packages/ffmpeg-9.1-essentials_build.tar.xz"
+          try_btbn() {
+            curl -fsSL --retry 3 --retry-delay 5 -o checksums.txt "$btb/checksums.sha256"
+            line=$(grep -E 'linux64-gpl\.tar\.xz$' checksums.txt | head -1)
+            [ -n "$line" ] || return 1
+            expected=$(echo "$line" | awk '{print $1}')
+            asset=$(echo "$line" | awk '{print $NF}')
+            curl -fsSL --retry 3 --retry-delay 5 -o ffmpeg.tar.xz "$btb/$asset"
+            echo "$expected" > expected.txt
+          }
+          try_gyan() {
+            curl -fsSL --retry 3 --retry-delay 5 -o ffmpeg.tar.xz "$gyan"
+            curl -fsSL --retry 3 --retry-delay 5 -o expected.txt "$gyan.sha256"
+          }
+          done_ok=0
+          for source in btbn gyan; do
+            [ "$done_ok" = 1 ] && break
+            rm -rf ffmpeg-tmp ffmpeg.tar.xz expected.txt checksums.txt
+            if "try_$source"; then
+              expected=$(head -1 expected.txt | awk '{print $1}')
+              actual=$(sha256sum ffmpeg.tar.xz | awk '{print $1}')
+              if [ "$expected" != "$actual" ]; then
+                echo "ffmpeg checksum mismatch from $source: expected $expected, got $actual" >&2
+                continue
+              fi
+              mkdir -p ffmpeg-tmp
+              tar -xJf ffmpeg.tar.xz -C ffmpeg-tmp
+              exe=$(find ffmpeg-tmp -name ffmpeg -type f | head -1)
+              if [ -z "$exe" ]; then
+                echo "no ffmpeg binary inside the $source archive" >&2
+                continue
+              fi
+              cp "$exe" resources/bin/ffmpeg
+              chmod +x resources/bin/ffmpeg
+              echo "ffmpeg from $source verified, sha256 $actual"
+              done_ok=1
+            else
+              echo "source $source did not answer with a usable archive" >&2
+            fi
+          done
+          [ "$done_ok" = 1 ] || { echo "ffmpeg could not be fetched and verified from any source" >&2; exit 1; }
+          ls -l resources/bin
+
+      - name: Build
+        run: npm run build
+
+      - name: Package AppImage and deb
+        run: npx electron-builder --linux --publish never
+
+      - name: Show what was produced
+        run: ls -l release
+
+      - name: Attach the Linux packages to the release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            release/*.AppImage
+            release/*.deb
+          fail_on_unmatched_files: true
