@@ -8,6 +8,14 @@ function say(text, kind) {
   statusEl.className = kind || ''
 }
 
+// The page opens with nothing selected. A browser can restore a selection when
+// it reopens a tab, and a stray highlight over a button reads as a broken
+// control rather than a focused one.
+window.addEventListener('DOMContentLoaded', () => {
+  const selection = window.getSelection()
+  if (selection) selection.removeAllRanges()
+})
+
 chrome.storage.local.get({ port: DEFAULT_PORT, token: '' }).then((stored) => {
   portInput.value = String(stored.port)
   tokenInput.value = stored.token
