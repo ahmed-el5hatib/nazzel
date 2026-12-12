@@ -7,7 +7,7 @@ GitHub release: the Setup first, the portable second.
 
 - Add a batch of up to 100 HTTP or HTTPS file links with a count and preview before queuing.
 - Search the saved queue by file title, host or URL in any queue tab.
-- Assets: pending publication and measurement.
+- Assets: Setup 196,686,639 bytes, portable 181,932,087 bytes, AppImage 240,236,633 bytes, deb 201,590,648 bytes
 
 ## 0.1.14 - 2026-12-12
 
