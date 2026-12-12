@@ -26,6 +26,8 @@ export interface AddInput {
   subtitleAuto?: boolean
   /** A label from the sender (the browser extension sends the page title). */
   title?: string | null
+  /** Epoch ms. A future time holds the job until then; null starts it now. */
+  startAt?: number | null
 }
 
 export interface ManagerTools {
@@ -59,6 +61,7 @@ export class DownloadManager extends EventEmitter {
   private emitTimer: NodeJS.Timeout | null = null
   private persistTimer: NodeJS.Timeout | null = null
   private stopped = false
+  private startTimer: NodeJS.Timeout | null = null
 
   constructor(settings: Settings, tools: ManagerTools, stateDir: string) {
     super()
@@ -122,6 +125,7 @@ export class DownloadManager extends EventEmitter {
       fileCount: 0,
       error: null,
       createdAt: Date.now(),
+      startAt: typeof input.startAt === 'number' && Number.isFinite(input.startAt) && input.startAt > Date.now() ? input.startAt : null,
       finishedAt: null,
       resumable: input.kind === 'file'
     }
@@ -228,6 +232,10 @@ export class DownloadManager extends EventEmitter {
 
   shutdown(): void {
     this.stopped = true
+    if (this.startTimer) {
+      clearTimeout(this.startTimer)
+      this.startTimer = null
+    }
     for (const control of this.controls.values()) {
       control.paused = true
       control.http?.pause()
@@ -237,14 +245,47 @@ export class DownloadManager extends EventEmitter {
 
   private schedule(): void {
     if (this.stopped) return
+    const now = Date.now()
+    // A job with a start time in the future waits, and one timer wakes the
+    // queue when the earliest of them is due.
+    const waiting = this.list().filter((job) => job.status === 'queued' && job.startAt && job.startAt > now)
+    if (waiting.length > 0) {
+      const soonest = Math.min(...waiting.map((job) => job.startAt as number))
+      this.armStartTimer(soonest - now)
+    } else if (this.startTimer) {
+      clearTimeout(this.startTimer)
+      this.startTimer = null
+    }
     const running = this.activeCount()
     const limit = Math.max(1, this.settings.maxConcurrent)
     if (running >= limit) return
     const next = this.list()
-      .filter((job) => job.status === 'queued')
+      .filter((job) => job.status === 'queued' && (!job.startAt || job.startAt <= now))
       .sort((a, b) => a.createdAt - b.createdAt)[0]
     if (!next) return
     void this.run(next)
+  }
+
+  /** One wake-up for the next scheduled start, replaced whenever the queue changes. */
+  private armStartTimer(delayMs: number): void {
+    if (this.startTimer) clearTimeout(this.startTimer)
+    const delay = Math.max(1, Math.min(delayMs, 60_000))
+    this.startTimer = setTimeout(() => {
+      this.startTimer = null
+      this.emitJobs(true)
+      this.schedule()
+    }, delay)
+    this.startTimer.unref?.()
+  }
+
+  /** Move a queued job's start time. A time in the past starts it at the next slot. */
+  setStartAt(id: string, startAt: number | null): Job | undefined {
+    const job = this.jobs.get(id)
+    if (!job || job.status !== 'queued') return undefined
+    job.startAt = typeof startAt === 'number' && Number.isFinite(startAt) && startAt > Date.now() ? startAt : null
+    this.emitJobs(true)
+    this.schedule()
+    return job
   }
 
   private async run(job: Job): Promise<void> {
@@ -465,6 +506,7 @@ export class DownloadManager extends EventEmitter {
         if (!job?.id || !job.url) continue
         const restored: Job = {
           ...job,
+          startAt: typeof job.startAt === 'number' && Number.isFinite(job.startAt) && job.startAt > 0 ? job.startAt : null,
           extractAudioTo: job.extractAudioTo ?? null,
           audioBitrateKbps: job.audioBitrateKbps ?? null,
           scope: job.scope === 'playlist' ? 'playlist' : 'single',
