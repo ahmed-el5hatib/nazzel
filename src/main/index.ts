@@ -71,7 +71,7 @@ function createWindow(): void {
     minWidth: 940,
     minHeight: 620,
     show: false,
-    backgroundColor: '#0d1117',
+    backgroundColor: '#f4f7fa',
     title: 'Nazzel',
     icon: windowIconPath(),
     autoHideMenuBar: true,
@@ -209,7 +209,8 @@ if (!gotLock) {
   })
 
   app.whenReady().then(async () => {
-    nativeTheme.themeSource = process.env['NAZZEL_THEME'] === 'light' ? 'light' : 'dark'
+    // Light is the default for a fresh install; the renderer's stored choice wins later.
+    nativeTheme.themeSource = process.env['NAZZEL_THEME'] === 'dark' ? 'dark' : 'light'
     settings = loadSettings(settingsPath())
     manager = new DownloadManager(settings, { ytdlp: null, ffmpeg: null }, app.getPath('userData'))
     manager.on('jobs', (jobs) => broadcast('nazzel:jobs', jobs))
