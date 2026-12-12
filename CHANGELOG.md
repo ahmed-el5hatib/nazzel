@@ -16,7 +16,7 @@ GitHub release: the Setup first, the portable second.
 - The browser extension's options page can no longer paint a text selection over its
   controls, and Test connection is green rather than black, keeping its outline so it never
   looks like a second Save button.
-- Assets: {{ASSETS_0111}}
+- Assets: Setup 196,681,767 bytes, portable 181,932,427 bytes, AppImage 240,228,416 bytes, deb 201,580,656 bytes
 
 ## 0.1.10 - 2026-12-12
 
