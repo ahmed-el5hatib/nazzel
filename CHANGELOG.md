@@ -13,7 +13,7 @@ GitHub release: the Setup first, the portable second.
   extension lands in the app data folder and the same Copy path button points at it.
 - README has the install commands for both packages, including the `chmod +x` the AppImage
   needs before it will start.
-- Assets: {{LINUX_ASSETS}}
+- Assets: Setup 196,346,352 bytes, portable 181,591,541 bytes, AppImage 239,703,628 bytes, deb 201,110,256 bytes.
 
 ## 0.1.3 - 2026-12-12
 
