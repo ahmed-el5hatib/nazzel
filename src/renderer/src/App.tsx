@@ -28,7 +28,8 @@ export default function App() {
   const [theme, setTheme] = useState<'dark' | 'light'>(() => {
     const stored = window.localStorage.getItem('nazzel-theme')
     if (stored === 'light' || stored === 'dark') return stored
-    return window.nazzel.initialTheme === 'light' ? 'light' : 'dark'
+    if (window.nazzel.initialTheme === 'dark') return 'dark'
+    return 'light'
   })
   const [notice, setNotice] = useState<string | null>(null)
   const noticeTimer = useRef<number | null>(null)
