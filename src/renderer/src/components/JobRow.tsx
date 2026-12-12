@@ -114,10 +114,15 @@ export default function JobRow({ job, onPause, onResume, onCancel, onRemove, onR
         {(running || paused) && (
           <div className="bar-row">
             <div className="bar">
-              <div className={`bar-fill ${paused ? 'paused' : ''}`} style={{ width: `${progress}%` }} />
+              <div
+                className={`bar-fill ${paused ? 'paused' : ''} ${job.totalBytes ? '' : 'indeterminate'}`}
+                style={{ width: `${progress}%` }}
+              />
             </div>
             <span className="bar-label">
-              {job.totalBytes ? `${progress.toFixed(0)}%` : bytes(job.downloadedBytes)}
+              {job.totalBytes
+                ? `${bytes(job.downloadedBytes)} / ${bytes(job.totalBytes)} · ${progress.toFixed(0)}%`
+                : `${bytes(job.downloadedBytes)} · الحجم مش معروف`}
             </span>
           </div>
         )}

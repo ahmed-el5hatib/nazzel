@@ -1,10 +1,20 @@
 import type { ToolState } from '../lib/app-types'
+import { ExternalIcon } from './Icons'
 
 interface Props {
   version: string
   tools: ToolState
   onClose: () => void
 }
+
+/**
+ * The only external links in the app. Both open in the real browser through
+ * the main process, which only accepts these two addresses.
+ */
+const LINKS = [
+  { label: 'github.com/ahmed-el5hatib', url: 'https://github.com/ahmed-el5hatib' },
+  { label: 'linkedin.com/in/el5hatib', url: 'https://www.linkedin.com/in/el5hatib' }
+]
 
 export default function AboutDialog({ version, tools, onClose }: Props) {
   return (
@@ -43,7 +53,26 @@ export default function AboutDialog({ version, tools, onClose }: Props) {
               <dt>Built with</dt>
               <dd>Electron, React, TypeScript</dd>
             </div>
+            <div>
+              <dt>Built by</dt>
+              <dd>
+                Ahmed El-khatib <span className="arabic" lang="ar">أحمد الخطيب</span>
+              </dd>
+            </div>
           </dl>
+          <div className="about-links">
+            {LINKS.map((link) => (
+              <button
+                key={link.url}
+                className="link-btn"
+                title={`Open ${link.url} in your browser`}
+                onClick={() => void window.nazzel.openUrl(link.url)}
+              >
+                <ExternalIcon />
+                {link.label}
+              </button>
+            ))}
+          </div>
         </div>
       </div>
     </div>
