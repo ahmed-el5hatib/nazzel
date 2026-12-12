@@ -15,7 +15,7 @@ GitHub release: the Setup first, the portable second.
 - Build fix: the tool downloads are pinned to exact versions and checked against
   published checksums, with two sources for ffmpeg, so a flaky host cannot break a
   release and the same tag produces the same binaries. This is what stopped 0.1.2.
-- Assets: {{SETUP}} (Setup), {{PORTABLE}} (portable).
+- Assets: Setup 196,346,254 bytes, portable 181,585,905 bytes.
 
 ## 0.1.2 - not released
 
