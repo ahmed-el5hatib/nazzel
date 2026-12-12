@@ -4,7 +4,7 @@ import AddBar from './components/AddBar'
 import JobRow from './components/JobRow'
 import SettingsDialog from './components/SettingsDialog'
 import AboutDialog from './components/AboutDialog'
-import { GearIcon } from './components/Icons'
+import { GearIcon, MoonIcon, SunIcon } from './components/Icons'
 import { bytes, speed } from './lib/format'
 
 type Filter = 'all' | 'active' | 'done'
@@ -25,8 +25,18 @@ export default function App() {
   const [installing, setInstalling] = useState<{ tool: string; received: number; total: number | null } | null>(null)
   const [logs, setLogs] = useState<Array<{ id: string; line: string; at: number }>>([])
   const [showLogs, setShowLogs] = useState(false)
+  const [theme, setTheme] = useState<'dark' | 'light'>(() => {
+    const stored = window.localStorage.getItem('nazzel-theme')
+    if (stored === 'light' || stored === 'dark') return stored
+    return window.nazzel.initialTheme === 'light' ? 'light' : 'dark'
+  })
   const [notice, setNotice] = useState<string | null>(null)
   const noticeTimer = useRef<number | null>(null)
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme
+    window.localStorage.setItem('nazzel-theme', theme)
+  }, [theme])
 
   useEffect(() => {
     window.nazzel.state().then((state: AppState) => {
@@ -109,6 +119,13 @@ export default function App() {
             </span>
             <span className={`chip ${tools.ffmpeg.available ? 'ok' : 'off'}`}>ffmpeg {tools.ffmpeg.available ? 'ready' : 'missing'}</span>
           </div>
+          <button
+            className="icon-btn"
+            title={theme === 'light' ? 'Switch to dark' : 'Switch to light'}
+            onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')}
+          >
+            {theme === 'light' ? <MoonIcon /> : <SunIcon />}
+          </button>
           <button className="icon-btn" title="Settings" onClick={() => setShowSettings(true)}>
             <GearIcon />
           </button>

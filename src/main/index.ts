@@ -1,4 +1,4 @@
-import { app, BrowserWindow, ipcMain, shell, dialog } from 'electron'
+import { app, BrowserWindow, ipcMain, nativeTheme, shell, dialog } from 'electron'
 import * as path from 'node:path'
 import * as fs from 'node:fs'
 import { DownloadManager } from './engine/manager.js'
@@ -200,6 +200,7 @@ if (!gotLock) {
   })
 
   app.whenReady().then(async () => {
+    nativeTheme.themeSource = process.env['NAZZEL_THEME'] === 'light' ? 'light' : 'dark'
     settings = loadSettings(settingsPath())
     manager = new DownloadManager(settings, { ytdlp: null, ffmpeg: null }, app.getPath('userData'))
     manager.on('jobs', (jobs) => broadcast('nazzel:jobs', jobs))

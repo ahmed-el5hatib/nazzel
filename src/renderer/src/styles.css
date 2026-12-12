@@ -916,3 +916,259 @@ select {
   color: var(--text);
   text-align: right;
 }
+
+/* ---------------------------------------------------------------
+   Light theme. Same structure, different surfaces: the brand green
+   and the status colours are re-picked so they stay legible on
+   white instead of being carried over from the dark palette.
+   --------------------------------------------------------------- */
+
+[data-theme='light'] {
+  --bg: #f4f7fa;
+  --bg-soft: #ffffff;
+  --panel: #ffffff;
+  --panel-2: #f2f6f9;
+  --line: #d7e0e8;
+  --line-soft: #e5ecf2;
+  --text: #0b1220;
+  --muted: #5a6b7d;
+  --muted-2: #7c8a99;
+  --accent: #0f9d74;
+  --accent-strong: #0b8563;
+}
+
+[data-theme='light'] body {
+  background: radial-gradient(1200px 600px at 15% -10%, #e8f5f0 0%, var(--bg) 55%);
+}
+
+[data-theme='light'] .topbar {
+  background: rgba(255, 255, 255, 0.82);
+}
+
+[data-theme='light'] .url-input {
+  background: #ffffff;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+
+[data-theme='light'] .url-input:focus {
+  border-color: rgba(15, 157, 116, 0.6);
+  box-shadow: 0 0 0 3px rgba(15, 157, 116, 0.12);
+}
+
+[data-theme='light'] .primary {
+  background: linear-gradient(180deg, #12b184, var(--accent-strong));
+  color: #ffffff;
+}
+
+[data-theme='light'] .ghost {
+  background: #ffffff;
+  border-color: var(--line);
+  color: #23303d;
+}
+
+[data-theme='light'] .ghost:hover {
+  background: var(--panel-2);
+  border-color: #c3d0db;
+}
+
+[data-theme='light'] .ghost.small {
+  color: var(--muted);
+}
+
+[data-theme='light'] .tag {
+  color: #0b8563;
+  background: rgba(15, 157, 116, 0.1);
+  border-color: rgba(15, 157, 116, 0.3);
+}
+
+[data-theme='light'] .chip {
+  background: #ffffff;
+  border-color: var(--line);
+  color: var(--muted);
+}
+
+[data-theme='light'] .chip.ok {
+  color: #0b7a58;
+  border-color: rgba(15, 157, 116, 0.35);
+  background: rgba(15, 157, 116, 0.08);
+}
+
+[data-theme='light'] .chip.off {
+  color: #b42318;
+  border-color: rgba(180, 35, 24, 0.28);
+  background: rgba(180, 35, 24, 0.06);
+}
+
+[data-theme='light'] .banner {
+  color: #92400e;
+  background: #fffbeb;
+  border-color: #fde68a;
+}
+
+[data-theme='light'] .banner.error,
+[data-theme='light'] .inline-error {
+  color: #b42318;
+  background: #fef3f2;
+  border-color: #fecdca;
+}
+
+[data-theme='light'] .tab.on {
+  background: #ffffff;
+  border-color: var(--line);
+}
+
+[data-theme='light'] .count {
+  background: rgba(15, 23, 42, 0.05);
+}
+
+[data-theme='light'] .job {
+  background: #ffffff;
+  border-color: var(--line-soft);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
+}
+
+[data-theme='light'] .job:hover {
+  border-color: var(--line);
+}
+
+[data-theme='light'] .job.error {
+  border-color: rgba(185, 28, 28, 0.35);
+}
+
+[data-theme='light'] .job.canceled {
+  border-color: rgba(185, 28, 28, 0.22);
+}
+
+[data-theme='light'] .job-icon {
+  color: #0b8563;
+  background: rgba(15, 157, 116, 0.1);
+  border-color: rgba(15, 157, 116, 0.2);
+}
+
+[data-theme='light'] .job-icon.video {
+  color: #4338ca;
+  background: rgba(67, 56, 202, 0.08);
+  border-color: rgba(67, 56, 202, 0.18);
+}
+
+[data-theme='light'] .job-sub .host {
+  color: #41525f;
+}
+
+[data-theme='light'] .bar {
+  background: #e8eef4;
+  border-color: #dfe7ee;
+}
+
+[data-theme='light'] .bar-fill {
+  background: linear-gradient(90deg, #7d8b99, #3f4d5c);
+}
+
+[data-theme='light'] .bar-fill.paused {
+  background: linear-gradient(90deg, #9aa7b4, #64748b);
+  opacity: 1;
+}
+
+/* status pills on white: darker ink, tinted surface */
+[data-theme='light'] .pill.amber {
+  color: #92400e;
+  border-color: #fcd34d;
+  background: #fef3c7;
+}
+
+[data-theme='light'] .pill.blue {
+  color: #1d4ed8;
+  border-color: #93c5fd;
+  background: #dbeafe;
+}
+
+[data-theme='light'] .pill.green {
+  color: #047857;
+  border-color: #6ee7b7;
+  background: #d1fae5;
+}
+
+[data-theme='light'] .pill.red {
+  color: #b42318;
+  border-color: #fca5a5;
+  background: #fee2e2;
+}
+
+[data-theme='light'] .pill.grey {
+  color: #334155;
+  border-color: #cbd5e1;
+  background: #e2e8f0;
+}
+
+[data-theme='light'] .job-error {
+  color: #b42318;
+}
+
+[data-theme='light'] .job-done {
+  color: #047857;
+}
+
+[data-theme='light'] .done-strip {
+  border-color: rgba(15, 157, 116, 0.25);
+  background: linear-gradient(180deg, rgba(15, 157, 116, 0.07), rgba(255, 255, 255, 0.6));
+}
+
+[data-theme='light'] .logpanel {
+  background: #f2f6f9;
+  color: #37475a;
+  border-color: var(--line-soft);
+}
+
+[data-theme='light'] .logtime {
+  color: #8394a3;
+}
+
+[data-theme='light'] .statusbar {
+  background: #ffffff;
+  color: var(--muted);
+}
+
+[data-theme='light'] .overlay {
+  background: rgba(15, 23, 42, 0.32);
+}
+
+[data-theme='light'] .dialog {
+  background: #ffffff;
+  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.18);
+}
+
+[data-theme='light'] .field input[type='text'],
+[data-theme='light'] .field input:not([type]),
+[data-theme='light'] .field input[readonly],
+[data-theme='light'] .format-select,
+[data-theme='light'] .field select {
+  background: #ffffff;
+  border-color: var(--line);
+}
+
+[data-theme='light'] .tool-card {
+  background: #f8fbfd;
+  border-color: var(--line-soft);
+}
+
+[data-theme='light'] .empty,
+[data-theme='light'] .done-text {
+  color: var(--muted);
+}
+
+[data-theme='light'] .mascot {
+  filter: drop-shadow(0 10px 24px rgba(15, 23, 42, 0.12));
+}
+
+[data-theme='light'] .about dl > div {
+  border-color: var(--line-soft);
+}
+
+/* the brand mint is too light for 11px text on white: use the darker ink */
+[data-theme='light'] .brand-sub .arabic {
+  color: #0b7a58;
+}
+
+[data-theme='light'] .about-name .arabic {
+  color: #0b7a58;
+}
