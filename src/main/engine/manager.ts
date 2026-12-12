@@ -5,6 +5,7 @@ import * as path from 'node:path'
 import { HttpDownload } from './http-download.js'
 import { downloadVideo, friendlyVideoError, type YtDlpTool } from './ytdlp.js'
 import { isVideoUrl } from '../../shared/video-hosts.js'
+import type { DownloadPlan } from '../../shared/video-plan.js'
 import type { Job, JobKind, ProgressUpdate, Settings } from './types.js'
 import { hostOf } from './util.js'
 
@@ -13,7 +14,15 @@ export interface AddInput {
   kind: JobKind
   selector?: string | null
   formatLabel?: string | null
-  extractAudioTo?: 'mp3' | null
+  extractAudioTo?: 'mp3' | 'm4a' | null
+  audioBitrateKbps?: number | null
+  /** A playlist is only ever a playlist because the caller said so. */
+  scope?: 'single' | 'playlist'
+  playlistTitle?: string | null
+  playlistCount?: number | null
+  playlistItems?: number[] | null
+  subtitleLangs?: string[] | null
+  subtitleAuto?: boolean
   /** A label from the sender (the browser extension sends the page title). */
   title?: string | null
 }
@@ -99,6 +108,15 @@ export class DownloadManager extends EventEmitter {
       formatId: input.selector ?? null,
       formatLabel: input.formatLabel ?? null,
       extractAudioTo: input.extractAudioTo ?? null,
+      audioBitrateKbps: input.audioBitrateKbps ?? null,
+      scope: input.scope === 'playlist' ? 'playlist' : 'single',
+      playlistTitle: input.playlistTitle ?? null,
+      playlistCount: input.playlistCount ?? null,
+      playlistItems: input.playlistItems?.length ? [...input.playlistItems] : null,
+      subtitleLangs: input.subtitleLangs?.length ? [...input.subtitleLangs] : null,
+      subtitleAuto: Boolean(input.subtitleAuto),
+      subtitleFiles: [],
+      fileCount: 0,
       error: null,
       createdAt: Date.now(),
       finishedAt: null,
@@ -273,11 +291,26 @@ export class DownloadManager extends EventEmitter {
     job.status = 'downloading'
     this.emitJobs(true)
 
+    const plan: DownloadPlan = {
+      scope: job.scope,
+      items: job.scope === 'playlist' ? job.playlistItems : null,
+      audio: job.extractAudioTo ? { format: job.extractAudioTo, bitrateKbps: job.audioBitrateKbps ?? 192 } : null,
+      subtitles: job.subtitleLangs?.length
+        ? { langs: job.subtitleLangs, includeAuto: job.subtitleAuto }
+        : null
+    }
+
     const result = await downloadVideo({
       url: job.url,
       destDir: this.settings.downloadDir,
-      selector: job.formatId ?? 'bestvideo*+bestaudio/best',
-      extractAudioTo: job.extractAudioTo,
+      selector:
+        job.formatId ??
+        (job.extractAudioTo
+          ? 'bestaudio/best'
+          : job.scope === 'playlist'
+            ? 'bestvideo*+bestaudio/best'
+            : 'bestvideo*+bestaudio/best'),
+      plan,
       tool: this.tools.ytdlp,
       ffmpegPath: this.tools.ffmpeg,
       cookiesFromBrowser: this.settings.cookiesFromBrowser,
@@ -293,18 +326,32 @@ export class DownloadManager extends EventEmitter {
       return
     }
 
-    if (result.filePath && /\.(html?|mhtml)$/i.test(result.filePath)) {
+    // A page can never be the result, at any layer.
+    const mediaFiles = result.filePaths.filter((file) => !/\.(html?|mhtml)$/i.test(file))
+    if (result.filePaths.length > 0 && mediaFiles.length === 0) {
       throw new Error(
         'yt-dlp نزّل صفحة ويب بدل الفيديو. الفيديو ده غالباً محتاج كوكيز أو مش متاح من الشبكة دي.'
       )
     }
+    if (mediaFiles.length === 0) {
+      throw new Error('yt-dlp خلص من غير ما ينزّل أي ملف. جرّب تاني، ولو اتكرر شغّل "Use browser cookies".')
+    }
 
     job.status = 'completed'
-    job.filePath = result.filePath
-    if (result.filePath) job.title = path.basename(result.filePath)
+    job.fileCount = mediaFiles.length
+    job.filePath = mediaFiles[mediaFiles.length - 1]
+    job.subtitleFiles = result.subtitleFiles
+    if (job.scope === 'playlist' && job.playlistTitle) {
+      job.title = `${job.playlistTitle} (${mediaFiles.length})`
+    } else {
+      job.title = path.basename(job.filePath)
+    }
     job.speed = 0
     job.finishedAt = Date.now()
-    this.log(job.id, 'saved to ' + (result.filePath ?? this.settings.downloadDir))
+    this.log(job.id, `saved to ${job.filePath}`)
+    if (result.subtitleFiles.length > 0) {
+      this.log(job.id, `subtitles: ${result.subtitleFiles.map((file) => path.basename(file)).join(', ')}`)
+    }
   }
 
   private applyProgress(job: Job, update: ProgressUpdate): void {
@@ -370,6 +417,15 @@ export class DownloadManager extends EventEmitter {
         const restored: Job = {
           ...job,
           extractAudioTo: job.extractAudioTo ?? null,
+          audioBitrateKbps: job.audioBitrateKbps ?? null,
+          scope: job.scope === 'playlist' ? 'playlist' : 'single',
+          playlistTitle: job.playlistTitle ?? null,
+          playlistCount: job.playlistCount ?? null,
+          playlistItems: Array.isArray(job.playlistItems) ? job.playlistItems : null,
+          subtitleLangs: Array.isArray(job.subtitleLangs) ? job.subtitleLangs : null,
+          subtitleAuto: Boolean(job.subtitleAuto),
+          subtitleFiles: Array.isArray(job.subtitleFiles) ? job.subtitleFiles : [],
+          fileCount: typeof job.fileCount === 'number' ? job.fileCount : 0,
           speed: 0,
           etaSeconds: null,
           // Anything that was mid-flight when the app closed is resumable.

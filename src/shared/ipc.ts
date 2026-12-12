@@ -1,4 +1,5 @@
 import type { Job, Settings, VideoInfo } from '../main/engine/types.js'
+import type { PlaylistSummary } from './video-plan.js'
 
 export interface ToolState {
   ytdlp: { available: boolean; path: string | null; version: string | null; how: string | null }
@@ -24,7 +25,14 @@ export interface AddInput {
   kind?: 'file' | 'video'
   selector?: string
   formatLabel?: string
-  extractAudioTo?: 'mp3' | null
+  extractAudioTo?: 'mp3' | 'm4a' | null
+  audioBitrateKbps?: number | null
+  scope?: 'single' | 'playlist'
+  playlistTitle?: string | null
+  playlistCount?: number | null
+  playlistItems?: number[] | null
+  subtitleLangs?: string[] | null
+  subtitleAuto?: boolean
 }
 
 export interface ToolProgress {
@@ -33,4 +41,4 @@ export interface ToolProgress {
   total: number | null
 }
 
-export type { Job, Settings, VideoInfo }
+export type { Job, PlaylistSummary, Settings, VideoInfo }

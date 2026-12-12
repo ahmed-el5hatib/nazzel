@@ -1,37 +1,95 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import type { VideoInfo } from '../../../main/engine/types'
 import { duration } from '../lib/format'
 import { isVideoUrl } from '../../../shared/video-hosts'
+import {
+  AUDIO_BITRATES,
+  DEFAULT_AUDIO,
+  audioFormatsFor,
+  classifyUrl,
+  type AudioFormat,
+  type PlaylistSummary
+} from '../../../shared/video-plan'
+import { CaptionsIcon, ListIcon, MusicIcon, VideoIcon } from './Icons'
 
 export const VIDEO_URL = { test: (value: string) => isVideoUrl(value) }
 
-interface Props {
-  onAdd: (input: { url: string; kind: 'file' | 'video'; selector?: string; formatLabel?: string; extractAudioTo?: 'mp3' | null }) => Promise<void>
-  onFetchFormats: (url: string) => Promise<VideoInfo>
-  ytDlpReady: boolean
+export interface AddPayload {
+  url: string
+  kind: 'file' | 'video'
+  selector?: string
+  formatLabel?: string
+  extractAudioTo?: 'mp3' | 'm4a' | null
+  audioBitrateKbps?: number | null
+  scope?: 'single' | 'playlist'
+  playlistTitle?: string | null
+  playlistCount?: number | null
+  playlistItems?: number[] | null
+  subtitleLangs?: string[] | null
+  subtitleAuto?: boolean
 }
 
-export default function AddBar({ onAdd, onFetchFormats, ytDlpReady }: Props) {
+interface Props {
+  onAdd: (input: AddPayload) => Promise<void>
+  onFetchFormats: (url: string) => Promise<VideoInfo>
+  onFetchPlaylist: (url: string) => Promise<PlaylistSummary>
+  ytDlpReady: boolean
+  ffmpegReady: boolean
+}
+
+const AUDIO_LABEL: Record<AudioFormat, string> = {
+  mp3: 'MP3',
+  m4a: 'M4A',
+  native: 'الأصلي'
+}
+
+export default function AddBar({ onAdd, onFetchFormats, onFetchPlaylist, ytDlpReady, ffmpegReady }: Props) {
   const [url, setUrl] = useState(() => window.nazzel.initialUrl ?? '')
   const [video, setVideo] = useState<VideoInfo | null>(null)
   const [selected, setSelected] = useState(0)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [mode, setMode] = useState<'video' | 'audio'>('video')
+  const [audioFormat, setAudioFormat] = useState<AudioFormat>(DEFAULT_AUDIO.format)
+  const [audioBitrate, setAudioBitrate] = useState(DEFAULT_AUDIO.bitrateKbps)
+  const [subtitleKey, setSubtitleKey] = useState('')
+  const [playlist, setPlaylist] = useState<PlaylistSummary | null>(null)
+  const [playlistOpen, setPlaylistOpen] = useState(false)
+  const [chosen, setChosen] = useState<number[]>([])
   const requestId = useRef(0)
 
-  const isVideo = VIDEO_URL.test(url.trim())
+  const shape = useMemo(() => classifyUrl(url), [url])
+  const isVideoPage = shape.isVideoPage && isVideoUrl(url.trim())
+  const listShape = shape.container === 'playlist' || shape.container === 'channel'
+  const playlistMode = listShape || playlistOpen
+  const audioFormats = audioFormatsFor(ffmpegReady)
+  const tracks = video?.subtitles ?? []
+  const manualTracks = tracks.filter((track) => !track.auto)
+  const autoTracks = tracks.filter((track) => track.auto)
 
   useEffect(() => {
     setVideo(null)
+    setPlaylist(null)
+    setPlaylistOpen(false)
+    setChosen([])
     setSelected(0)
+    setSubtitleKey('')
     setError(null)
-    if (!isVideo || !ytDlpReady) return
+    if (!isVideoPage || !ytDlpReady) return
     const id = ++requestId.current
     const timer = setTimeout(async () => {
       try {
         setBusy(true)
-        const info = await onFetchFormats(url.trim())
-        if (requestId.current === id) setVideo(info)
+        if (listShape) {
+          const summary = await onFetchPlaylist(url.trim())
+          if (requestId.current !== id) return
+          setPlaylist(summary)
+          // Everything is offered as the starting point; narrowing it is one click.
+          setChosen(summary.entries.map((entry) => entry.index))
+        } else {
+          const info = await onFetchFormats(url.trim())
+          if (requestId.current === id) setVideo(info)
+        }
       } catch (err) {
         if (requestId.current === id) setError(err instanceof Error ? err.message : String(err))
       } finally {
@@ -39,43 +97,121 @@ export default function AddBar({ onAdd, onFetchFormats, ytDlpReady }: Props) {
       }
     }, 600)
     return () => clearTimeout(timer)
-  }, [url, isVideo, ytDlpReady, onFetchFormats])
+  }, [url, isVideoPage, listShape, ytDlpReady, onFetchFormats, onFetchPlaylist])
+
+  function toggleItem(index: number) {
+    setChosen((current) =>
+      current.includes(index) ? current.filter((value) => value !== index) : [...current, index].sort((a, b) => a - b)
+    )
+  }
+
+  function subtitleChoice(): { langs: string[] | null; includeAuto: boolean } {
+    if (!subtitleKey) return { langs: null, includeAuto: false }
+    if (subtitleKey.startsWith('auto:')) return { langs: [subtitleKey.slice(5)], includeAuto: true }
+    return { langs: [subtitleKey], includeAuto: false }
+  }
 
   async function submit(event: React.FormEvent) {
     event.preventDefault()
     const target = url.trim()
     if (!target) return
     setError(null)
-    if (isVideo && !video) {
+
+    if (isVideoPage && !ytDlpReady) {
       setError(
-        ytDlpReady
-          ? 'استنى لحد ما جودات الفيديو تظهر فوق، أو اضغط "Add video" تاني بعد لحظة.'
-          : 'الرابط ده فيديو، ومحتاج yt-dlp عشان ينزل. ثبّته من Settings الأول — التحميل العادي هينزّل صفحة HTML.'
+        'الرابط ده فيديو، ومحتاج yt-dlp عشان ينزل. ثبّته من Settings الأول — التحميل العادي هينزّل صفحة HTML.'
       )
       return
     }
+    if (playlistMode && !playlist) {
+      setError('استنى لحد ما محتوى القائمة يظهر، أو اضغط Add تاني بعد لحظة.')
+      return
+    }
+    if (!playlistMode && isVideoPage && !video) {
+      setError('استنى لحد ما جودات الفيديو تظهر فوق، أو اضغط "Add video" تاني بعد لحظة.')
+      return
+    }
+
     setBusy(true)
     try {
-      if (isVideo && video) {
-        const option = video.formats[selected] ?? video.formats[0]
+      if (playlistMode && playlist) {
+        const wholeList = chosen.length === playlist.entries.length && !playlist.truncated
+        const subs = subtitleChoice()
         await onAdd({
           url: target,
           kind: 'video',
-          selector: option?.selector,
-          formatLabel: option?.label,
-          extractAudioTo: option?.label.includes('MP3') ? 'mp3' : null
+          scope: 'playlist',
+          playlistTitle: playlist.title,
+          playlistCount: playlist.count,
+          playlistItems: wholeList ? null : chosen,
+          selector: 'bestvideo*+bestaudio/best',
+          formatLabel:
+            wholeList && playlist.countExact
+              ? `playlist · ${playlist.count} videos`
+              : `playlist · ${chosen.length} of ${playlist.countExact ? playlist.count : `${playlist.count}+`}`,
+          extractAudioTo: mode === 'audio' && audioFormat !== 'native' ? audioFormat : null,
+          audioBitrateKbps: mode === 'audio' && audioFormat !== 'native' ? audioBitrate : null,
+          subtitleLangs: subs.langs,
+          subtitleAuto: subs.includeAuto
         })
+      } else if (isVideoPage && video) {
+        const option = video.formats[selected] ?? video.formats[0]
+        const subs = subtitleChoice()
+        if (mode === 'audio') {
+          await onAdd({
+            url: target,
+            kind: 'video',
+            scope: 'single',
+            selector: audioFormat === 'native' ? 'bestaudio[ext=m4a]/bestaudio' : 'bestaudio/best',
+            formatLabel:
+              audioFormat === 'native'
+                ? 'Audio only (original)'
+                : `${AUDIO_LABEL[audioFormat]} ${audioBitrate}k`,
+            extractAudioTo: audioFormat === 'native' ? null : audioFormat,
+            audioBitrateKbps: audioFormat === 'native' ? null : audioBitrate,
+            subtitleLangs: subs.langs,
+            subtitleAuto: subs.includeAuto
+          })
+        } else {
+          await onAdd({
+            url: target,
+            kind: 'video',
+            scope: 'single',
+            selector: option?.selector,
+            formatLabel: option?.label,
+            extractAudioTo: option?.label.includes('MP3') ? 'mp3' : null,
+            audioBitrateKbps: option?.label.includes('MP3') ? 192 : null,
+            subtitleLangs: subs.langs,
+            subtitleAuto: subs.includeAuto
+          })
+        }
       } else {
         await onAdd({ url: target, kind: 'file' })
       }
       setUrl('')
       setVideo(null)
+      setPlaylist(null)
+      setPlaylistOpen(false)
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err))
     } finally {
       setBusy(false)
     }
   }
+
+  const allChosen = playlist ? chosen.length === playlist.entries.length && !playlist.truncated : false
+  const buttonLabel =
+    busy && !video && !playlist
+      ? 'Checking…'
+      : playlistMode
+        ? `نزّل القائمة (${playlist ? (allChosen ? playlist.count : chosen.length) : '…'})`
+        : isVideoPage
+          ? mode === 'audio'
+            ? `نزّل صوت (${AUDIO_LABEL[audioFormat]})`
+            : 'Add video'
+          : 'Add download'
+
+  const canSubmit = playlistMode ? Boolean(playlist) && chosen.length > 0 : isVideoPage ? Boolean(video) : true
 
   return (
     <form className="addbar" onSubmit={submit}>
@@ -85,24 +221,49 @@ export default function AddBar({ onAdd, onFetchFormats, ytDlpReady }: Props) {
             className="url-input"
             value={url}
             onChange={(event) => setUrl(event.target.value)}
-            placeholder="Paste a link — a YouTube video, a PDF, a zip, an installer…"
+            placeholder="Paste a link — a YouTube video, a playlist, a PDF, a zip, an installer…"
             spellCheck={false}
             autoFocus
           />
-          {isVideo && <span className="tag">video</span>}
+          {isVideoPage && (
+            <span className="tag">{playlistMode ? (shape.container === 'channel' ? 'channel' : 'playlist') : 'video'}</span>
+          )}
         </div>
         <button
           className="primary"
           type="submit"
-          disabled={busy || !url.trim() || (isVideo && !video)}
-          title={isVideo && !video ? 'This is a video page: it needs yt-dlp and its format list' : undefined}
+          disabled={busy || !url.trim() || !canSubmit}
+          title={
+            isVideoPage && !canSubmit
+              ? 'This is a video page: it needs yt-dlp and its format or playlist list'
+              : undefined
+          }
         >
-          {busy && !video ? 'Checking…' : isVideo ? 'Add video' : 'Add download'}
+          {buttonLabel}
         </button>
       </div>
 
-      {isVideo && video && (
-        <div className="addbar-row format-row">
+      {isVideoPage && video && !playlistMode && (
+        <div className="opts">
+          <div className="mode-switch">
+            <button
+              type="button"
+              className={`mode-btn ${mode === 'video' ? 'on' : ''}`}
+              onClick={() => setMode('video')}
+            >
+              <VideoIcon />
+              فيديو
+            </button>
+            <button
+              type="button"
+              className={`mode-btn ${mode === 'audio' ? 'on' : ''}`}
+              onClick={() => setMode('audio')}
+            >
+              <MusicIcon />
+              صوت بس
+            </button>
+          </div>
+
           <div className="video-meta">
             <span className="video-title">{video.title}</span>
             <span className="muted">
@@ -110,17 +271,248 @@ export default function AddBar({ onAdd, onFetchFormats, ytDlpReady }: Props) {
               {video.durationSeconds ? ` · ${duration(video.durationSeconds)}` : ''}
             </span>
           </div>
+
+          {mode === 'video' ? (
+            <select
+              className="format-select"
+              value={selected}
+              onChange={(event) => setSelected(Number(event.target.value))}
+            >
+              {video.formats.map((option, index) => (
+                <option key={`${option.selector}-${index}`} value={index}>
+                  {option.label} — {option.detail}
+                </option>
+              ))}
+            </select>
+          ) : (
+            <div className="audio-row">
+              <select
+                className="format-select"
+                value={audioFormat}
+                onChange={(event) => {
+                  const next = event.target.value as AudioFormat
+                  setAudioFormat(next)
+                  if (next !== 'native' && !AUDIO_BITRATES[next].includes(audioBitrate)) {
+                    setAudioBitrate(192)
+                  }
+                }}
+              >
+                {audioFormats.map((format) => (
+                  <option key={format} value={format}>
+                    {format === 'native' ? 'الأصلي — من غير إعادة ترميز' : AUDIO_LABEL[format]}
+                  </option>
+                ))}
+              </select>
+              {audioFormat !== 'native' && (
+                <select
+                  className="format-select bitrate"
+                  value={audioBitrate}
+                  onChange={(event) => setAudioBitrate(Number(event.target.value))}
+                >
+                  {AUDIO_BITRATES[audioFormat].map((bitrate) => (
+                    <option key={bitrate} value={bitrate}>
+                      {bitrate} kbps
+                    </option>
+                  ))}
+                </select>
+              )}
+            </div>
+          )}
+        </div>
+      )}
+
+      {isVideoPage && !playlistMode && tracks.length > 0 && (
+        <div className="subs-row">
+          <CaptionsIcon />
+          <label className="opt-label" htmlFor="nazzel-subs">
+            الترجمة
+          </label>
           <select
-            className="format-select"
-            value={selected}
-            onChange={(event) => setSelected(Number(event.target.value))}
+            id="nazzel-subs"
+            className="format-select subs-select"
+            value={subtitleKey}
+            onChange={(event) => setSubtitleKey(event.target.value)}
           >
-            {video.formats.map((option, index) => (
-              <option key={`${option.selector}-${index}`} value={index}>
-                {option.label} — {option.detail}
-              </option>
-            ))}
+            <option value="">من غير ترجمة</option>
+            {manualTracks.length > 0 && (
+              <optgroup label="ترجمة جاهزة">
+                {manualTracks.map((track) => (
+                  <option key={`m-${track.code}`} value={track.code}>
+                    {track.name} ({track.code})
+                  </option>
+                ))}
+              </optgroup>
+            )}
+            {autoTracks.length > 0 && (
+              <optgroup label="تلقائية — جودتها أقل">
+                {autoTracks.map((track) => (
+                  <option key={`a-${track.code}`} value={`auto:${track.code}`}>
+                    {track.name} ({track.code})
+                  </option>
+                ))}
+              </optgroup>
+            )}
           </select>
+          <span className="muted subs-note">بتنزل ملف جنب الفيديو</span>
+        </div>
+      )}
+
+      {isVideoPage && !playlistMode && video && tracks.length === 0 && (
+        <div className="subs-row">
+          <CaptionsIcon />
+          <span className="muted">الفيديو ده مفيهوش ترجمة متاحة.</span>
+        </div>
+      )}
+
+      {shape.hasList && !playlistMode && (
+        <div className="list-prompt">
+          <ListIcon />
+          <span>
+            الرابط ده جوه قائمة تشغيل. هنزّل الفيديو اللي انت فاتحه بس.
+          </span>
+          <button type="button" className="link" onClick={() => setPlaylistOpen(true)}>
+            افتح القائمة وأختار منها
+          </button>
+        </div>
+      )}
+
+      {playlistMode && playlist && (
+        <div className="playlist-panel">
+          <div className="playlist-head">
+            <ListIcon />
+            <strong className="playlist-title">{playlist.title}</strong>
+            <span className="muted">
+              {playlist.countExact ? `${playlist.count} فيديو` : `أكتر من ${playlist.count} فيديو`}
+              {playlist.uploader ? ` · ${playlist.uploader}` : ''}
+            </span>
+          </div>
+
+          <div className="playlist-mode">
+            <div className="mode-switch">
+              <button
+                type="button"
+                className={`mode-btn ${mode === 'video' ? 'on' : ''}`}
+                onClick={() => setMode('video')}
+              >
+                <VideoIcon />
+                فيديو
+              </button>
+              <button
+                type="button"
+                className={`mode-btn ${mode === 'audio' ? 'on' : ''}`}
+                onClick={() => setMode('audio')}
+              >
+                <MusicIcon />
+                صوت بس
+              </button>
+            </div>
+            {mode === 'audio' && (
+              <div className="audio-row">
+                <select
+                  className="format-select"
+                  value={audioFormat}
+                  onChange={(event) => {
+                    const next = event.target.value as AudioFormat
+                    setAudioFormat(next)
+                    if (next !== 'native' && !AUDIO_BITRATES[next].includes(audioBitrate)) setAudioBitrate(192)
+                  }}
+                >
+                  {audioFormats.map((format) => (
+                    <option key={format} value={format}>
+                      {format === 'native' ? 'الأصلي — من غير إعادة ترميز' : AUDIO_LABEL[format]}
+                    </option>
+                  ))}
+                </select>
+                {audioFormat !== 'native' && (
+                  <select
+                    className="format-select bitrate"
+                    value={audioBitrate}
+                    onChange={(event) => setAudioBitrate(Number(event.target.value))}
+                  >
+                    {AUDIO_BITRATES[audioFormat].map((bitrate) => (
+                      <option key={bitrate} value={bitrate}>
+                        {bitrate} kbps
+                      </option>
+                    ))}
+                  </select>
+                )}
+              </div>
+            )}
+          </div>
+
+          <div className="playlist-actions">
+            <label className="check">
+              <input
+                type="checkbox"
+                checked={allChosen}
+                onChange={() => setChosen(allChosen ? [] : playlist.entries.map((entry) => entry.index))}
+              />
+              القائمة كلها
+            </label>
+            <button
+              type="button"
+              className="ghost small"
+              onClick={() => setChosen(playlist.entries.map((entry) => entry.index))}
+            >
+              اختار الكل
+            </button>
+            <button type="button" className="ghost small" onClick={() => setChosen([])}>
+              ولا واحد
+            </button>
+            <span className="muted">
+              مختار {chosen.length}
+              {playlist.truncated ? ` من أول ${playlist.entries.length}` : ''}
+            </span>
+          </div>
+
+          <ul className="playlist-items">
+            {playlist.entries.map((entry) => (
+              <li key={`${entry.index}-${entry.id ?? entry.title}`}>
+                <label className="check">
+                  <input
+                    type="checkbox"
+                    checked={chosen.includes(entry.index)}
+                    onChange={() => toggleItem(entry.index)}
+                  />
+                  <span className="pl-index">{entry.index}</span>
+                  <span className="pl-title">{entry.title}</span>
+                  {entry.durationSeconds ? <span className="muted">{duration(entry.durationSeconds)}</span> : null}
+                </label>
+              </li>
+            ))}
+          </ul>
+
+          {playlist.truncated && (
+            <div className="muted pl-note">
+              بنعرض أول {playlist.entries.length} بس. لو نزّلت القائمة كلها هتجيلك كاملة — بس الشوفة هنا للأول بس.
+            </div>
+          )}
+
+          <div className="subs-row">
+            <CaptionsIcon />
+            <label className="opt-label" htmlFor="nazzel-pl-subs">
+              الترجمة
+            </label>
+            <select
+              id="nazzel-pl-subs"
+              className="format-select subs-select"
+              value={subtitleKey}
+              onChange={(event) => setSubtitleKey(event.target.value)}
+            >
+              <option value="">من غير ترجمة</option>
+              {manualTracks.map((track) => (
+                <option key={`pl-m-${track.code}`} value={track.code}>
+                  {track.name} ({track.code})
+                </option>
+              ))}
+              {autoTracks.map((track) => (
+                <option key={`pl-a-${track.code}`} value={`auto:${track.code}`}>
+                  تلقائي — {track.name} ({track.code})
+                </option>
+              ))}
+            </select>
+            <span className="muted subs-note">القائمة بتنزل بأعلى جودة للفيديو</span>
+          </div>
         </div>
       )}
 

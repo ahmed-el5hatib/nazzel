@@ -2,13 +2,14 @@ import { app, BrowserWindow, ipcMain, nativeTheme, shell, dialog } from 'electro
 import * as path from 'node:path'
 import * as fs from 'node:fs'
 import { DownloadManager } from './engine/manager.js'
-import { findFfmpeg, listVideoInfo, resolveYtDlp, type YtDlpTool } from './engine/ytdlp.js'
+import { findFfmpeg, listPlaylistInfo, listVideoInfo, resolveYtDlp, type YtDlpTool } from './engine/ytdlp.js'
 import { installFfmpeg, installYtDlp } from './engine/install-tools.js'
 import { loadSettings, newBridgeToken, normalizeSettings, saveSettings } from './engine/settings.js'
 import { startBridge, type BridgeHandle, type BridgeRequest } from './engine/bridge.js'
 import { materializeExtension, type ExtensionFolder } from './engine/extension-bundle.js'
 import type { Settings } from './engine/types.js'
 import { isVideoUrl } from '../shared/video-hosts.js'
+import { clampIndexes, normalizeAudioChoice, normalizeSubtitleChoice } from '../shared/video-plan.js'
 
 const isDev = !app.isPackaged
 let mainWindow: BrowserWindow | null = null
@@ -102,7 +103,8 @@ async function queueFromBridge(request: BridgeRequest): Promise<{ id: string; ti
     title: request.title,
     selector: null,
     formatLabel: null,
-    extractAudioTo: null
+    extractAudioTo: null,
+    scope: 'single'
   })
   return { id: job.id, title: job.title }
 }
@@ -176,30 +178,84 @@ function registerIpc(): void {
     version: app.getVersion()
   }))
 
-  ipcMain.handle('nazzel:add', (_event, input: { url: string; kind?: 'file' | 'video'; selector?: string; formatLabel?: string; extractAudioTo?: 'mp3' | null }) => {
-    if (!manager) throw new Error('The download queue is not ready yet')
-    const url = String(input?.url ?? '').trim()
-    if (!/^https?:\/\//i.test(url)) throw new Error('That does not look like a link (it should start with http or https)')
-    if (input.kind === 'video' && !ytDlp) {
-      throw new Error(
-        'yt-dlp مش موجود، والرابط ده صفحة فيديو مش ملف. ثبّته من Settings وبعدين جرّب تاني.'
-      )
+  ipcMain.handle(
+    'nazzel:add',
+    (
+      _event,
+      input: {
+        url: string
+        kind?: 'file' | 'video'
+        selector?: string
+        formatLabel?: string
+        extractAudioTo?: 'mp3' | 'm4a' | null
+        audioBitrateKbps?: number | null
+        scope?: 'single' | 'playlist'
+        playlistTitle?: string | null
+        playlistCount?: number | null
+        playlistItems?: number[] | null
+        subtitleLangs?: string[] | null
+        subtitleAuto?: boolean
+      }
+    ) => {
+      if (!manager) throw new Error('The download queue is not ready yet')
+      const url = String(input?.url ?? '').trim()
+      if (!/^https?:\/\//i.test(url)) throw new Error('That does not look like a link (it should start with http or https)')
+      if (input.kind === 'video' && !ytDlp) {
+        throw new Error(
+          'yt-dlp مش موجود، والرابط ده صفحة فيديو مش ملف. ثبّته من Settings وبعدين جرّب تاني.'
+        )
+      }
+      if (isVideoUrl(url) && input.kind !== 'video') {
+        throw new Error('الرابط ده فيديو، لازم يتحوّل لوضع الفيديو الأول — اضغط Add video.')
+      }
+
+      const isVideo = input.kind === 'video'
+      const audio = isVideo ? normalizeAudioChoice(input.extractAudioTo ? { format: input.extractAudioTo, bitrateKbps: input.audioBitrateKbps } : null, Boolean(ffmpegPath)) : null
+      const subtitles = isVideo
+        ? normalizeSubtitleChoice({ langs: input.subtitleLangs, includeAuto: input.subtitleAuto })
+        : null
+      const scope = isVideo && input.scope === 'playlist' ? 'playlist' : 'single'
+      const count = typeof input.playlistCount === 'number' && input.playlistCount > 0 ? input.playlistCount : null
+      const items =
+        scope === 'playlist' && Array.isArray(input.playlistItems)
+          ? clampIndexes(
+              input.playlistItems.filter((value) => Number.isInteger(value) && value > 0),
+              count
+            )
+          : null
+      if (scope === 'playlist' && Array.isArray(input.playlistItems) && items && items.length === 0) {
+        throw new Error('اختار فيديو واحد على الأقل من القائمة، أو سيبها كلها.')
+      }
+
+      return manager.add({
+        url,
+        kind: isVideo ? 'video' : 'file',
+        selector: input.selector ?? null,
+        formatLabel: input.formatLabel ?? null,
+        extractAudioTo: audio && audio.format !== 'native' ? audio.format : null,
+        audioBitrateKbps: audio && audio.format !== 'native' ? audio.bitrateKbps : null,
+        scope,
+        playlistTitle: input.playlistTitle ?? null,
+        playlistCount: count,
+        playlistItems: items,
+        subtitleLangs: subtitles?.langs ?? null,
+        subtitleAuto: subtitles?.includeAuto ?? false
+      })
     }
-    if (isVideoUrl(url) && input.kind !== 'video') {
-      throw new Error('الرابط ده فيديو، لازم يتحوّل لوضع الفيديو الأول — اضغط Add video.')
-    }
-    return manager.add({
-      url,
-      kind: input.kind === 'video' ? 'video' : 'file',
-      selector: input.selector ?? null,
-      formatLabel: input.formatLabel ?? null,
-      extractAudioTo: input.extractAudioTo ?? null
-    })
-  })
+  )
 
   ipcMain.handle('nazzel:list-formats', async (_event, url: string) => {
     if (!ytDlp) throw new Error('yt-dlp is not installed yet. Open Settings and install it first.')
     return listVideoInfo(url, { tool: ytDlp, cookiesFromBrowser: settings.cookiesFromBrowser })
+  })
+
+  ipcMain.handle('nazzel:list-playlist', async (_event, url: string) => {
+    if (!ytDlp) throw new Error('yt-dlp is not installed yet. Open Settings and install it first.')
+    return listPlaylistInfo(url, {
+      tool: ytDlp,
+      cookiesFromBrowser: settings.cookiesFromBrowser,
+      previewLimit: 25
+    })
   })
 
   ipcMain.handle('nazzel:pause', (_e, id: string) => manager?.pause(id))
