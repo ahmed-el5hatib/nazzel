@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import type { VideoInfo } from '../../../main/engine/types'
 import { duration } from '../lib/format'
+import { isVideoUrl } from '../../../shared/video-hosts'
 
-export const VIDEO_URL = /(youtube\.com|youtu\.be|vimeo\.com|dailymotion\.com|tiktok\.com|instagram\.com|facebook\.com|x\.com|twitter\.com|soundcloud\.com|twitch\.tv)/i
+export const VIDEO_URL = { test: (value: string) => isVideoUrl(value) }
 
 interface Props {
   onAdd: (input: { url: string; kind: 'file' | 'video'; selector?: string; formatLabel?: string; extractAudioTo?: 'mp3' | null }) => Promise<void>
@@ -11,7 +12,7 @@ interface Props {
 }
 
 export default function AddBar({ onAdd, onFetchFormats, ytDlpReady }: Props) {
-  const [url, setUrl] = useState('')
+  const [url, setUrl] = useState(() => window.nazzel.initialUrl ?? '')
   const [video, setVideo] = useState<VideoInfo | null>(null)
   const [selected, setSelected] = useState(0)
   const [busy, setBusy] = useState(false)
@@ -45,6 +46,14 @@ export default function AddBar({ onAdd, onFetchFormats, ytDlpReady }: Props) {
     const target = url.trim()
     if (!target) return
     setError(null)
+    if (isVideo && !video) {
+      setError(
+        ytDlpReady
+          ? 'استنى لحد ما جودات الفيديو تظهر فوق، أو اضغط "Add video" تاني بعد لحظة.'
+          : 'الرابط ده فيديو، ومحتاج yt-dlp عشان ينزل. ثبّته من Settings الأول — التحميل العادي هينزّل صفحة HTML.'
+      )
+      return
+    }
     setBusy(true)
     try {
       if (isVideo && video) {
@@ -82,7 +91,12 @@ export default function AddBar({ onAdd, onFetchFormats, ytDlpReady }: Props) {
           />
           {isVideo && <span className="tag">video</span>}
         </div>
-        <button className="primary" type="submit" disabled={busy || !url.trim()}>
+        <button
+          className="primary"
+          type="submit"
+          disabled={busy || !url.trim() || (isVideo && !video)}
+          title={isVideo && !video ? 'This is a video page: it needs yt-dlp and its format list' : undefined}
+        >
           {busy && !video ? 'Checking…' : isVideo ? 'Add video' : 'Add download'}
         </button>
       </div>

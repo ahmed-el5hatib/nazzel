@@ -115,11 +115,18 @@ export default function SettingsDialog({
                   : 'Not installed — needed for YouTube and other video sites'}
               </div>
             </div>
-            {!tools.ytdlp.available && (
-              <button className="ghost" onClick={() => onInstall('ytdlp')} disabled={Boolean(installing)}>
-                {installing?.tool === 'ytdlp' ? progressLabel(installing) : 'Install'}
-              </button>
-            )}
+            <div className="tool-actions">
+              {tools.ytdlp.available && (
+                <button className="ghost" onClick={() => onInstall('ytdlp')} disabled={Boolean(installing)}>
+                  {installing?.tool === 'ytdlp' ? progressLabel(installing) : 'Update'}
+                </button>
+              )}
+              {!tools.ytdlp.available && (
+                <button className="ghost" onClick={() => onInstall('ytdlp')} disabled={Boolean(installing)}>
+                  {installing?.tool === 'ytdlp' ? progressLabel(installing) : 'Install'}
+                </button>
+              )}
+            </div>
           </div>
 
           <div className="tool-card">

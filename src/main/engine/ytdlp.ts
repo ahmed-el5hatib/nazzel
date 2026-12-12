@@ -102,11 +102,16 @@ export async function resolveYtDlp(options: ResolveOptions = {}): Promise<YtDlpT
   return null
 }
 
-export function findFfmpeg(configuredPath?: string | null, toolsDir?: string | null): string | null {
+export function findFfmpeg(
+  configuredPath?: string | null,
+  toolsDir?: string | null,
+  bundledDir?: string | null
+): string | null {
   const exe = WINDOWS ? 'ffmpeg.exe' : 'ffmpeg'
   if (configuredPath && isExecutableFile(configuredPath)) return configuredPath
-  if (toolsDir) {
-    const candidate = path.join(toolsDir, exe)
+  for (const dir of [toolsDir, bundledDir]) {
+    if (!dir) continue
+    const candidate = path.join(dir, exe)
     if (isExecutableFile(candidate)) return candidate
   }
   const pathDirs = (process.env.PATH ?? '').split(path.delimiter).filter(Boolean)
@@ -271,6 +276,29 @@ export async function listVideoInfo(url: string, options: ListOptions): Promise<
     extractor: info.extractor_key ?? info.extractor ?? 'unknown',
     formats: buildFormatOptions(info, hasFfmpeg)
   }
+}
+
+/**
+ * Turn a yt-dlp failure into something a person can act on, keeping the
+ * original reason visible underneath.
+ */
+export function friendlyVideoError(message: string): string {
+  const raw = message.trim()
+  const lower = raw.toLowerCase()
+  let hint = ''
+  if (lower.includes('confirm you') && lower.includes('bot')) {
+    hint =
+      'يوتيوب طلب تأكيد إنك مش بوت. افتح Settings وشغّل "Use browser cookies" واختار المتصفح اللي مسجّل بيه، وبعدين جرّب تاني.'
+  } else if (lower.includes('sign in') || lower.includes('login required')) {
+    hint = 'الفيديو محتاج تسجيل دخول. شغّل "Use browser cookies" من Settings.'
+  } else if (lower.includes('video unavailable') || lower.includes('private video')) {
+    hint = 'الفيديو مش متاح (محذوف أو خاص).'
+  } else if (lower.includes('is not a valid url') || lower.includes('unsupported url')) {
+    hint = 'الرابط ده مش مدعوم كفيديو.'
+  } else if (lower.includes('ffmpeg')) {
+    hint = 'محتاج ffmpeg عشان يدمج الصوت مع الصورة. ثبّته من Settings.'
+  }
+  return hint ? `${hint}\n(${raw})` : raw
 }
 
 export function cleanYtDlpError(text: string): string {

@@ -38,6 +38,21 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Bundle yt-dlp
+        run: |
+          New-Item -ItemType Directory -Force -Path resources/bin | Out-Null
+          Invoke-WebRequest -Uri https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp.exe -OutFile resources/bin/yt-dlp.exe
+
+      - name: Bundle ffmpeg
+        run: |
+          Invoke-WebRequest -Uri https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip -OutFile ffmpeg.zip
+          Expand-Archive ffmpeg.zip -DestinationPath ffmpeg-tmp
+          $exe = Get-ChildItem ffmpeg-tmp -Recurse -Filter ffmpeg.exe | Select-Object -First 1
+          Copy-Item $exe.FullName -Destination resources/bin/ffmpeg.exe
+
+      - name: Show the bundled tools
+        run: Get-ChildItem resources/bin | Format-Table Name, Length
+
       - name: Build
         run: npm run build
 

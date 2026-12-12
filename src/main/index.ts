@@ -6,6 +6,7 @@ import { findFfmpeg, listVideoInfo, resolveYtDlp, type YtDlpTool } from './engin
 import { installFfmpeg, installYtDlp } from './engine/install-tools.js'
 import { loadSettings, normalizeSettings, saveSettings } from './engine/settings.js'
 import type { Settings } from './engine/types.js'
+import { isVideoUrl } from '../shared/video-hosts.js'
 
 const isDev = !app.isPackaged
 let mainWindow: BrowserWindow | null = null
@@ -43,7 +44,7 @@ async function refreshTools(): Promise<void> {
     toolsDir: toolsDir(),
     bundledDir: bundledToolsDir()
   })
-  ffmpegPath = findFfmpeg(settings.ffmpegPath, toolsDir())
+  ffmpegPath = findFfmpeg(settings.ffmpegPath, toolsDir(), bundledToolsDir())
   manager?.setTools({ ytdlp: ytDlp, ffmpeg: ffmpegPath })
 }
 
@@ -108,6 +109,14 @@ function registerIpc(): void {
     if (!manager) throw new Error('The download queue is not ready yet')
     const url = String(input?.url ?? '').trim()
     if (!/^https?:\/\//i.test(url)) throw new Error('That does not look like a link (it should start with http or https)')
+    if (input.kind === 'video' && !ytDlp) {
+      throw new Error(
+        'yt-dlp مش موجود، والرابط ده صفحة فيديو مش ملف. ثبّته من Settings وبعدين جرّب تاني.'
+      )
+    }
+    if (isVideoUrl(url) && input.kind !== 'video') {
+      throw new Error('الرابط ده فيديو، لازم يتحوّل لوضع الفيديو الأول — اضغط Add video.')
+    }
     return manager.add({
       url,
       kind: input.kind === 'video' ? 'video' : 'file',
