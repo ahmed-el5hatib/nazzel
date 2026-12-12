@@ -1,7 +1,7 @@
 {
   "name": "nazzel",
   "version": "0.1.0",
-  "description": "Nazzel (نزّل) - a desktop download manager for any file type, with first-class video/YouTube support.",
+  "description": "Nazzel (\u0646\u0632\u0651\u0644) - a desktop download manager for any file type, with first-class video/YouTube support.",
   "main": "./out/main/index.js",
   "author": {
     "name": "Ahmed Elkhatib"
@@ -13,7 +13,7 @@
     "build": "electron-vite build",
     "start": "electron-vite preview",
     "typecheck": "tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.web.json",
-    "test": "node --experimental-strip-types --import ./tests/ts-register.mjs --test tests/*.test.mjs",
+    "test": "node --experimental-strip-types --import ./tests/ts-register.mjs --test tests/",
     "package:win": "npm run build && electron-builder --win"
   },
   "dependencies": {

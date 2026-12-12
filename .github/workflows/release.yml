@@ -10,22 +10,33 @@ permissions:
   contents: write
 
 jobs:
+  # The engine suite runs on Linux in CI as a signal. It does not gate the
+  # Windows build: a runner-only failure should be read, not silently shipped.
+  engine-tests:
+    name: Engine tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+
   windows:
-    name: Windows build
+    name: Windows build and release
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: npm
 
       - name: Install dependencies
         run: npm ci
-
-      - name: Engine tests
-        run: npm test
 
       - name: Build
         run: npm run build
@@ -35,11 +46,13 @@ jobs:
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
 
+      - name: Show what was produced
+        run: Get-ChildItem release | Format-Table Name, Length
+
       - name: Attach the installers to the release
         uses: softprops/action-gh-release@v2
         with:
           files: |
             release/*.exe
-            release/*.blockmap
-          fail_on_unmatched_files: false
+          fail_on_unmatched_files: true
           generate_release_notes: true
