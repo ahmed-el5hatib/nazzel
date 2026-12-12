@@ -1,3 +1,4 @@
+import { DownloadRateLimiter, normalizeRateLimits } from './rate-limit.js'
 import { EventEmitter } from 'node:events'
 import { randomUUID } from 'node:crypto'
 import * as fs from 'node:fs'
@@ -61,11 +62,13 @@ export class DownloadManager extends EventEmitter {
   private emitTimer: NodeJS.Timeout | null = null
   private persistTimer: NodeJS.Timeout | null = null
   private stopped = false
+  private readonly rateLimiter = new DownloadRateLimiter()
   private startTimer: NodeJS.Timeout | null = null
 
   constructor(settings: Settings, tools: ManagerTools, stateDir: string) {
     super()
     this.settings = settings
+    this.rateLimiter.setLimits(normalizeRateLimits(settings.rateLimits))
     this.tools = tools
     this.statePath = path.join(stateDir, 'queue.json')
     this.restore()
@@ -75,6 +78,7 @@ export class DownloadManager extends EventEmitter {
 
   setSettings(settings: Settings): void {
     this.settings = settings
+    this.rateLimiter.setLimits(normalizeRateLimits(settings.rateLimits))
     this.schedule()
   }
 
@@ -334,6 +338,7 @@ export class DownloadManager extends EventEmitter {
       destDir: this.settings.downloadDir,
       connections: this.settings.connections,
       rejectHtml: isVideoUrl(job.url),
+      rateLimiter: this.rateLimiter,
       onStart: (info) => {
         job.title = info.filename
         job.totalBytes = info.totalBytes
