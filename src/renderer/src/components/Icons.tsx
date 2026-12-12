@@ -151,3 +151,42 @@ export function MoonIcon() {
     </svg>
   )
 }
+
+export function MusicIcon() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path
+        d="M9.5 17.5V6.2l8-1.7v10.9"
+        stroke="currentColor"
+        strokeWidth="1.6"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <circle cx="7.2" cy="17.8" r="2.4" stroke="currentColor" strokeWidth="1.6" />
+      <circle cx="15.2" cy="16.1" r="2.4" stroke="currentColor" strokeWidth="1.6" />
+    </svg>
+  )
+}
+
+export function CaptionsIcon() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <rect x="2.6" y="5.4" width="18.8" height="13.2" rx="3" stroke="currentColor" strokeWidth="1.6" />
+      <path
+        d="M9.4 10.6a2.4 2.4 0 1 0 0 2.8M16.6 10.6a2.4 2.4 0 1 0 0 2.8"
+        stroke="currentColor"
+        strokeWidth="1.6"
+        strokeLinecap="round"
+      />
+    </svg>
+  )
+}
+
+export function ListIcon() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path d="M4 6.5h16M4 12h16M4 17.5h9" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
+      <path d="M17.4 15.2v5l3.4-2.5-3.4-2.5Z" fill="currentColor" />
+    </svg>
+  )
+}

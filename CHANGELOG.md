@@ -9,7 +9,26 @@ GitHub release: the Setup first, the portable second.
   button in Settings and a switch to turn the checking off. On by default.
 - It refuses to restart while a download is queued or running, and says why.
 - Update failures explain themselves in Arabic instead of failing silently.
-- Assets: {{ASSETS}}
+- Assets: Setup 196,672,064 bytes, portable 181,902,663 bytes, AppImage 240,216,168 bytes, deb 201,561,152 bytes
+
+## 0.1.6 - 2026-12-12
+
+- Audio only is a mode of its own: MP3 or M4A at a chosen bitrate (128/192/256/320 for
+  MP3), or the original stream untouched when ffmpeg is missing. The old M4A/MP3 entries
+  in the format list still work.
+- Subtitles: the languages the video actually has, real tracks first and automatic
+  captions in a separate group that says they are worse. Saved next to the media as
+  `.srt`, or `.vtt` without ffmpeg.
+- Playlists and channels: the count and the first 25 titles, the whole list as one explicit
+  choice, per-item checkboxes for a subset, and the button counts what it will download.
+  A watch link with `&list=` still downloads one video and offers the list behind a button.
+- The no-HTML guarantee now covers every file a job produced, and a job that produces no
+  file at all fails with an Arabic reason instead of reporting success.
+- A finished job says what it did on its row: the audio format and bitrate, the subtitle
+  language, and how many files a playlist produced.
+- Tests: `tests/video-plan.test.mjs` covers link classification, the single-versus-playlist
+  decision, item ranges, bitrate normalisation, subtitle parsing and playlist dumps.
+- Assets: {{ASSETS_016}}
 
 ## 0.1.4 - 2026-12-12
 

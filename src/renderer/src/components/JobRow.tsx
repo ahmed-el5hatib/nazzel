@@ -1,3 +1,4 @@
+import type { ReactElement } from 'react'
 import type { Job } from '../../../main/engine/types'
 import { bytes, eta, percent, relativeTime, speed } from '../lib/format'
 import {
@@ -12,7 +13,10 @@ import {
   RetryIcon,
   StopIcon,
   TrashIcon,
-  VideoIcon
+  VideoIcon,
+  MusicIcon,
+  CaptionsIcon,
+  ListIcon
 } from './Icons'
 
 interface Props {
@@ -29,7 +33,10 @@ interface Props {
  * label as well. Amber waits, blue works, green finished, red failed or stopped,
  * grey paused.
  */
-const STATUS: Record<Job['status'], { label: string; tone: 'amber' | 'blue' | 'green' | 'red' | 'grey'; icon: JSX.Element }> = {
+const STATUS: Record<
+  Job['status'],
+  { label: string; tone: 'amber' | 'blue' | 'green' | 'red' | 'grey'; icon: ReactElement }
+> = {
   queued: { label: 'في الانتظار', tone: 'amber', icon: <ClockIcon /> },
   probing: { label: 'بيتصل', tone: 'blue', icon: <ClockIcon /> },
   downloading: { label: 'بيتحمّل', tone: 'blue', icon: <DownIcon /> },
@@ -64,6 +71,26 @@ export default function JobRow({ job, onPause, onResume, onCancel, onRemove, onR
           <span className="host">{job.host}</span>
           {job.formatLabel && <span className="dot">·</span>}
           {job.formatLabel && <span>{job.formatLabel}</span>}
+          {job.extractAudioTo ? (
+            <span className="job-tag">
+              <MusicIcon />
+              {job.extractAudioTo.toUpperCase()}
+              {job.audioBitrateKbps ? ` ${job.audioBitrateKbps}k` : ''}
+            </span>
+          ) : null}
+          {job.scope === 'playlist' ? (
+            <span className="job-tag">
+              <ListIcon />
+              {job.fileCount ? `${job.fileCount} ملف` : `${job.playlistCount ?? 0} فيديو`}
+            </span>
+          ) : null}
+          {job.subtitleFiles.length > 0 ? (
+            <span className="job-tag">
+              <CaptionsIcon />
+              {job.subtitleFiles.length === 1 ? 'ترجمة' : `${job.subtitleFiles.length} ترجمة`}
+              {job.subtitleLangs?.length ? ` ${job.subtitleLangs.join('+')}` : ''}
+            </span>
+          ) : null}
           {job.totalBytes ? <span className="dot">·</span> : null}
           {job.totalBytes ? <span>{bytes(job.totalBytes)}</span> : null}
           {job.kind === 'file' && running && job.connections > 1 ? (
