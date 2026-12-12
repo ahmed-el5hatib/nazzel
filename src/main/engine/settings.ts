@@ -1,3 +1,4 @@
+import { normalizeRateLimits } from './rate-limit.js'
 import { randomBytes } from 'node:crypto'
 import * as fs from 'node:fs'
 import * as os from 'node:os'
@@ -35,7 +36,8 @@ export function defaultSettings(): Settings {
     bridgePort: DEFAULT_BRIDGE_PORT,
     bridgeToken: newBridgeToken(),
     autoUpdate: true,
-    clipboardWatch: false
+    clipboardWatch: false,
+    rateLimits: normalizeRateLimits(null)
   }
 }
 
@@ -63,7 +65,8 @@ export function normalizeSettings(input: Settings): Settings {
     bridgePort: normalizePort(input.bridgePort),
     bridgeToken: typeof input.bridgeToken === 'string' && input.bridgeToken.length >= 16 ? input.bridgeToken : newBridgeToken(),
     autoUpdate: input.autoUpdate !== false,
-    clipboardWatch: input.clipboardWatch === true
+    clipboardWatch: input.clipboardWatch === true,
+    rateLimits: normalizeRateLimits(input.rateLimits)
   }
 }
 
