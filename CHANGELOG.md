@@ -3,6 +3,12 @@
 One entry per release, newest first. Sizes are the two files attached to the
 GitHub release: the Setup first, the portable second.
 
+## 0.1.16 - 2026-12-12
+
+- Set a global or per-host speed limit for direct HTTP/HTTPS downloads, shared across
+  jobs and parallel connections. Both are unlimited by default. yt-dlp jobs are unchanged.
+- Assets: pending publication and measurement.
+
 ## 0.1.15 - 2026-12-12
 
 - Add a batch of up to 100 HTTP or HTTPS file links with a count and preview before queuing.
