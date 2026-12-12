@@ -7,38 +7,40 @@ connections with pause and resume, and video links are handled by
 [yt-dlp](https://github.com/yt-dlp/yt-dlp) with a format picker, an audio-only mode, subtitles,
 and playlists or channels as a choice you make, not something that happens to you.
 
+## Download
+
+**[The latest release](https://github.com/ahmed-el5hatib/nazzel/releases/latest)** has four files.
+The Windows build is the primary one.
+
+| File | Platform | Size |
+| --- | --- | --- |
+| `Nazzel-Setup-<version>.exe` | Windows installer | ~188 MB |
+| `Nazzel-<version>-portable.exe` | Windows, no install | ~174 MB |
+| `nazzel_<version>_amd64.deb` | Debian, Ubuntu, Mint | ~192 MB |
+| `Nazzel-<version>-x86_64.AppImage` | any Linux | ~229 MB |
+
+The exact byte counts and SHA-256 digests for a release are on its own page.
+
+The Windows build is not code-signed, so SmartScreen will warn the first time: choose
+**More info**, then **Run anyway**.
+
+الواجهة بالعربية، والتحميل بيكمّل من حيث وقف لو النت قطع أو البرنامج اتقفل واتفتح تاني.
+
 ![Nazzel download list showing every state](docs/screenshots/light-states.webp)
 
 *Six states in one list, each with its own colour, icon and label: stopped (red), paused (grey),
 waiting (amber), downloading (blue), failed (red, a real HTTP 404), finished (green).*
 
-<table>
-  <tr>
-    <td><img src="docs/screenshots/light-empty.webp" alt="Empty state with the sprinting mouse"></td>
-    <td><img src="docs/screenshots/light-done.webp" alt="All caught up, with the diving mouse"></td>
-  </tr>
-  <tr>
-    <td align="center"><em>Nothing queued: the mouse runs off to fetch.</em></td>
-    <td align="center"><em>Everything finished: the mouse dives on the file.</em></td>
-  </tr>
-</table>
+![Empty state with the sprinting mouse](docs/screenshots/light-empty.webp)
+
+*Nothing queued: the mouse runs off to fetch.*
+
+![All caught up, with the diving mouse](docs/screenshots/light-done.webp)
+
+*Everything finished: the mouse dives on the file.*
 
 Light and dark are both built in; the switch is in the header, and the choice is remembered.
 The same screens in dark are in `docs/screenshots/dark-*.webp`.
-
-## Updates
-
-Nazzel can check for a new version by itself and offer it. It is on unless you turn it
-off in **Settings**, where the same card has a **Check now** button and shows what it
-found: up to date, downloading, or ready to install.
-
-![The Updates card in Settings](docs/screenshots/updates-settings.webp)
-
-Two limits are deliberate. It never restarts the app while a download is queued or
-running - if an update is ready, the button says so and refuses until the queue is
-clear. And the builds are not code-signed, so Windows will show the SmartScreen warning
-again for the downloaded update, exactly as it did the first time you installed; if that
-nagging is not worth it, switch the check off and update by hand from the releases page.
 
 ## Install
 
@@ -63,6 +65,20 @@ bit, and the AppImage will refuse to start until it has one.
 
 The Linux build is the same app and the same feature set, built from the same code. It gets
 less polish than the Windows build, and if the Linux job fails the Windows release still ships.
+
+## Updates
+
+Nazzel can check for a new version by itself and offer it. It is on unless you turn it
+off in **Settings**, where the same card has a **Check now** button and shows what it
+found: up to date, downloading, or ready to install.
+
+![The Updates card in Settings](docs/screenshots/updates-settings.webp)
+
+Two limits are deliberate. It never restarts the app while a download is queued or
+running - if an update is ready, the button says so and refuses until the queue is
+clear. And the builds are not code-signed, so Windows will show the SmartScreen warning
+again for the downloaded update, exactly as it did the first time you installed; if that
+nagging is not worth it, switch the check off and update by hand from the releases page.
 
 ## Browser extension
 
@@ -113,16 +129,13 @@ folder from the repo - see [extension/README.md](extension/README.md).
 
 ## YouTube: audio, subtitles and playlists
 
-<table>
-  <tr>
-    <td><img src="docs/screenshots/youtube-video.webp" alt="A YouTube link with its formats and the subtitle picker"></td>
-    <td><img src="docs/screenshots/youtube-audio.webp" alt="Audio-only mode with MP3 and a bitrate"></td>
-  </tr>
-  <tr>
-    <td align="center"><em>A video link: formats, the languages it actually has, and the list it sits in offered behind a button.</em></td>
-    <td align="center"><em>Audio only: MP3 or M4A at a bitrate you choose.</em></td>
-  </tr>
-</table>
+![A YouTube link with its formats and the subtitle picker](docs/screenshots/youtube-video.webp)
+
+*A video link: formats, the languages it actually has, and the list it sits in offered behind a button.*
+
+![Audio-only mode with MP3 and a bitrate](docs/screenshots/youtube-audio.webp)
+
+*Audio only: MP3 or M4A at a bitrate you choose.*
 
 **Audio.** The video/audio switch above the format list turns any video into an audio
 download. MP3 offers 128, 192, 256 and 320 kbps, M4A up to 256, and "original" keeps the
@@ -147,16 +160,43 @@ A watch link that happens to carry `&list=` downloads that one video. The list i
 
 *Finished rows say what they did: `MP3 192k`, `ترجمة ar`, `3 ملف`.*
 
-## Requirements
+## Settings
 
-- Windows 10/11, macOS or Linux
+| Setting | Meaning |
+| --- | --- |
+| Save downloads to | destination folder |
+| Connections per download | 1–16 parallel ranges (default 8) |
+| Downloads at the same time | 1–5 (default 2) |
+| Use browser cookies for YouTube | passes `--cookies-from-browser` to yt-dlp, which helps when YouTube asks to confirm you are not a bot |
+
+## Status
+
+Version 0.1.6. Working today, on Windows and Linux:
+
+- Any HTTP/HTTPS file, split across several connections, with pause, resume and retry.
+- YouTube and other video sites through yt-dlp: a format picker, audio-only as MP3 or M4A
+  or the original stream, subtitles in the languages the video actually has, and playlists
+  or channels as an explicit choice - a single video link never expands into a queue.
+- A queue with a concurrency limit, saved history, light and dark themes, Arabic and English.
+- The browser extension, carried inside the installer.
+- The app checks for its own updates and offers them.
+
+Not there yet, and not pretending otherwise: per-host speed limits, scheduled downloads,
+taking over downloads started in the browser, a macOS build, and code signing on either
+platform - so both installers warn the first time.
+
+## Build from source
+
+### Requirements
+
+- Windows 10/11 or Linux. macOS is untested and has no published build.
 - Node.js 18 or newer
 - ffmpeg is optional. Without it, video downloads are limited to a single progressive file
   (usually 720p), MP3/M4A conversion is unavailable (audio-only still works as the original
   stream), and subtitles are saved as `.vtt` instead of `.srt`. Settings can install it on
   Windows.
 
-## Run it
+### Run it
 
 ```bash
 npm install
@@ -168,7 +208,7 @@ npm start
 To make a single-file installer later, add
 [electron-builder](https://www.electron.build/) and point it at `out/`; it is not wired up yet.
 
-## How it works
+### How it works
 
 ```
 src/main/engine/probe.ts        one request to learn size, range support, real file name
@@ -188,7 +228,7 @@ Resume works like this: each byte range keeps its own offset. Every 250 ms the o
 written to `<file>.nzlpart.json`. On resume the ranges continue from those offsets, after the
 server confirms the file is the same one (same total size and `ETag` when present).
 
-## Tests
+### Tests
 
 ```bash
 npm test
@@ -205,22 +245,6 @@ checks:
 - the server-supplied file name, and never overwriting an existing file
 - the video decisions: a single video never expands, a playlist is only a playlist when the
   plan says so, item ranges, bitrates, subtitle parsing and playlist dumps
-
-## Settings
-
-| Setting | Meaning |
-| --- | --- |
-| Save downloads to | destination folder |
-| Connections per download | 1–16 parallel ranges (default 8) |
-| Downloads at the same time | 1–5 (default 2) |
-| Use browser cookies for YouTube | passes `--cookies-from-browser` to yt-dlp, which helps when YouTube asks to confirm you are not a bot |
-
-## Status
-
-Version 0.1.0. Working: HTTP/HTTPS downloads with parallel ranges and resume, the queue, the
-video path with format selection and audio-only, tool installs, settings persistence.
-
-Not there yet: auto-update, per-host speed limits, scheduled downloads.
 
 ## License
 
