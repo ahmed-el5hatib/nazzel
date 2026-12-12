@@ -33,6 +33,12 @@
       }
       button { padding: 9px 14px; border-radius: 9px; border: 1px solid #cbd5e1; background: #fff; font: inherit; cursor: pointer; }
       button.primary { background: #0b7a58; border-color: #0b7a58; color: #fff; }
+      /* The label in the app's own text green (#0b7a58): 5.3:1 on white, so it
+         passes AA. The mint accent used on dark backgrounds is 1.9:1 here and
+         would read as a disabled button. Outline kept, so it never looks like a
+         second solid Save button. */
+      #test { color: #0b7a58; border-color: #b9d9cd; }
+      #test:hover { border-color: #0b7a58; }
       #status { margin-top: 14px; font-size: 13px; min-height: 20px; }
       .ok { color: #0b6b4e; }
       .bad { color: #b42318; }
