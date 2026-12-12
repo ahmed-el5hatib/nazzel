@@ -282,20 +282,51 @@ function registerIpc(): void {
   ipcMain.handle('nazzel:remove', (_e, id: string) => manager?.remove(id))
   ipcMain.handle('nazzel:clear-finished', () => manager?.clearFinished())
 
-  ipcMain.handle('nazzel:reveal', (_e, id: string) => {
+  /**
+   * Show a finished download in its folder. It used to do nothing at all when
+   * the file was not where the queue said it was, which reads as a dead button,
+   * so every outcome now comes back to the window to be said out loud.
+   */
+  ipcMain.handle('nazzel:reveal', async (_e, id: string) => {
     const job = manager?.get(id)
-    if (job?.filePath && fs.existsSync(job.filePath)) shell.showItemInFolder(job.filePath)
+    const file = job?.filePath
+    if (!file) return { ok: false, reason: 'الملف ده مش محفوظ على الجهاز لسه' }
+    if (fs.existsSync(file)) {
+      // Windows and macOS can highlight the file itself. On Linux Electron's
+      // showItemInFolder shells out to xdg-open with the wrong directory, so the
+      // folder is opened explicitly there instead.
+      if (process.platform === 'win32' || process.platform === 'darwin') {
+        shell.showItemInFolder(file)
+        return { ok: true }
+      }
+      const error = await shell.openPath(path.dirname(file))
+      return error ? { ok: false, reason: error } : { ok: true }
+    }
+    const folder = path.dirname(file)
+    if (fs.existsSync(folder)) {
+      const error = await shell.openPath(folder)
+      if (error) return { ok: false, reason: error }
+      return { ok: false, reason: 'الملف نفسه مش موجود في مكانه — فتحت الفولدر بتاعه' }
+    }
+    return { ok: false, reason: 'مش لاقي الملف ولا الفولدر — يمكن اتنقلوا أو اتمسحوا' }
   })
 
   ipcMain.handle('nazzel:open-file', async (_e, id: string) => {
     const job = manager?.get(id)
-    if (job?.filePath && fs.existsSync(job.filePath)) {
-      const error = await shell.openPath(job.filePath)
-      if (error) throw new Error(error)
-    }
+    if (!job?.filePath) return { ok: false, reason: 'الملف ده مش محفوظ على الجهاز لسه' }
+    if (!fs.existsSync(job.filePath)) return { ok: false, reason: 'الملف مش موجود في مكانه' }
+    const error = await shell.openPath(job.filePath)
+    return error ? { ok: false, reason: error } : { ok: true }
   })
 
-  ipcMain.handle('nazzel:open-folder', () => shell.openPath(settings.downloadDir))
+  ipcMain.handle('nazzel:open-folder', async () => {
+    // The folder can be gone if it was on a drive that is no longer there.
+    if (!fs.existsSync(settings.downloadDir)) {
+      return { ok: false, reason: 'فولدر التحميلات مش موجود' }
+    }
+    const error = await shell.openPath(settings.downloadDir)
+    return error ? { ok: false, reason: error } : { ok: true }
+  })
 
   ipcMain.handle('nazzel:choose-folder', async () => {
     const result = await dialog.showOpenDialog({
