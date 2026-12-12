@@ -25,6 +25,30 @@ waiting (amber), downloading (blue), failed (red, a real HTTP 404), finished (gr
 Light and dark are both built in; the switch is in the header, and the choice is remembered.
 The same screens in dark are in `docs/screenshots/dark-*.webp`.
 
+## Install
+
+**Windows** (the primary build): download `Nazzel-Setup-<version>.exe` and run it. SmartScreen
+will warn about an unknown publisher - the build is not signed - so choose *More info* then
+*Run anyway*. There is a portable `Nazzel-<version>-portable.exe` if you would rather not install.
+
+**Linux**: both packages are attached to the same release, and both carry their own copy of
+yt-dlp and ffmpeg.
+
+```bash
+# Debian, Ubuntu, Mint and anything else with dpkg
+sudo apt install ./nazzel_<version>_amd64.deb
+
+# AppImage, no installation at all
+chmod +x Nazzel-<version>-x86_64.AppImage
+./Nazzel-<version>-x86_64.AppImage
+```
+
+The `chmod +x` is not optional: a file downloaded from a browser arrives without the execute
+bit, and the AppImage will refuse to start until it has one.
+
+The Linux build is the same app and the same feature set, built from the same code. It gets
+less polish than the Windows build, and if the Linux job fails the Windows release still ships.
+
 ## Browser extension
 
 Send what you are looking at straight to the queue: the video on a YouTube page, or

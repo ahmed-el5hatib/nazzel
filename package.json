@@ -1,6 +1,6 @@
 {
   "name": "nazzel",
-  "version": "0.1.3",
+  "version": "0.1.4",
   "description": "Nazzel (نزّل) - a desktop download manager for any file type, with first-class video/YouTube support.",
   "main": "./out/main/index.js",
   "author": {
@@ -101,13 +101,23 @@
     "linux": {
       "icon": "resources/icon.png",
       "target": [
-        "AppImage"
+        "AppImage",
+        "deb"
       ],
-      "category": "Network"
+      "category": "Network",
+      "maintainer": "Ahmed Elkhatib <ahmed.el5hatib@gmail.com>",
+      "synopsis": "Download manager for any file, with YouTube support",
+      "description": "Nazzel downloads any file over HTTP with resume and multiple connections, and video from YouTube and other sites through yt-dlp."
     },
     "mac": {
       "icon": "resources/icon.png",
       "category": "public.app-category.utilities"
+    },
+    "appImage": {
+      "artifactName": "Nazzel-${version}-${arch}.AppImage"
+    },
+    "deb": {
+      "artifactName": "nazzel_${version}_${arch}.deb"
     }
   },
   "devDependencies": {

@@ -3,6 +3,18 @@
 One entry per release, newest first. Sizes are the two files attached to the
 GitHub release: the Setup first, the portable second.
 
+## 0.1.4 - 2026-12-12
+
+- Linux builds: an AppImage and a .deb, attached to the same release as the Windows exes,
+  built from the same code by their own CI job. Windows never waits for them.
+- The Linux packages carry Linux yt-dlp and ffmpeg, pinned and checksum-verified the same
+  way as the Windows binaries, not the Windows files copied over.
+- The extension folder and the path shown in Settings are the platform's own: on Linux the
+  extension lands in the app data folder and the same Copy path button points at it.
+- README has the install commands for both packages, including the `chmod +x` the AppImage
+  needs before it will start.
+- Assets: {{LINUX_ASSETS}}
+
 ## 0.1.3 - 2026-12-12
 
 - The installer now carries the browser extension. Settings shows the folder, a
