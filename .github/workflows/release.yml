@@ -140,6 +140,22 @@ jobs:
           fail_on_unmatched_files: true
           generate_release_notes: false
 
+      # electron-updater reads latest.yml to learn what the newest version is.
+      # It was being generated and then thrown away, so no release ever carried
+      # it and a real install could never see an update.
+      - name: Upload the Windows update metadata
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          tag="${GITHUB_REF_NAME}"
+          if [ ! -f release/latest.yml ]; then
+            echo "release/latest.yml was not produced - auto-update cannot work without it"
+            exit 1
+          fi
+          gh release upload "$tag" release/latest.yml --clobber
+
       # Same job as the upload above, so the fixed-name copies can never be
       # separated from the files they alias.
       - name: Add the fixed-name Windows copies to the draft
@@ -255,6 +271,18 @@ jobs:
             release/*.deb
           fail_on_unmatched_files: true
 
+      - name: Upload the Linux update metadata
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          tag="${GITHUB_REF_NAME}"
+          if [ ! -f release/latest-linux.yml ]; then
+            echo "release/latest-linux.yml was not produced - the AppImage cannot self-update without it"
+            exit 1
+          fi
+          gh release upload "$tag" release/latest-linux.yml --clobber
+
       # Same job as the upload above, so these aliases always land with the
       # files they alias.
       - name: Add the fixed-name Linux copies to the draft
@@ -307,8 +335,8 @@ jobs:
           tag="${GITHUB_REF_NAME}"
           count=$(gh release view "$tag" --json assets --jq '.assets | length')
           echo "assets on $tag: $count"
-          if [ "$count" -lt 8 ]; then
-            echo "expected 8 assets (four files, each under two names), found $count - refusing to publish"
+          if [ "$count" -lt 10 ]; then
+            echo "expected 10 assets (four files under two names, plus latest.yml and latest-linux.yml), found $count - refusing to publish"
             exit 1
           fi
           gh release edit "$tag" --draft=false --latest
