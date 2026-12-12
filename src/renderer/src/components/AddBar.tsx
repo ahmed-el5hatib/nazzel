@@ -163,10 +163,7 @@ export default function AddBar({ onAdd, onFetchFormats, onFetchPlaylist, ytDlpRe
             kind: 'video',
             scope: 'single',
             selector: audioFormat === 'native' ? 'bestaudio[ext=m4a]/bestaudio' : 'bestaudio/best',
-            formatLabel:
-              audioFormat === 'native'
-                ? 'Audio only (original)'
-                : `${AUDIO_LABEL[audioFormat]} ${audioBitrate}k`,
+            formatLabel: audioFormat === 'native' ? 'Audio only (original)' : undefined,
             extractAudioTo: audioFormat === 'native' ? null : audioFormat,
             audioBitrateKbps: audioFormat === 'native' ? null : audioBitrate,
             subtitleLangs: subs.langs,
@@ -204,10 +201,10 @@ export default function AddBar({ onAdd, onFetchFormats, onFetchPlaylist, ytDlpRe
     busy && !video && !playlist
       ? 'Checking…'
       : playlistMode
-        ? `نزّل القائمة (${playlist ? (allChosen ? playlist.count : chosen.length) : '…'})`
+        ? `Add playlist (${playlist ? (allChosen ? playlist.count : chosen.length) : '…'})`
         : isVideoPage
           ? mode === 'audio'
-            ? `نزّل صوت (${AUDIO_LABEL[audioFormat]})`
+            ? `Add audio (${AUDIO_LABEL[audioFormat]})`
             : 'Add video'
           : 'Add download'
 
@@ -511,7 +508,9 @@ export default function AddBar({ onAdd, onFetchFormats, onFetchPlaylist, ytDlpRe
                 </option>
               ))}
             </select>
-            <span className="muted subs-note">القائمة بتنزل بأعلى جودة للفيديو</span>
+            <span className="muted subs-note">
+              {mode === 'video' ? 'القائمة بتنزل بأعلى جودة للفيديو' : 'القائمة بتنزل صوت بس'}
+            </span>
           </div>
         </div>
       )}

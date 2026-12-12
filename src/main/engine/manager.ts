@@ -342,7 +342,7 @@ export class DownloadManager extends EventEmitter {
     job.filePath = mediaFiles[mediaFiles.length - 1]
     job.subtitleFiles = result.subtitleFiles
     if (job.scope === 'playlist' && job.playlistTitle) {
-      job.title = `${job.playlistTitle} (${mediaFiles.length})`
+      job.title = job.playlistTitle
     } else {
       job.title = path.basename(job.filePath)
     }

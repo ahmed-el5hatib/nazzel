@@ -432,6 +432,7 @@ export function downloadVideo(options: VideoDownloadOptions): Promise<VideoDownl
   args.push(options.url)
 
   return new Promise((resolve, reject) => {
+    const startedAt = Date.now()
     const child = spawn(tool.command, args, { windowsHide: true })
     options.onChild?.(child)
     const filePaths: string[] = []
@@ -528,7 +529,8 @@ export function downloadVideo(options: VideoDownloadOptions): Promise<VideoDownl
         return
       }
       // A subtitle file can land without the log line being readable, so look
-      // for it next to the media as well.
+      // for it next to the media as well - but only one this run wrote, or an
+      // older subtitle with the same name would be claimed by this job.
       for (const file of filePaths) {
         const stem = path.basename(file, path.extname(file))
         let listing: string[] = []
@@ -539,7 +541,13 @@ export function downloadVideo(options: VideoDownloadOptions): Promise<VideoDownl
         }
         for (const entry of listing) {
           if (!entry.startsWith(`${stem}.`) || !SUBTITLE_EXT.test(entry)) continue
-          remember(subtitleFiles, path.join(path.dirname(file), entry))
+          const full = path.join(path.dirname(file), entry)
+          try {
+            if (fs.statSync(full).mtimeMs < startedAt - 1000) continue
+          } catch {
+            continue
+          }
+          remember(subtitleFiles, full)
         }
       }
       resolve({
