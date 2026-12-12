@@ -376,6 +376,25 @@ export function planArgs(plan: DownloadPlan, hasFfmpeg: boolean): string[] {
   return args
 }
 
+/** The quality choices a playlist gets, applied to every item it downloads. */
+export type PlaylistQuality = 'best' | '1080' | '720' | '480'
+
+export const PLAYLIST_QUALITIES: PlaylistQuality[] = ['best', '1080', '720', '480']
+
+/**
+ * yt-dlp's -f expression for a quality cap. One expression for the whole
+ * playlist: yt-dlp applies it to every entry, so item 40 gets the same rule as
+ * item 1 instead of whatever the first video happened to offer.
+ */
+export function qualitySelector(quality: PlaylistQuality): string {
+  if (quality === 'best') return 'bestvideo*+bestaudio/best'
+  return `bestvideo[height<=${quality}]+bestaudio/best[height<=${quality}]`
+}
+
+export function qualityLabel(quality: PlaylistQuality): string {
+  return quality === 'best' ? 'أفضل جودة' : `حتى ${quality}p`
+}
+
 export function planSummary(plan: DownloadPlan): string {
   const parts: string[] = []
   if (plan.scope === 'playlist') {
