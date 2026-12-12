@@ -2,6 +2,13 @@ import { spawn } from 'node:child_process'
 import * as fs from 'node:fs'
 import * as path from 'node:path'
 import type { FormatOption, ProgressUpdate, VideoInfo } from './types.js'
+import {
+  parsePlaylistDump,
+  parseSubtitleTracks,
+  planArgs,
+  type DownloadPlan,
+  type PlaylistSummary
+} from '../../shared/video-plan.js'
 
 export interface YtDlpTool {
   /** Executable to spawn, e.g. "yt-dlp" or "python3" */
@@ -147,6 +154,10 @@ interface RawInfo {
   extractor_key?: string
   extractor?: string
   formats?: RawFormat[]
+  /** Real subtitle tracks, keyed by yt-dlp language code. */
+  subtitles?: Record<string, Array<{ name?: string; ext?: string }> | undefined>
+  /** Automatic captions, the same shape and always worse. */
+  automatic_captions?: Record<string, Array<{ name?: string; ext?: string }> | undefined>
 }
 
 function sizeOf(format: RawFormat): number | null {
@@ -274,8 +285,53 @@ export async function listVideoInfo(url: string, options: ListOptions): Promise<
     durationSeconds: info.duration ?? null,
     thumbnail: info.thumbnail ?? null,
     extractor: info.extractor_key ?? info.extractor ?? 'unknown',
-    formats: buildFormatOptions(info, hasFfmpeg)
+    formats: buildFormatOptions(info, hasFfmpeg),
+    subtitles: parseSubtitleTracks(info),
+    playlist: null
   }
+}
+
+export interface PlaylistOptions extends ListOptions {
+  /** How many entries to list for the preview. The whole list is still downloadable. */
+  previewLimit?: number
+}
+
+/**
+ * Ask yt-dlp what a playlist or a channel holds, without downloading it. The
+ * preview is deliberately short; the count is what the user decides on.
+ */
+export async function listPlaylistInfo(url: string, options: PlaylistOptions): Promise<PlaylistSummary> {
+  const limit = Math.max(1, Math.min(100, options.previewLimit ?? 25))
+  const args = [
+    ...options.tool.args,
+    '--flat-playlist',
+    '--dump-single-json',
+    '--playlist-end',
+    String(limit),
+    '--no-warnings',
+    '--no-progress',
+    '--socket-timeout',
+    '20'
+  ]
+  if (options.cookiesFromBrowser) args.push('--cookies-from-browser', options.cookiesFromBrowser)
+  args.push(url)
+
+  const result = await runQuiet(options.tool.command, args, options.timeoutMs ?? 90_000)
+  if (result.code !== 0) {
+    const message = cleanYtDlpError(result.stderr || result.stdout)
+    throw new Error(friendlyVideoError(message || 'yt-dlp could not read that list'))
+  }
+  let parsed: unknown
+  try {
+    parsed = JSON.parse(result.stdout)
+  } catch {
+    throw new Error('yt-dlp returned something unexpected for that list')
+  }
+  const summary = parsePlaylistDump(parsed as Parameters<typeof parsePlaylistDump>[0], limit)
+  if (summary.entries.length === 0) {
+    throw new Error('القائمة دي مفيهاش حاجة تنزّل — يمكن تكون فاضية أو خاصة.')
+  }
+  return summary
 }
 
 /**
@@ -318,7 +374,8 @@ export interface VideoDownloadOptions {
   url: string
   destDir: string
   selector: string
-  extractAudioTo?: 'mp3' | null
+  /** Scope, audio and subtitle decisions, already resolved by the caller. */
+  plan: DownloadPlan
   tool: YtDlpTool
   ffmpegPath?: string | null
   cookiesFromBrowser?: string | null
@@ -330,16 +387,24 @@ export interface VideoDownloadOptions {
 }
 
 export interface VideoDownloadResult {
+  /** The last file written, which is the one to reveal in the folder. */
   filePath: string | null
+  filePaths: string[]
+  subtitleFiles: string[]
   stopped: boolean
 }
+
+/** `[info] Writing video subtitles to: /path/x.en.srt` */
+const SUBTITLE_LINE = /Writing\s+(?:video\s+)?(?:automatic\s+)?subtitles?\s+to:\s*(.+)$/i
+const SUBTITLE_EXT = /\.(srt|vtt|ass|ssa|srv1|srv2|srv3|ttml|dfxp)$/i
 
 export function downloadVideo(options: VideoDownloadOptions): Promise<VideoDownloadResult> {
   const { tool } = options
   const outputTemplate = path.join(options.destDir, '%(title).120B [%(id)s].%(ext)s')
+  const hasFfmpeg = Boolean(options.ffmpegPath)
   const args = [
     ...tool.args,
-    '--no-playlist',
+    ...planArgs(options.plan, hasFfmpeg),
     '--newline',
     '--no-colors',
     '--no-warnings',
@@ -363,19 +428,22 @@ export function downloadVideo(options: VideoDownloadOptions): Promise<VideoDownl
     'after_move:NAZZEL_FILE:%(filepath)s'
   ]
   if (options.ffmpegPath) args.push('--ffmpeg-location', options.ffmpegPath)
-  if (options.extractAudioTo === 'mp3') {
-    args.push('--extract-audio', '--audio-format', 'mp3', '--audio-quality', '192K')
-  }
   if (options.cookiesFromBrowser) args.push('--cookies-from-browser', options.cookiesFromBrowser)
   args.push(options.url)
 
   return new Promise((resolve, reject) => {
     const child = spawn(tool.command, args, { windowsHide: true })
     options.onChild?.(child)
-    let filePath: string | null = null
+    const filePaths: string[] = []
+    const subtitleFiles: string[] = []
     let stopped = false
     let stderr = ''
     let stdoutBuffer = ''
+
+    const remember = (list: string[], value: string): void => {
+      const clean = value.trim()
+      if (clean && !list.includes(clean)) list.push(clean)
+    }
 
     const stopPoll = setInterval(() => {
       if (options.shouldStop?.() && !stopped) {
@@ -388,6 +456,12 @@ export function downloadVideo(options: VideoDownloadOptions): Promise<VideoDownl
     }, 300)
 
     const handleLine = (line: string): void => {
+      const subtitle = SUBTITLE_LINE.exec(line)
+      if (subtitle) {
+        remember(subtitleFiles, subtitle[1])
+        options.onLog?.(`subtitle: ${path.basename(subtitle[1].trim())}`)
+        return
+      }
       if (line.startsWith('nazzel:')) {
         const [status, downloaded, total, estimate, speed, eta] = line.slice(7).split('|')
         const totalBytes = Number(total) || Number(estimate) || null
@@ -404,29 +478,37 @@ export function downloadVideo(options: VideoDownloadOptions): Promise<VideoDownl
         return
       }
       if (line.startsWith('NAZZEL_FILE:')) {
-        filePath = line.slice('NAZZEL_FILE:'.length).trim()
+        remember(filePaths, line.slice('NAZZEL_FILE:'.length))
         return
       }
       if (line.startsWith('[download] Destination:')) {
-        filePath = line.replace('[download] Destination:', '').trim()
+        // The final path is printed again after any merge or conversion.
+        remember(filePaths, line.replace('[download] Destination:', ''))
         return
       }
-      if (line.startsWith('[Merger]') || line.startsWith('[ExtractAudio]')) {
+      if (line.startsWith('[Merger]') || line.startsWith('[ExtractAudio]') || line.startsWith('[SubtitlesConvertor]')) {
         options.onLog?.(line.trim())
         return
       }
       if (line.trim()) options.onLog?.(line.trim().slice(0, 300))
     }
 
-    child.stdout?.on('data', (chunk: Buffer) => {
+    const handleStream = (chunk: Buffer): void => {
       stdoutBuffer += chunk.toString()
       const lines = stdoutBuffer.split(/\r?\n/)
       stdoutBuffer = lines.pop() ?? ''
       for (const line of lines) handleLine(line)
-    })
+    }
+
+    child.stdout?.on('data', handleStream)
     child.stderr?.on('data', (chunk: Buffer) => {
       stderr += chunk.toString()
       if (stderr.length > 20_000) stderr = stderr.slice(-20_000)
+      // yt-dlp announces subtitle files on its log stream, which is not always stdout.
+      for (const line of chunk.toString().split(/\r?\n/)) {
+        const subtitle = SUBTITLE_LINE.exec(line)
+        if (subtitle) remember(subtitleFiles, subtitle[1])
+      }
     })
 
     child.on('error', (err) => {
@@ -438,14 +520,34 @@ export function downloadVideo(options: VideoDownloadOptions): Promise<VideoDownl
       clearInterval(stopPoll)
       if (stdoutBuffer) handleLine(stdoutBuffer)
       if (stopped) {
-        resolve({ filePath, stopped: true })
+        resolve({ filePath: filePaths[filePaths.length - 1] ?? null, filePaths, subtitleFiles, stopped: true })
         return
       }
-      if (code === 0) {
-        resolve({ filePath, stopped: false })
+      if (code !== 0) {
+        reject(new Error(cleanYtDlpError(stderr) || `yt-dlp exited with code ${code}`))
         return
       }
-      reject(new Error(cleanYtDlpError(stderr) || `yt-dlp exited with code ${code}`))
+      // A subtitle file can land without the log line being readable, so look
+      // for it next to the media as well.
+      for (const file of filePaths) {
+        const stem = path.basename(file, path.extname(file))
+        let listing: string[] = []
+        try {
+          listing = fs.readdirSync(path.dirname(file))
+        } catch {
+          listing = []
+        }
+        for (const entry of listing) {
+          if (!entry.startsWith(`${stem}.`) || !SUBTITLE_EXT.test(entry)) continue
+          remember(subtitleFiles, path.join(path.dirname(file), entry))
+        }
+      }
+      resolve({
+        filePath: filePaths[filePaths.length - 1] ?? null,
+        filePaths,
+        subtitleFiles,
+        stopped: false
+      })
     })
   })
 }

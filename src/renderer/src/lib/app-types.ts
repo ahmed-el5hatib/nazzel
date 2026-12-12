@@ -1,6 +1,7 @@
 import type { Job, Settings, VideoInfo } from '../../../main/engine/types'
+import type { PlaylistSummary } from '../../../shared/video-plan'
 
-export type { Job, Settings, VideoInfo }
+export type { Job, PlaylistSummary, Settings, VideoInfo }
 
 export interface ToolState {
   ytdlp: { available: boolean; path: string | null; version: string | null; how: string | null }

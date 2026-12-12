@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer } from 'electron'
-import type { AppState, Job, Settings, ToolProgress, ToolState, VideoInfo } from '../shared/ipc.js'
+import type { AppState, Job, PlaylistSummary, Settings, ToolProgress, ToolState, VideoInfo } from '../shared/ipc.js'
 
 export type { AppState, ToolState }
 
@@ -14,9 +14,17 @@ const api = {
     kind?: 'file' | 'video'
     selector?: string
     formatLabel?: string
-    extractAudioTo?: 'mp3' | null
+    extractAudioTo?: 'mp3' | 'm4a' | null
+    audioBitrateKbps?: number | null
+    scope?: 'single' | 'playlist'
+    playlistTitle?: string | null
+    playlistCount?: number | null
+    playlistItems?: number[] | null
+    subtitleLangs?: string[] | null
+    subtitleAuto?: boolean
   }): Promise<Job> => ipcRenderer.invoke('nazzel:add', input),
   listFormats: (url: string): Promise<VideoInfo> => ipcRenderer.invoke('nazzel:list-formats', url),
+  listPlaylist: (url: string): Promise<PlaylistSummary> => ipcRenderer.invoke('nazzel:list-playlist', url),
   pause: (id: string) => ipcRenderer.invoke('nazzel:pause', id),
   resume: (id: string) => ipcRenderer.invoke('nazzel:resume', id),
   cancel: (id: string) => ipcRenderer.invoke('nazzel:cancel', id),
