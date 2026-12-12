@@ -3,6 +3,13 @@
 One entry per release, newest first. Sizes are the two files attached to the
 GitHub release: the Setup first, the portable second.
 
+## 0.1.14 - 2026-12-12
+
+- Set an optional local start time when adding a download. The job waits without occupying
+  a slot, keeps its time across restarts, and starts when due and a slot is free. Blank
+  still uses the normal queue; a past date is rejected by the Add form.
+- Assets: pending publication and measurement.
+
 ## 0.1.13 - 2026-12-12
 
 - Copying a download link can now put it straight in the queue. A new switch in Settings,
