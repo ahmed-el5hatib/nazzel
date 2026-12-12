@@ -1,0 +1,247 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import type { AppState, Job, Settings, ToolState, VideoInfo } from './lib/app-types'
+import AddBar from './components/AddBar'
+import JobRow from './components/JobRow'
+import SettingsDialog from './components/SettingsDialog'
+import AboutDialog from './components/AboutDialog'
+import { GearIcon } from './components/Icons'
+import { bytes, speed } from './lib/format'
+
+type Filter = 'all' | 'active' | 'done'
+
+const EMPTY_TOOLS: ToolState = {
+  ytdlp: { available: false, path: null, version: null, how: null },
+  ffmpeg: { available: false, path: null }
+}
+
+export default function App() {
+  const [jobs, setJobs] = useState<Job[]>([])
+  const [settings, setSettings] = useState<Settings | null>(null)
+  const [tools, setTools] = useState<ToolState>(EMPTY_TOOLS)
+  const [version, setVersion] = useState('0.1.0')
+  const [filter, setFilter] = useState<Filter>('all')
+  const [showSettings, setShowSettings] = useState(false)
+  const [showAbout, setShowAbout] = useState(false)
+  const [installing, setInstalling] = useState<{ tool: string; received: number; total: number | null } | null>(null)
+  const [logs, setLogs] = useState<Array<{ id: string; line: string; at: number }>>([])
+  const [showLogs, setShowLogs] = useState(false)
+  const [notice, setNotice] = useState<string | null>(null)
+  const noticeTimer = useRef<number | null>(null)
+
+  useEffect(() => {
+    window.nazzel.state().then((state: AppState) => {
+      setJobs(state.jobs)
+      setSettings(state.settings)
+      setTools(state.tools)
+      setVersion(state.version)
+    })
+    const offJobs = window.nazzel.onJobs(setJobs)
+    const offTools = window.nazzel.onTools(setTools)
+    const offSettings = window.nazzel.onSettings(setSettings)
+    const offProgress = window.nazzel.onToolProgress((progress) => setInstalling(progress))
+    const offLog = window.nazzel.onLog((entry) =>
+      setLogs((previous) => [...previous.slice(-120), { ...entry, at: Date.now() }])
+    )
+    return () => {
+      offJobs()
+      offTools()
+      offSettings()
+      offProgress()
+      offLog()
+    }
+  }, [])
+
+  const flash = useCallback((message: string) => {
+    setNotice(message)
+    if (noticeTimer.current) window.clearTimeout(noticeTimer.current)
+    noticeTimer.current = window.setTimeout(() => setNotice(null), 6000)
+  }, [])
+
+  const add = useCallback(
+    async (input: { url: string; kind: 'file' | 'video'; selector?: string; formatLabel?: string; extractAudioTo?: 'mp3' | null }) => {
+      try {
+        await window.nazzel.add(input)
+      } catch (err) {
+        flash(err instanceof Error ? err.message : String(err))
+        throw err
+      }
+    },
+    [flash]
+  )
+
+  const fetchFormats = useCallback(async (url: string): Promise<VideoInfo> => window.nazzel.listFormats(url), [])
+
+  const counts = useMemo(() => {
+    const active = jobs.filter((job) => ['downloading', 'probing', 'processing', 'queued'].includes(job.status)).length
+    const done = jobs.filter((job) => job.status === 'completed').length
+    return { all: jobs.length, active, done }
+  }, [jobs])
+
+  const visible = useMemo(() => {
+    if (filter === 'active') {
+      return jobs.filter((job) => ['downloading', 'probing', 'processing', 'queued', 'paused'].includes(job.status))
+    }
+    if (filter === 'done') return jobs.filter((job) => ['completed', 'canceled'].includes(job.status))
+    return jobs
+  }, [jobs, filter])
+
+  const totalSpeed = jobs.reduce((sum, job) => sum + (job.speed || 0), 0)
+  const anyActive = jobs.some((job) => ['downloading', 'probing', 'processing', 'queued'].includes(job.status))
+
+  return (
+    <div className="app">
+      <header className="topbar">
+        <div className="brand">
+          <img className="brand-mark" src="./assets/nazzel-icon-128.png" alt="Nazzel" width={30} height={30} />
+          <div className="brand-text">
+            <span className="brand-name">Nazzel</span>
+            <span className="brand-sub">
+              <span className="arabic">نزّل</span>
+              <span>· download manager</span>
+            </span>
+          </div>
+        </div>
+
+        <div className="topbar-right">
+          <div className="tool-chips">
+            <span className={`chip ${tools.ytdlp.available ? 'ok' : 'off'}`} title={tools.ytdlp.how ?? 'yt-dlp not found'}>
+              yt-dlp {tools.ytdlp.available ? 'ready' : 'missing'}
+            </span>
+            <span className={`chip ${tools.ffmpeg.available ? 'ok' : 'off'}`}>ffmpeg {tools.ffmpeg.available ? 'ready' : 'missing'}</span>
+          </div>
+          <button className="icon-btn" title="Settings" onClick={() => setShowSettings(true)}>
+            <GearIcon />
+          </button>
+          <button className="ghost small" onClick={() => setShowAbout(true)}>
+            About
+          </button>
+        </div>
+      </header>
+
+      <section className="hero">
+        <AddBar onAdd={add} onFetchFormats={fetchFormats} ytDlpReady={tools.ytdlp.available} />
+        {!tools.ytdlp.available && (
+          <div className="banner">
+            yt-dlp is not installed yet, so YouTube links will download as ordinary files. Open{' '}
+            <button className="link" onClick={() => setShowSettings(true)}>
+              Settings
+            </button>{' '}
+            to install it in one click.
+          </div>
+        )}
+        {notice && <div className="banner error">{notice}</div>}
+      </section>
+
+      <section className="toolbar">
+        <div className="tabs">
+          {(['all', 'active', 'done'] as Filter[]).map((key) => (
+            <button key={key} className={`tab ${filter === key ? 'on' : ''}`} onClick={() => setFilter(key)}>
+              {key === 'all' ? 'All' : key === 'active' ? 'In progress' : 'Finished'}
+              <span className="count">{counts[key]}</span>
+            </button>
+          ))}
+        </div>
+        <div className="toolbar-right">
+          {totalSpeed > 0 && <span className="total-speed">{speed(totalSpeed)}</span>}
+          <button className="ghost small" onClick={() => setShowLogs((value) => !value)}>
+            {showLogs ? 'Hide log' : 'Log'}
+          </button>
+          <button className="ghost small" onClick={() => window.nazzel.clearFinished()}>
+            Clear finished
+          </button>
+          <button className="ghost small" onClick={() => window.nazzel.openFolder()}>
+            Open folder
+          </button>
+        </div>
+      </section>
+
+      <main className="list">
+        {visible.length === 0 ? (
+          <div className="empty">
+            <img className="mascot" src="./assets/mascot-sprint.webp" alt="" width={180} height={180} />
+            <div className="empty-text">
+              <h3>{filter === 'all' ? 'Nothing downloading yet' : 'Nothing here'}</h3>
+              <p>
+                Paste a link above. Files are split across several connections; YouTube links show their
+                formats first.
+              </p>
+            </div>
+          </div>
+        ) : (
+          visible.map((job) => (
+            <JobRow
+              key={job.id}
+              job={job}
+              onPause={(id) => window.nazzel.pause(id)}
+              onResume={(id) => window.nazzel.resume(id)}
+              onCancel={(id) => window.nazzel.cancel(id)}
+              onRemove={(id) => window.nazzel.remove(id)}
+              onReveal={(id) => window.nazzel.reveal(id)}
+            />
+          ))
+        )}
+        {visible.length > 0 && !anyActive && counts.done > 0 && (
+          <div className="done-strip">
+            <img className="mascot" src="./assets/mascot-dive.webp" alt="" width={168} height={168} />
+            <div className="done-text">
+              <strong>All caught up.</strong>
+              <span>
+                {counts.done} {counts.done === 1 ? 'file' : 'files'} finished and saved.
+              </span>
+            </div>
+          </div>
+        )}
+      </main>
+
+      {showLogs && (
+        <section className="logpanel">
+          {logs.length === 0 ? (
+            <div className="logline muted">No activity yet.</div>
+          ) : (
+            logs.slice(-40).map((entry, index) => (
+              <div className="logline" key={`${entry.at}-${index}`}>
+                <span className="logtime">{new Date(entry.at).toLocaleTimeString()}</span>
+                {entry.line}
+              </div>
+            ))
+          )}
+        </section>
+      )}
+
+      <footer className="statusbar">
+        <span>
+          {settings ? `Saving to ${settings.downloadDir}` : 'Loading…'}
+        </span>
+        <span className="statusbar-right">
+          {settings ? `${settings.connections} connections · ${settings.maxConcurrent} at a time` : ''}
+        </span>
+      </footer>
+
+      {showSettings && settings && (
+        <SettingsDialog
+          settings={settings}
+          tools={tools}
+          installing={installing}
+          onClose={() => {
+            setShowSettings(false)
+            setInstalling(null)
+          }}
+          onSave={async (patch) => {
+            const next = await window.nazzel.updateSettings(patch)
+            setSettings(next)
+          }}
+          onChooseFolder={() => window.nazzel.chooseFolder()}
+          onInstall={async (tool) => {
+            setInstalling({ tool, received: 0, total: null })
+            const result = await window.nazzel.installTool(tool)
+            setInstalling(null)
+            if (!result.ok) flash(result.error ?? 'Install failed')
+            else setTools(result.tools)
+          }}
+        />
+      )}
+
+      {showAbout && <AboutDialog version={version} tools={tools} onClose={() => setShowAbout(false)} />}
+    </div>
+  )
+}

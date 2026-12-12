@@ -1,0 +1,223 @@
+import { app, BrowserWindow, ipcMain, shell, dialog } from 'electron'
+import * as path from 'node:path'
+import * as fs from 'node:fs'
+import { DownloadManager } from './engine/manager.js'
+import { findFfmpeg, listVideoInfo, resolveYtDlp, type YtDlpTool } from './engine/ytdlp.js'
+import { installFfmpeg, installYtDlp } from './engine/install-tools.js'
+import { loadSettings, normalizeSettings, saveSettings } from './engine/settings.js'
+import type { Settings } from './engine/types.js'
+
+const isDev = !app.isPackaged
+let mainWindow: BrowserWindow | null = null
+let manager: DownloadManager | null = null
+let settings: Settings
+let ytDlp: YtDlpTool | null = null
+let ffmpegPath: string | null = null
+
+function userData(...parts: string[]): string {
+  return path.join(app.getPath('userData'), ...parts)
+}
+
+function settingsPath(): string {
+  return userData('settings.json')
+}
+
+function toolsDir(): string {
+  return userData('bin')
+}
+
+function windowIconPath(): string {
+  const file = process.platform === 'win32' ? 'icon.ico' : 'icon.png'
+  return app.isPackaged
+    ? path.join(process.resourcesPath, file)
+    : path.join(__dirname, '../../resources', file)
+}
+
+function bundledToolsDir(): string {
+  return path.join(process.resourcesPath ?? __dirname, 'bin')
+}
+
+async function refreshTools(): Promise<void> {
+  ytDlp = await resolveYtDlp({
+    configuredPath: settings.ytdlpPath,
+    toolsDir: toolsDir(),
+    bundledDir: bundledToolsDir()
+  })
+  ffmpegPath = findFfmpeg(settings.ffmpegPath, toolsDir())
+  manager?.setTools({ ytdlp: ytDlp, ffmpeg: ffmpegPath })
+}
+
+function toolState(): unknown {
+  return {
+    ytdlp: {
+      available: Boolean(ytDlp),
+      path: ytDlp?.path ?? null,
+      version: ytDlp?.version ?? null,
+      how: ytDlp?.how ?? null
+    },
+    ffmpeg: { available: Boolean(ffmpegPath), path: ffmpegPath }
+  }
+}
+
+function broadcast(channel: string, payload: unknown): void {
+  mainWindow?.webContents.send(channel, payload)
+}
+
+function createWindow(): void {
+  mainWindow = new BrowserWindow({
+    width: 1180,
+    height: 780,
+    minWidth: 940,
+    minHeight: 620,
+    show: false,
+    backgroundColor: '#0d1117',
+    title: 'Nazzel',
+    icon: windowIconPath(),
+    autoHideMenuBar: true,
+    webPreferences: {
+      preload: path.join(__dirname, '../preload/index.js'),
+      sandbox: false,
+      contextIsolation: true,
+      nodeIntegration: false
+    }
+  })
+
+  mainWindow.once('ready-to-show', () => mainWindow?.show())
+  mainWindow.webContents.setWindowOpenHandler(({ url }) => {
+    void shell.openExternal(url)
+    return { action: 'deny' }
+  })
+
+  const devUrl = process.env['ELECTRON_RENDERER_URL']
+  if (isDev && devUrl) {
+    void mainWindow.loadURL(devUrl)
+  } else {
+    void mainWindow.loadFile(path.join(__dirname, '../renderer/index.html'))
+  }
+}
+
+function registerIpc(): void {
+  ipcMain.handle('nazzel:state', () => ({
+    jobs: manager?.list() ?? [],
+    settings,
+    tools: toolState(),
+    version: app.getVersion()
+  }))
+
+  ipcMain.handle('nazzel:add', (_event, input: { url: string; kind?: 'file' | 'video'; selector?: string; formatLabel?: string; extractAudioTo?: 'mp3' | null }) => {
+    if (!manager) throw new Error('The download queue is not ready yet')
+    const url = String(input?.url ?? '').trim()
+    if (!/^https?:\/\//i.test(url)) throw new Error('That does not look like a link (it should start with http or https)')
+    return manager.add({
+      url,
+      kind: input.kind === 'video' ? 'video' : 'file',
+      selector: input.selector ?? null,
+      formatLabel: input.formatLabel ?? null,
+      extractAudioTo: input.extractAudioTo ?? null
+    })
+  })
+
+  ipcMain.handle('nazzel:list-formats', async (_event, url: string) => {
+    if (!ytDlp) throw new Error('yt-dlp is not installed yet. Open Settings and install it first.')
+    return listVideoInfo(url, { tool: ytDlp, cookiesFromBrowser: settings.cookiesFromBrowser })
+  })
+
+  ipcMain.handle('nazzel:pause', (_e, id: string) => manager?.pause(id))
+  ipcMain.handle('nazzel:resume', (_e, id: string) => manager?.resume(id))
+  ipcMain.handle('nazzel:cancel', (_e, id: string) => manager?.cancel(id))
+  ipcMain.handle('nazzel:retry', (_e, id: string) => manager?.resume(id))
+  ipcMain.handle('nazzel:remove', (_e, id: string) => manager?.remove(id))
+  ipcMain.handle('nazzel:clear-finished', () => manager?.clearFinished())
+
+  ipcMain.handle('nazzel:reveal', (_e, id: string) => {
+    const job = manager?.get(id)
+    if (job?.filePath && fs.existsSync(job.filePath)) shell.showItemInFolder(job.filePath)
+  })
+
+  ipcMain.handle('nazzel:open-file', async (_e, id: string) => {
+    const job = manager?.get(id)
+    if (job?.filePath && fs.existsSync(job.filePath)) {
+      const error = await shell.openPath(job.filePath)
+      if (error) throw new Error(error)
+    }
+  })
+
+  ipcMain.handle('nazzel:open-folder', () => shell.openPath(settings.downloadDir))
+
+  ipcMain.handle('nazzel:choose-folder', async () => {
+    const result = await dialog.showOpenDialog({
+      title: 'Choose where Nazzel saves downloads',
+      defaultPath: settings.downloadDir,
+      properties: ['openDirectory', 'createDirectory']
+    })
+    if (result.canceled || !result.filePaths[0]) return settings.downloadDir
+    settings = normalizeSettings({ ...settings, downloadDir: result.filePaths[0] })
+    saveSettings(settingsPath(), settings)
+    manager?.setSettings(settings)
+    broadcast('nazzel:settings', settings)
+    return settings.downloadDir
+  })
+
+  ipcMain.handle('nazzel:update-settings', (_e, patch: Partial<Settings>) => {
+    settings = normalizeSettings({ ...settings, ...patch })
+    saveSettings(settingsPath(), settings)
+    manager?.setSettings(settings)
+    broadcast('nazzel:settings', settings)
+    void refreshTools()
+    return settings
+  })
+
+  ipcMain.handle('nazzel:install-tool', async (_e, tool: 'ytdlp' | 'ffmpeg') => {
+    const progress = (received: number, total: number | null) =>
+      broadcast('nazzel:tool-progress', { tool, received, total })
+    try {
+      if (tool === 'ytdlp') await installYtDlp(toolsDir(), progress)
+      else await installFfmpeg(toolsDir(), progress)
+      await refreshTools()
+      broadcast('nazzel:tools', toolState())
+      return { ok: true, tools: toolState() }
+    } catch (err) {
+      return { ok: false, error: err instanceof Error ? err.message : String(err), tools: toolState() }
+    }
+  })
+
+  ipcMain.handle('nazzel:refresh-tools', async () => {
+    await refreshTools()
+    broadcast('nazzel:tools', toolState())
+    return toolState()
+  })
+}
+
+const gotLock = app.requestSingleInstanceLock()
+if (!gotLock) {
+  app.quit()
+} else {
+  app.on('second-instance', () => {
+    if (mainWindow) {
+      if (mainWindow.isMinimized()) mainWindow.restore()
+      mainWindow.focus()
+    }
+  })
+
+  app.whenReady().then(async () => {
+    settings = loadSettings(settingsPath())
+    manager = new DownloadManager(settings, { ytdlp: null, ffmpeg: null }, app.getPath('userData'))
+    manager.on('jobs', (jobs) => broadcast('nazzel:jobs', jobs))
+    manager.on('log', (entry) => broadcast('nazzel:log', entry))
+    await refreshTools()
+    registerIpc()
+    createWindow()
+
+    app.on('activate', () => {
+      if (BrowserWindow.getAllWindows().length === 0) createWindow()
+    })
+  })
+
+  app.on('window-all-closed', () => {
+    if (process.platform !== 'darwin') app.quit()
+  })
+
+  app.on('before-quit', () => {
+    manager?.shutdown()
+  })
+}

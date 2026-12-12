@@ -1,0 +1,386 @@
+import { EventEmitter } from 'node:events'
+import { randomUUID } from 'node:crypto'
+import * as fs from 'node:fs'
+import * as path from 'node:path'
+import { HttpDownload } from './http-download.js'
+import { downloadVideo, type YtDlpTool } from './ytdlp.js'
+import type { Job, JobKind, ProgressUpdate, Settings } from './types.js'
+import { hostOf } from './util.js'
+
+export interface AddInput {
+  url: string
+  kind: JobKind
+  selector?: string | null
+  formatLabel?: string | null
+  extractAudioTo?: 'mp3' | null
+}
+
+export interface ManagerTools {
+  ytdlp: YtDlpTool | null
+  ffmpeg: string | null
+}
+
+interface Control {
+  paused: boolean
+  cancelRequested: boolean
+  http?: HttpDownload
+}
+
+interface PersistedJob extends Job {}
+
+const EMIT_INTERVAL_MS = 200
+const PERSIST_INTERVAL_MS = 1000
+
+/**
+ * The download queue: owns every job, decides what runs, and reports changes
+ * to whoever is listening (the window, in practice).
+ */
+export class DownloadManager extends EventEmitter {
+  private jobs = new Map<string, Job>()
+  private controls = new Map<string, Control>()
+  private settings: Settings
+  private tools: ManagerTools
+  private readonly statePath: string
+  private emitTimer: NodeJS.Timeout | null = null
+  private persistTimer: NodeJS.Timeout | null = null
+  private stopped = false
+
+  constructor(settings: Settings, tools: ManagerTools, stateDir: string) {
+    super()
+    this.settings = settings
+    this.tools = tools
+    this.statePath = path.join(stateDir, 'queue.json')
+    this.restore()
+    // Jobs restored from disk in a runnable state start as soon as the app is up.
+    setTimeout(() => this.schedule(), 400)
+  }
+
+  setSettings(settings: Settings): void {
+    this.settings = settings
+    this.schedule()
+  }
+
+  setTools(tools: ManagerTools): void {
+    this.tools = tools
+    this.emitJobs(true)
+  }
+
+  list(): Job[] {
+    return [...this.jobs.values()].sort((a, b) => b.createdAt - a.createdAt)
+  }
+
+  get(id: string): Job | undefined {
+    return this.jobs.get(id)
+  }
+
+  activeCount(): number {
+    return this.list().filter((job) =>
+      ['probing', 'downloading', 'processing'].includes(job.status)
+    ).length
+  }
+
+  add(input: AddInput): Job {
+    const job: Job = {
+      id: randomUUID(),
+      url: input.url,
+      kind: input.kind,
+      status: 'queued',
+      title: titleFromUrl(input.url),
+      host: hostOf(input.url),
+      filePath: null,
+      totalBytes: null,
+      downloadedBytes: 0,
+      speed: 0,
+      etaSeconds: null,
+      connections: this.settings.connections,
+      formatId: input.selector ?? null,
+      formatLabel: input.formatLabel ?? null,
+      extractAudioTo: input.extractAudioTo ?? null,
+      error: null,
+      createdAt: Date.now(),
+      finishedAt: null,
+      resumable: input.kind === 'file'
+    }
+    this.jobs.set(job.id, job)
+    this.emitJobs(true)
+    this.schedule()
+    return job
+  }
+
+  pause(id: string): void {
+    const job = this.jobs.get(id)
+    const control = this.controls.get(id)
+    if (!job) return
+    if (control) {
+      control.paused = true
+      control.http?.pause()
+    } else if (job.status === 'queued') {
+      job.status = 'paused'
+    }
+    this.emitJobs(true)
+  }
+
+  resume(id: string): void {
+    const job = this.jobs.get(id)
+    if (!job) return
+    if (['paused', 'error', 'canceled'].includes(job.status)) {
+      job.status = 'queued'
+      job.error = null
+      job.speed = 0
+      this.emitJobs(true)
+      this.schedule()
+    }
+  }
+
+  cancel(id: string): void {
+    const job = this.jobs.get(id)
+    if (!job) return
+    const control = this.controls.get(id)
+    if (control) {
+      control.cancelRequested = true
+      control.http?.cancel()
+    } else if (['queued', 'paused', 'error'].includes(job.status)) {
+      job.status = 'canceled'
+      job.speed = 0
+      job.finishedAt = Date.now()
+      this.emitJobs(true)
+    }
+  }
+
+  remove(id: string): void {
+    const job = this.jobs.get(id)
+    if (!job) return
+    if (['downloading', 'probing', 'processing'].includes(job.status)) {
+      this.cancel(id)
+    }
+    this.jobs.delete(id)
+    this.emitJobs(true)
+  }
+
+  clearFinished(): void {
+    for (const job of this.list()) {
+      if (['completed', 'canceled'].includes(job.status)) this.jobs.delete(job.id)
+    }
+    this.emitJobs(true)
+  }
+
+  shutdown(): void {
+    this.stopped = true
+    for (const control of this.controls.values()) {
+      control.paused = true
+      control.http?.pause()
+    }
+    this.persistNow()
+  }
+
+  private schedule(): void {
+    if (this.stopped) return
+    const running = this.activeCount()
+    const limit = Math.max(1, this.settings.maxConcurrent)
+    if (running >= limit) return
+    const next = this.list()
+      .filter((job) => job.status === 'queued')
+      .sort((a, b) => a.createdAt - b.createdAt)[0]
+    if (!next) return
+    void this.run(next)
+  }
+
+  private async run(job: Job): Promise<void> {
+    const control: Control = { paused: false, cancelRequested: false }
+    this.controls.set(job.id, control)
+    job.error = null
+    job.status = job.kind === 'video' ? 'processing' : 'probing'
+    job.downloadedBytes = 0
+    job.speed = 0
+    this.emitJobs(true)
+
+    try {
+      if (job.kind === 'video') {
+        await this.runVideo(job, control)
+      } else {
+        await this.runFile(job, control)
+      }
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err)
+      if (control.cancelRequested) {
+        job.status = 'canceled'
+        job.finishedAt = Date.now()
+      } else if (control.paused) {
+        job.status = 'paused'
+      } else if (/canceled/i.test(message)) {
+        job.status = 'canceled'
+        job.finishedAt = Date.now()
+      } else {
+        job.status = 'error'
+        job.error = message
+        job.finishedAt = Date.now()
+        this.log(job.id, `error: ${message}`)
+      }
+      job.speed = 0
+    } finally {
+      this.controls.delete(job.id)
+      this.emitJobs(true)
+      setTimeout(() => this.schedule(), 150)
+    }
+  }
+
+  private async runFile(job: Job, control: Control): Promise<void> {
+    const download = new HttpDownload({
+      url: job.url,
+      destDir: this.settings.downloadDir,
+      connections: this.settings.connections,
+      onStart: (info) => {
+        job.title = info.filename
+        job.totalBytes = info.totalBytes
+        job.resumable = info.resumable
+        job.connections = this.settings.connections
+        this.emitJobs(true)
+      },
+      onProgress: (update) => this.applyProgress(job, update),
+      onLog: (line) => this.log(job.id, line)
+    })
+    control.http = download
+    job.status = 'downloading'
+    this.emitJobs(true)
+
+    const outcome = await download.run()
+    if (outcome.paused) {
+      job.status = 'paused'
+      job.speed = 0
+      return
+    }
+    job.status = 'completed'
+    job.filePath = outcome.filePath
+    job.title = path.basename(outcome.filePath)
+    job.totalBytes = outcome.totalBytes ?? job.downloadedBytes
+    job.downloadedBytes = job.totalBytes ?? job.downloadedBytes
+    job.speed = 0
+    job.finishedAt = Date.now()
+    this.log(job.id, `saved to ${outcome.filePath}`)
+  }
+
+  private async runVideo(job: Job, control: Control): Promise<void> {
+    if (!this.tools.ytdlp) {
+      throw new Error('yt-dlp is not installed. Open Settings and install it, then retry.')
+    }
+    job.status = 'downloading'
+    this.emitJobs(true)
+
+    const result = await downloadVideo({
+      url: job.url,
+      destDir: this.settings.downloadDir,
+      selector: job.formatId ?? 'bestvideo*+bestaudio/best',
+      extractAudioTo: job.extractAudioTo,
+      tool: this.tools.ytdlp,
+      ffmpegPath: this.tools.ffmpeg,
+      cookiesFromBrowser: this.settings.cookiesFromBrowser,
+      onProgress: (update) => this.applyProgress(job, update),
+      onLog: (line) => this.log(job.id, line),
+      shouldStop: () => control.paused || control.cancelRequested
+    })
+
+    if (result.stopped) {
+      job.status = control.cancelRequested ? 'canceled' : 'paused'
+      job.speed = 0
+      job.finishedAt = control.cancelRequested ? Date.now() : null
+      return
+    }
+
+    job.status = 'completed'
+    job.filePath = result.filePath
+    if (result.filePath) job.title = path.basename(result.filePath)
+    job.speed = 0
+    job.finishedAt = Date.now()
+    this.log(job.id, 'saved to ' + (result.filePath ?? this.settings.downloadDir))
+  }
+
+  private applyProgress(job: Job, update: ProgressUpdate): void {
+    job.downloadedBytes = update.downloaded
+    if (update.total) job.totalBytes = update.total
+    job.speed = update.speed
+    job.etaSeconds = update.etaSeconds
+    if (job.status !== 'downloading') job.status = 'downloading'
+    this.emitJobs(false)
+  }
+
+  private log(id: string, line: string): void {
+    this.emit('log', { id, line })
+  }
+
+  private emitJobs(immediate: boolean): void {
+    if (immediate) {
+      if (this.emitTimer) {
+        clearTimeout(this.emitTimer)
+        this.emitTimer = null
+      }
+      this.emit('jobs', this.list())
+      this.persistSoon()
+      return
+    }
+    if (this.emitTimer) return
+    this.emitTimer = setTimeout(() => {
+      this.emitTimer = null
+      this.emit('jobs', this.list())
+    }, EMIT_INTERVAL_MS)
+    this.persistSoon()
+  }
+
+  private persistSoon(): void {
+    if (this.persistTimer) return
+    this.persistTimer = setTimeout(() => {
+      this.persistTimer = null
+      this.persistNow()
+    }, PERSIST_INTERVAL_MS)
+  }
+
+  private persistNow(): void {
+    try {
+      const payload = { version: 1, jobs: this.list().map(sanitizeJob) }
+      fs.mkdirSync(path.dirname(this.statePath), { recursive: true })
+      fs.writeFileSync(this.statePath, JSON.stringify(payload, null, 2), 'utf8')
+    } catch {
+      /* the queue file is a convenience */
+    }
+  }
+
+  private restore(): void {
+    let raw: string
+    try {
+      raw = fs.readFileSync(this.statePath, 'utf8')
+    } catch {
+      return
+    }
+    try {
+      const parsed = JSON.parse(raw) as { jobs?: PersistedJob[] }
+      for (const job of parsed.jobs ?? []) {
+        if (!job?.id || !job.url) continue
+        const restored: Job = {
+          ...job,
+          extractAudioTo: job.extractAudioTo ?? null,
+          speed: 0,
+          etaSeconds: null,
+          // Anything that was mid-flight when the app closed is resumable.
+          status: ['downloading', 'probing', 'processing'].includes(job.status) ? 'paused' : job.status
+        }
+        this.jobs.set(restored.id, restored)
+      }
+    } catch {
+      /* a corrupt queue file just means an empty queue */
+    }
+  }
+}
+
+function sanitizeJob(job: Job): Job {
+  return { ...job, speed: 0 }
+}
+
+function titleFromUrl(url: string): string {
+  try {
+    const parsed = new URL(url)
+    const base = path.posix.basename(parsed.pathname)
+    if (base && base !== '/') return decodeURIComponent(base)
+    return parsed.hostname.replace(/^www\./, '')
+  } catch {
+    return url
+  }
+}

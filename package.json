@@ -1,0 +1,113 @@
+{
+  "name": "nazzel",
+  "version": "0.1.0",
+  "description": "Nazzel (نزّل) - a desktop download manager for any file type, with first-class video/YouTube support.",
+  "main": "./out/main/index.js",
+  "author": {
+    "name": "Ahmed Elkhatib"
+  },
+  "license": "MIT",
+  "private": true,
+  "scripts": {
+    "dev": "electron-vite dev",
+    "build": "electron-vite build",
+    "start": "electron-vite preview",
+    "typecheck": "tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.web.json",
+    "test": "node --experimental-strip-types --import ./tests/ts-register.mjs --test tests/*.test.mjs",
+    "package:win": "npm run build && electron-builder --win"
+  },
+  "dependencies": {
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "electron": "^45.7.0",
+    "electron-vite": "^6.0.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.2"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "keywords": [
+    "download-manager",
+    "electron",
+    "yt-dlp",
+    "youtube-downloader",
+    "resume",
+    "segmented-download"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ahmed-el5hatib/nazzel.git"
+  },
+  "homepage": "https://github.com/ahmed-el5hatib/nazzel",
+  "bugs": {
+    "url": "https://github.com/ahmed-el5hatib/nazzel/issues"
+  },
+  "build": {
+    "appId": "app.nazzel.downloader",
+    "productName": "Nazzel",
+    "copyright": "Copyright (c) 2026 Ahmed Elkhatib",
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "files": [
+      "out/**/*",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "resources",
+        "to": ".",
+        "filter": [
+          "icon.png",
+          "icon.ico"
+        ]
+      }
+    ],
+    "win": {
+      "icon": "build/icon.ico",
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "artifactName": "Nazzel-Setup-${version}.${ext}"
+    },
+    "portable": {
+      "artifactName": "Nazzel-${version}-portable.${ext}"
+    },
+    "linux": {
+      "icon": "resources/icon.png",
+      "target": [
+        "AppImage"
+      ],
+      "category": "Network"
+    },
+    "mac": {
+      "icon": "resources/icon.png",
+      "category": "public.app-category.utilities"
+    }
+  },
+  "devDependencies": {
+    "electron-builder": "^26.18.0"
+  }
+}
