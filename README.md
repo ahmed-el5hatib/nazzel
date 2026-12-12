@@ -82,9 +82,13 @@ found: up to date, downloading, or ready to install.
 
 ![The Updates card in Settings](docs/screenshots/updates-settings.webp)
 
-You should not have to open Settings to find out: when a newer version exists, the main
-window says so on its own, with the version, the download's progress and a button that
-installs it. When there is nothing newer, the main window stays quiet.
+You should not have to open Settings to find out, and you should not have to do anything
+either. A couple of seconds after the app opens it looks for a newer version, and if there
+is one a popup says so with the version and what it is doing - downloading by itself, or
+ready to install - and offers **تحديث** or **لاحقًا**. Dismiss it and the strip at the top of
+the window keeps showing the state. When there is nothing newer, the window stays quiet.
+
+![The update popup when a new version exists](docs/screenshots/update-popup.webp)
 
 ![The update banner on the main window](docs/screenshots/update-banner.webp)
 

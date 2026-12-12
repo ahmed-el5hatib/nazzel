@@ -3,6 +3,21 @@
 One entry per release, newest first. Sizes are the two files attached to the
 GitHub release: the Setup first, the portable second.
 
+## 0.1.11 - 2026-12-12
+
+- A new version now shows itself the moment the app opens, as a popup with the version, the
+  download's state, and تحديث / لاحقًا. The first check runs about 2.5 seconds after launch
+  instead of 20. It still downloads by itself, and still refuses to restart while a download
+  is running. The Settings switch stays, on by default, for anyone who wants it off.
+- The folder icon on a finished download opens the folder that holds it - with the file
+  selected on Windows and macOS, the folder itself on Linux, where Electron's own call
+  opens the wrong directory. When the file has been moved or deleted it opens the folder and
+  says so, instead of doing nothing.
+- The browser extension's options page can no longer paint a text selection over its
+  controls, and Test connection is green rather than black, keeping its outline so it never
+  looks like a second Save button.
+- Assets: {{ASSETS_0111}}
+
 ## 0.1.10 - 2026-12-12
 
 - A playlist gets the same quality choice a single video has: best, or a cap at 1080p,
