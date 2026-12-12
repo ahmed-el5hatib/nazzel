@@ -3,6 +3,24 @@
 One entry per release, newest first. Sizes are the two files attached to the
 GitHub release: the Setup first, the portable second.
 
+## Unreleased - YouTube extras
+
+- Audio only is a mode of its own: MP3 or M4A at a chosen bitrate (128/192/256/320 for
+  MP3), or the original stream untouched when ffmpeg is missing. The old M4A/MP3 entries
+  in the format list still work.
+- Subtitles: the languages the video actually has, real tracks first and automatic
+  captions in a separate group that says they are worse. Saved next to the media as
+  `.srt`, or `.vtt` without ffmpeg.
+- Playlists and channels: the count and the first 25 titles, the whole list as one explicit
+  choice, per-item checkboxes for a subset, and the button counts what it will download.
+  A watch link with `&list=` still downloads one video and offers the list behind a button.
+- The no-HTML guarantee now covers every file a job produced, and a job that produces no
+  file at all fails with an Arabic reason instead of reporting success.
+- A finished job says what it did on its row: the audio format and bitrate, the subtitle
+  language, and how many files a playlist produced.
+- Tests: `tests/video-plan.test.mjs` covers link classification, the single-versus-playlist
+  decision, item ranges, bitrate normalisation, subtitle parsing and playlist dumps.
+
 ## 0.1.4 - 2026-12-12
 
 - Linux builds: an AppImage and a .deb, attached to the same release as the Windows exes,
