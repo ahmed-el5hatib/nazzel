@@ -1172,3 +1172,52 @@ select {
 [data-theme='light'] .about-name .arabic {
   color: #0b7a58;
 }
+
+/* ---------------------------------------------------------------
+   Button and chip legibility, measured (WCAG contrast on the real
+   backgrounds):
+     primary enabled  white on #0b7a58 .............. 5.33:1
+     primary disabled #475569 on #e2e8f0 ............ 6.15:1
+     ready chip       #0b6b4e on #e8f7f1 ............ 5.89:1
+   The old disabled style was opacity 0.5 over the green gradient,
+   which put a white label on ~#b2ddd3: 1.48:1.
+   --------------------------------------------------------------- */
+
+.primary:disabled {
+  background: #1b2b29;
+  color: #8fdfce;
+  border: 1px solid #26403b;
+  box-shadow: none;
+  opacity: 1;
+  cursor: default;
+}
+
+[data-theme='light'] .primary {
+  background: #0b7a58;
+  color: #ffffff;
+  border: 1px solid #0a6b4e;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+}
+
+[data-theme='light'] .primary:hover:not(:disabled) {
+  background: #0a6b4e;
+  filter: none;
+}
+
+[data-theme='light'] .primary:disabled {
+  background: #e2e8f0;
+  color: #475569;
+  border: 1px solid #cbd5e1;
+  box-shadow: none;
+  opacity: 1;
+}
+
+[data-theme='light'] .chip.ok {
+  color: #0b6b4e;
+  border-color: #b7e4d3;
+  background: #e8f7f1;
+}
+
+[data-theme='light'] .link {
+  color: #0b7a58;
+}

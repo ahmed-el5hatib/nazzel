@@ -247,3 +247,20 @@ test('never overwrites an existing file with the same name', async () => {
     await server.close()
   }
 })
+
+test('refuses to save a web page when the URL is a video page', async () => {
+  const server = await startServer({ size: 4096 })
+  const dir = await tmp()
+  try {
+    const download = new HttpDownload({
+      url: `${server.base}/html`,
+      destDir: dir,
+      connections: 1,
+      rejectHtml: true
+    })
+    await assert.rejects(download.run(), /web page, not a file/)
+    assert.deepEqual(await fs.readdir(dir), [], 'nothing is written when the response is a page')
+  } finally {
+    await server.close()
+  }
+})

@@ -56,6 +56,12 @@ export interface HttpDownloadOptions {
   onLog?: (line: string) => void
   /** Called once the server has told us the name and size. */
   onStart?: (info: { filename: string; totalBytes: number | null; resumable: boolean }) => void
+  /**
+   * When true, a response that is an HTML page is a hard failure instead of a
+   * file. Set for URLs that are known video pages: saving their HTML is never
+   * what the person asked for.
+   */
+  rejectHtml?: boolean
   timeoutMs?: number
 }
 
@@ -83,6 +89,7 @@ export class HttpDownload {
   private readonly onProgress?: (update: ProgressUpdate) => void
   private readonly onLog?: (line: string) => void
   private readonly onStart?: (info: { filename: string; totalBytes: number | null; resumable: boolean }) => void
+  private readonly rejectHtml: boolean
   private readonly timeoutMs: number
 
   private finalUrl = ''
@@ -112,6 +119,7 @@ export class HttpDownload {
     this.onProgress = options.onProgress
     this.onLog = options.onLog
     this.onStart = options.onStart
+    this.rejectHtml = options.rejectHtml ?? false
     this.timeoutMs = options.timeoutMs ?? 30_000
   }
 
@@ -137,6 +145,13 @@ export class HttpDownload {
     this.total = probe.totalBytes
     this.rangesSupported = probe.ranges
     this.probeEtag = probe.etag
+
+    if (this.rejectHtml && (probe.contentType ?? '').toLowerCase().includes('text/html')) {
+      throw new Error(
+        'The server answered with a web page, not a file. This is a video page, so it has to go ' +
+          'through yt-dlp — the plain downloader cannot fetch it.'
+      )
+    }
 
     const name = sanitizeFilename(
       this.requestedName || probe.filename || defaultNameFromUrl(this.url)

@@ -16,4 +16,5 @@ export interface AppState {
 
 export interface NazzelBridge {
   initialTheme: 'light' | null
+  initialUrl: string | null
 }

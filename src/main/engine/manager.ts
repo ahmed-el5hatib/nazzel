@@ -3,7 +3,8 @@ import { randomUUID } from 'node:crypto'
 import * as fs from 'node:fs'
 import * as path from 'node:path'
 import { HttpDownload } from './http-download.js'
-import { downloadVideo, type YtDlpTool } from './ytdlp.js'
+import { downloadVideo, friendlyVideoError, type YtDlpTool } from './ytdlp.js'
+import { isVideoUrl } from '../../shared/video-hosts.js'
 import type { Job, JobKind, ProgressUpdate, Settings } from './types.js'
 import { hostOf } from './util.js'
 
@@ -212,7 +213,7 @@ export class DownloadManager extends EventEmitter {
         job.finishedAt = Date.now()
       } else {
         job.status = 'error'
-        job.error = message
+        job.error = job.kind === 'video' ? friendlyVideoError(message) : message
         job.finishedAt = Date.now()
         this.log(job.id, `error: ${message}`)
       }
@@ -229,6 +230,7 @@ export class DownloadManager extends EventEmitter {
       url: job.url,
       destDir: this.settings.downloadDir,
       connections: this.settings.connections,
+      rejectHtml: isVideoUrl(job.url),
       onStart: (info) => {
         job.title = info.filename
         job.totalBytes = info.totalBytes
@@ -261,7 +263,10 @@ export class DownloadManager extends EventEmitter {
 
   private async runVideo(job: Job, control: Control): Promise<void> {
     if (!this.tools.ytdlp) {
-      throw new Error('yt-dlp is not installed. Open Settings and install it, then retry.')
+      throw new Error(
+        'yt-dlp مش موجود، والرابط ده صفحة فيديو مش ملف — مينفعش ينزل بالتحميل العادي. ' +
+          'ثبّته من Settings (زرار Install جنب yt-dlp) وبعدين جرّب تاني.'
+      )
     }
     job.status = 'downloading'
     this.emitJobs(true)
@@ -284,6 +289,12 @@ export class DownloadManager extends EventEmitter {
       job.speed = 0
       job.finishedAt = control.cancelRequested ? Date.now() : null
       return
+    }
+
+    if (result.filePath && /\.(html?|mhtml)$/i.test(result.filePath)) {
+      throw new Error(
+        'yt-dlp نزّل صفحة ويب بدل الفيديو. الفيديو ده غالباً محتاج كوكيز أو مش متاح من الشبكة دي.'
+      )
     }
 
     job.status = 'completed'

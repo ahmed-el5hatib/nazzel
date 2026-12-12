@@ -6,6 +6,8 @@ export type { AppState, ToolState }
 const api = {
   /** Set at launch with NAZZEL_THEME=light, used for screenshots and demos. */
   initialTheme: process.env['NAZZEL_THEME'] === 'light' ? 'light' : null,
+  /** Set at launch with NAZZEL_DEMO_URL to prefill the URL box for screenshots. */
+  initialUrl: process.env['NAZZEL_DEMO_URL'] ?? null,
   state: (): Promise<AppState> => ipcRenderer.invoke('nazzel:state'),
   add: (input: {
     url: string

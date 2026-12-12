@@ -1,6 +1,6 @@
 {
   "name": "nazzel",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Nazzel (\u0646\u0632\u0651\u0644) - a desktop download manager for any file type, with first-class video/YouTube support.",
   "main": "./out/main/index.js",
   "author": {
@@ -13,7 +13,7 @@
     "build": "electron-vite build",
     "start": "electron-vite preview",
     "typecheck": "tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.web.json",
-    "test": "node --experimental-strip-types --import ./tests/ts-register.mjs --test tests/engine.test.mjs",
+    "test": "node --experimental-strip-types --import ./tests/ts-register.mjs --test tests/engine.test.mjs tests/video-urls.test.mjs",
     "package:win": "npm run build && electron-builder --win"
   },
   "dependencies": {},
@@ -50,11 +50,18 @@
     ],
     "extraResources": [
       {
-        "from": "resources",
-        "to": ".",
+        "from": "resources/icon.png",
+        "to": "icon.png"
+      },
+      {
+        "from": "resources/icon.ico",
+        "to": "icon.ico"
+      },
+      {
+        "from": "resources/bin",
+        "to": "bin",
         "filter": [
-          "icon.png",
-          "icon.ico"
+          "**/*"
         ]
       }
     ],
