@@ -250,6 +250,19 @@ with the All, In progress, and Finished tabs, and clearing the search restores t
 
 ![History search](docs/screenshots/2-history-search.webp)
 
+## Speed limits
+
+In **Settings → Download speed limits**, set a shared global cap for direct HTTP/HTTPS
+files, or enter an exact hostname and its cap per line (for example, `cdn.example.com 512`).
+Values use KiB/s. A global `0` and an empty host list leave the app unlimited. Multiple downloads
+and split connections share the same limits. Host rules use the original link's hostname,
+not a redirect target or a wildcard. When both caps apply, both are enforced.
+
+![Download speed limits in Settings](docs/screenshots/1-speed-settings.webp)
+
+These caps pace file data processed by Nazzel. They are not a network-wide cap or a total
+traffic quota. Browser downloads and video jobs handled by yt-dlp are not capped.
+
 ## Settings
 
 | Setting | Meaning |
