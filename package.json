@@ -1,7 +1,7 @@
 {
   "name": "nazzel",
-  "version": "0.1.11",
-  "description": "Nazzel (نزّل) - a desktop download manager for any file type, with first-class video/YouTube support.",
+  "version": "0.1.12",
+  "description": "Nazzel (\u0646\u0632\u0651\u0644) - a desktop download manager for any file type, with first-class video/YouTube support.",
   "main": "./out/main/index.js",
   "author": {
     "name": "Ahmed Elkhatib"

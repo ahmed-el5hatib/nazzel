@@ -120,6 +120,24 @@ you are on, and the right-click menu sends the file behind any link.
 Built from source instead of the installer? The same steps work with the `extension`
 folder from the repo - see [extension/README.md](extension/README.md).
 
+### Taking over browser downloads
+
+The extension can hand a download to Nazzel instead of letting the browser keep its own
+copy. It is a switch in the extension's options, **off unless you turn it on**.
+
+![The takeover switch in the extension options](docs/screenshots/takeover-options.webp)
+
+With it on, a download that starts in the browser is offered to Nazzel first. Nazzel only
+takes a link it can actually fetch: an `http` or `https` URL, with the app running and the
+token accepted. Only after Nazzel says yes does the extension cancel the browser's own copy,
+and it removes the cancelled entry so the browser's download list is left clean. If Nazzel is
+closed, the token is wrong, or the link is something Nazzel will not take, the browser keeps
+downloading the file and a notification says why the handover did not happen. Nothing is
+dropped on the floor.
+
+The app is still reached the same way: the loopback port and the bearer token from
+**Settings -> Browser extension**. No web page can reach it.
+
 ## What it does
 
 - **Any file over HTTP/HTTPS.** The size and range support are probed first, then the file is

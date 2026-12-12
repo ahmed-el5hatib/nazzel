@@ -3,6 +3,16 @@
 One entry per release, newest first. Sizes are the two files attached to the
 GitHub release: the Setup first, the portable second.
 
+## 0.1.12 - 2026-12-12
+
+- The browser extension can take over downloads. A new switch in its options, off by default,
+  offers each new browser download to Nazzel first. Nazzel only takes links it can fetch with
+  the app running and the token accepted; only then does the browser cancel and erase its own
+  copy, so its download list stays clean. If Nazzel is closed or will not take the link, the
+  browser keeps downloading and a notification says why. The handover goes over the same
+  loopback port and bearer token as before, so no web page can reach the app.
+- Assets: Setup PENDING bytes, portable PENDING bytes, AppImage PENDING bytes, deb PENDING bytes
+
 ## 0.1.11 - 2026-12-12
 
 - A new version now shows itself the moment the app opens, as a popup with the version, the
