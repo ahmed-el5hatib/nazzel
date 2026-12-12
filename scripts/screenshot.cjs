@@ -65,6 +65,8 @@ const job = (id, extra) => ({
   createdAt: now - 1000,
   finishedAt: null,
   resumable: true,
+  subtitleFiles: [],
+  subtitleLangs: null,
   ...extra
 })
 
@@ -180,6 +182,19 @@ app.whenReady().then(async () => {
     }
   })
 
+  win.webContents.on('console-message', (...args) => {
+    const details = args[1]
+    const message = details && typeof details === 'object' ? details.message : args[2]
+    const level = details && typeof details === 'object' ? details.level : args[1]
+    console.log(`[renderer:${level}]`, message)
+  })
+  win.webContents.on('render-process-gone', (_event, details) => {
+    console.log('[renderer gone]', JSON.stringify(details))
+  })
+  win.webContents.on('preload-error', (_event, preloadPath, error) => {
+    console.log('[preload error]', preloadPath, error && error.stack)
+  })
+
   await win.loadFile(path.join(ROOT, 'out', 'renderer', 'index.html'))
   await wait(2500)
 
@@ -198,6 +213,27 @@ app.whenReady().then(async () => {
   win.webContents.send('nazzel:jobs', doneState)
   await wait(900)
   await shoot('shot-done')
+
+  // The update banner on the main window, which is what 0.1.8 adds.
+  win.webContents.send('nazzel:update', {
+    enabled: true,
+    state: 'ready',
+    currentVersion: '0.1.7',
+    version: '0.1.8',
+    percent: 100,
+    error: null,
+    checkedAt: Date.now()
+  })
+  await wait(900)
+  const bannerShown = await win.webContents.executeJavaScript(
+    `Boolean(document.querySelector('.update-banner'))`
+  )
+  console.log('banner rendered:', bannerShown)
+  await shoot('shot-update-banner')
+  await win.webContents.executeJavaScript(
+    `const later = document.querySelector('.update-banner .ghost'); if (later) later.click(); true`
+  )
+  await wait(500)
 
   // The Browser extension section of Settings, which is what 0.1.2 adds.
   await win.webContents.executeJavaScript(

@@ -74,6 +74,12 @@ found: up to date, downloading, or ready to install.
 
 ![The Updates card in Settings](docs/screenshots/updates-settings.webp)
 
+You should not have to open Settings to find out: when a newer version exists, the main
+window says so on its own, with the version, the download's progress and a button that
+installs it. When there is nothing newer, the main window stays quiet.
+
+![The update banner on the main window](docs/screenshots/update-banner.webp)
+
 Two limits are deliberate. It never restarts the app while a download is queued or
 running - if an update is ready, the button says so and refuses until the queue is
 clear. And the builds are not code-signed, so Windows will show the SmartScreen warning
