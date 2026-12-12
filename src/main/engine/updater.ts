@@ -5,11 +5,14 @@ import { canInstallNow, friendlyUpdateError, type UpdateState } from '../../shar
 /**
  * App updates.
  *
- * Two rules shape this file:
+ * Three rules shape this file:
+ *  - a new version is looked for as soon as the app opens, and it downloads by
+ *    itself, because hunting for a setting is not something a user should do to
+ *    stay current;
  *  - an update never installs itself while a download is running, because
  *    restarting mid-download would throw away everything in flight;
- *  - nothing happens unless the user has it switched on, and the app says
- *    plainly what it found instead of updating silently.
+ *  - the switch still exists for anyone who wants it, and the app says plainly
+ *    what it found instead of updating silently.
  */
 
 export type { UpdateState }
@@ -36,7 +39,9 @@ export interface UpdaterOptions {
 }
 
 const DEFAULT_INTERVAL_MS = 4 * 60 * 60 * 1000
-const DEFAULT_FIRST_DELAY_MS = 20 * 1000
+// Nearly immediate on purpose: a new version should be visible when the app
+// opens, not after the user has already settled into a task.
+const DEFAULT_FIRST_DELAY_MS = 2_500
 
 export class Updater extends EventEmitter {
   private status: UpdateStatus

@@ -1619,3 +1619,10 @@ select {
 .link-btn:hover {
   border-color: var(--accent);
 }
+
+.dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 18px;
+}

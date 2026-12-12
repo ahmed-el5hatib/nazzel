@@ -257,10 +257,19 @@ app.whenReady().then(async () => {
     checkedAt: Date.now()
   })
   await wait(900)
+  const popupShown = await win.webContents.executeJavaScript(
+    `Boolean(document.querySelector('.overlay .dialog'))`
+  )
+  console.log('launch popup shown with no interaction:', popupShown)
+  await shoot('shot-update-popup')
+  await win.webContents.executeJavaScript(
+    `const btn = [...document.querySelectorAll('.dialog-actions button')].find(b => b.textContent.indexOf('\u0644\u0627\u062d\u0642') === 0); if (btn) btn.click(); true`
+  )
+  await wait(600)
   const bannerShown = await win.webContents.executeJavaScript(
     `Boolean(document.querySelector('.update-banner'))`
   )
-  console.log('banner rendered:', bannerShown)
+  console.log('banner rendered after dismissing the popup:', bannerShown)
   await shoot('shot-update-banner')
   await win.webContents.executeJavaScript(
     `const later = document.querySelector('.update-banner .ghost'); if (later) later.click(); true`

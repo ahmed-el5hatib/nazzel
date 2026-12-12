@@ -25,6 +25,11 @@ export default function App() {
   const [extension, setExtension] = useState<ExtensionInfo | null>(null)
   const [update, setUpdate] = useState<UpdateStatus | null>(null)
   const [bannerDismissed, setBannerDismissed] = useState(false)
+  // The launch popup: shown once per run, the first time a newer version is
+  // known, so an update is visible the moment the app opens rather than only in
+  // Settings. After it is dismissed the strip at the top keeps the state.
+  const [updatePopup, setUpdatePopup] = useState<{ version: string; state: string; percent: number | null } | null>(null)
+  const updatePrompted = useRef(false)
   const [version, setVersion] = useState('0.1.0')
   const [filter, setFilter] = useState<Filter>('all')
   const [showSettings, setShowSettings] = useState(false)
@@ -75,6 +80,18 @@ export default function App() {
       offLog()
     }
   }, [])
+
+  useEffect(() => {
+    if (!update || updatePrompted.current) return
+    if (update.state !== 'available' && update.state !== 'downloading' && update.state !== 'ready') return
+    updatePrompted.current = true
+    setUpdatePopup({ version: update.version ?? '', state: update.state, percent: update.percent })
+  }, [update])
+
+  useEffect(() => {
+    if (!updatePopup || !update) return
+    setUpdatePopup({ version: update.version ?? updatePopup.version, state: update.state, percent: update.percent })
+  }, [update])
 
   const busyJobs = useMemo(
     () => jobs.filter((job) => ['queued', 'probing', 'downloading', 'processing'].includes(job.status)).length,
@@ -309,6 +326,46 @@ export default function App() {
           {settings ? `${settings.connections} connections · ${settings.maxConcurrent} at a time` : ''}
         </span>
       </footer>
+
+      {updatePopup && (
+        <div className="overlay" onClick={() => setUpdatePopup(null)}>
+          <div className="dialog narrow" onClick={(event) => event.stopPropagation()}>
+            <header className="dialog-head">
+              <h2>فيه نسخة جديدة {updatePopup.version}</h2>
+              <button className="icon-btn" onClick={() => setUpdatePopup(null)} title="Close">
+                X
+              </button>
+            </header>
+            <div className="dialog-body">
+              <p>
+                {updatePopup.state === 'ready'
+                  ? busyJobs > 0
+                    ? 'التحديث اتحمّل وجاهز، وهيتثبّت أول ما التحميل الحالي يخلص.'
+                    : 'التحديث اتحمّل وجاهز — اضغط تحديث والبرنامج هيفتح تاني على النسخة الجديدة.'
+                  : updatePopup.state === 'available'
+                    ? 'بينزّل في الخلفية دلوقتي، من غير ما تعمل حاجة.'
+                    : `بينزّل في الخلفية… ${updatePopup.percent ?? 0}%`}
+              </p>
+              <div className="dialog-actions">
+                {updatePopup.state === 'ready' && (
+                  <button
+                    className="primary"
+                    onClick={async () => {
+                      const result = await window.nazzel.updateInstall()
+                      if (!result.ok) flash(result.reason ?? 'مش قادر يثبّت التحديث دلوقتي')
+                    }}
+                  >
+                    تحديث
+                  </button>
+                )}
+                <button className="ghost" onClick={() => setUpdatePopup(null)}>
+                  لاحقًا
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       {showSettings && settings && (
         <SettingsDialog
