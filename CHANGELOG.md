@@ -20,7 +20,7 @@ GitHub release: the Setup first, the portable second.
   app's own icon. Before this the shortcut settings were not set at all and the installer
   was riding a builder default, which is why it did not always appear.
 - The Start menu entry is named Nazzel too, and the app starts once the install finishes.
-- Assets: {{ASSETS_017}}
+- Assets: Setup 196,678,426 bytes, portable 181,911,007 bytes, AppImage 240,224,295 bytes, deb 201,569,052 bytes
 
 ## 0.1.6 - 2026-12-12
 
