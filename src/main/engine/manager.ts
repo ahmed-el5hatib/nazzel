@@ -14,6 +14,8 @@ export interface AddInput {
   selector?: string | null
   formatLabel?: string | null
   extractAudioTo?: 'mp3' | null
+  /** A label from the sender (the browser extension sends the page title). */
+  title?: string | null
 }
 
 export interface ManagerTools {
@@ -86,7 +88,7 @@ export class DownloadManager extends EventEmitter {
       url: input.url,
       kind: input.kind,
       status: 'queued',
-      title: titleFromUrl(input.url),
+      title: input.title?.trim() || titleFromUrl(input.url),
       host: hostOf(input.url),
       filePath: null,
       totalBytes: null,

@@ -1,0 +1,42 @@
+const DEFAULT_PORT = 47821
+const portInput = document.getElementById('port')
+const tokenInput = document.getElementById('token')
+const statusEl = document.getElementById('status')
+
+function say(text, kind) {
+  statusEl.textContent = text
+  statusEl.className = kind || ''
+}
+
+chrome.storage.local.get({ port: DEFAULT_PORT, token: '' }).then((stored) => {
+  portInput.value = String(stored.port)
+  tokenInput.value = stored.token
+})
+
+document.getElementById('save').addEventListener('click', async () => {
+  const port = Math.min(65535, Math.max(1024, Number(portInput.value) || DEFAULT_PORT))
+  const token = tokenInput.value.trim()
+  portInput.value = String(port)
+  await chrome.storage.local.set({ port, token })
+  say(token ? 'Saved.' : 'Saved, but a token is still needed.', token ? 'ok' : 'bad')
+})
+
+document.getElementById('test').addEventListener('click', async () => {
+  const port = Number(portInput.value) || DEFAULT_PORT
+  const token = tokenInput.value.trim()
+  if (!token) {
+    say('Paste the token first.', 'bad')
+    return
+  }
+  try {
+    const response = await fetch(`http://127.0.0.1:${port}/ping`, {
+      headers: { Authorization: `Bearer ${token}` }
+    })
+    const body = await response.json().catch(() => ({}))
+    if (response.ok && body.ok) say(`Connected to Nazzel ${body.version}.`, 'ok')
+    else if (response.status === 401) say('The token does not match the app.', 'bad')
+    else say(body.error || `The app answered HTTP ${response.status}.`, 'bad')
+  } catch {
+    say(`Nothing answered on 127.0.0.1:${port}. Is Nazzel running, and is the port right?`, 'bad')
+  }
+})

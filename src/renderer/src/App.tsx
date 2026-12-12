@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import type { AppState, Job, Settings, ToolState, VideoInfo } from './lib/app-types'
+import type { AppState, BridgeStatus, Job, Settings, ToolState, VideoInfo } from './lib/app-types'
 import AddBar from './components/AddBar'
 import JobRow from './components/JobRow'
 import SettingsDialog from './components/SettingsDialog'
@@ -18,6 +18,7 @@ export default function App() {
   const [jobs, setJobs] = useState<Job[]>([])
   const [settings, setSettings] = useState<Settings | null>(null)
   const [tools, setTools] = useState<ToolState>(EMPTY_TOOLS)
+  const [bridge, setBridge] = useState<BridgeStatus>({ running: false, port: 47821, error: null })
   const [version, setVersion] = useState('0.1.0')
   const [filter, setFilter] = useState<Filter>('all')
   const [showSettings, setShowSettings] = useState(false)
@@ -44,10 +45,12 @@ export default function App() {
       setJobs(state.jobs)
       setSettings(state.settings)
       setTools(state.tools)
+      setBridge(state.bridge)
       setVersion(state.version)
     })
     const offJobs = window.nazzel.onJobs(setJobs)
     const offTools = window.nazzel.onTools(setTools)
+    const offBridge = window.nazzel.onBridge(setBridge)
     const offSettings = window.nazzel.onSettings(setSettings)
     const offProgress = window.nazzel.onToolProgress((progress) => setInstalling(progress))
     const offLog = window.nazzel.onLog((entry) =>
@@ -56,6 +59,7 @@ export default function App() {
     return () => {
       offJobs()
       offTools()
+      offBridge()
       offSettings()
       offProgress()
       offLog()
@@ -239,6 +243,7 @@ export default function App() {
         <SettingsDialog
           settings={settings}
           tools={tools}
+          bridge={bridge}
           installing={installing}
           onClose={() => {
             setShowSettings(false)
@@ -249,6 +254,11 @@ export default function App() {
             setSettings(next)
           }}
           onChooseFolder={() => window.nazzel.chooseFolder()}
+          onNewToken={async () => {
+            const next = await window.nazzel.newBridgeToken()
+            setSettings(next)
+            flash('New token — paste it into the extension again')
+          }}
           onInstall={async (tool) => {
             setInstalling({ tool, received: 0, total: null })
             const result = await window.nazzel.installTool(tool)

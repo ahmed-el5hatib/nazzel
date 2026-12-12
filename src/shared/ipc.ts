@@ -5,10 +5,17 @@ export interface ToolState {
   ffmpeg: { available: boolean; path: string | null }
 }
 
+export interface BridgeStatus {
+  running: boolean
+  port: number
+  error: string | null
+}
+
 export interface AppState {
   jobs: Job[]
   settings: Settings
   tools: ToolState
+  bridge: BridgeStatus
   version: string
 }
 

@@ -83,4 +83,8 @@ export interface Settings {
   ytdlpPath: string | null
   ffmpegPath: string | null
   cookiesFromBrowser: string | null
+  /** Loopback bridge that the browser extension calls. */
+  bridgeEnabled: boolean
+  bridgePort: number
+  bridgeToken: string
 }
