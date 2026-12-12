@@ -7,7 +7,7 @@ GitHub release: the Setup first, the portable second.
 
 - Set a global or per-host speed limit for direct HTTP/HTTPS downloads, shared across
   jobs and parallel connections. Both are unlimited by default. yt-dlp jobs are unchanged.
-- Assets: pending publication and measurement.
+- Assets: Setup 196,687,708 bytes, portable 181,930,320 bytes, AppImage 240,236,555 bytes, deb 201,591,128 bytes
 
 ## 0.1.15 - 2026-12-12
 
