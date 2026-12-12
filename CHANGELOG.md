@@ -3,6 +3,18 @@
 One entry per release, newest first. Sizes are the two files attached to the
 GitHub release: the Setup first, the portable second.
 
+## 0.1.10 - 2026-12-12
+
+- A playlist gets the same quality choice a single video has: best, or a cap at 1080p,
+  720p or 480p, plus audio only as MP3 or M4A at a chosen bitrate. The choice is one rule
+  for the whole list, so every item is downloaded to it, not just the first.
+- Removing a job that is downloading stops it and deletes what it had written. Removing a
+  paused job now deletes its partial file too - before this, a paused download left a
+  `.nzlpart` in the Downloads folder for good.
+- Pause and resume were checked end to end: a paused download resumes from its offset and
+  the finished file matches the source byte for byte.
+- Assets: {{ASSETS_0110}}
+
 ## 0.1.9 - 2026-12-12
 
 - YouTube and every other yt-dlp download now report live numbers. Before this they

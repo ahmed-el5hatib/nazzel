@@ -28,6 +28,9 @@ The Windows build is not code-signed, so SmartScreen will warn the first time: c
 
 ![Nazzel download list showing every state](docs/screenshots/light-states.webp)
 
+Removing a download stops it and deletes what it had written, including the partial file of a
+job you paused and then removed. Pausing keeps the partial and resumes from that offset.
+
 Every running download shows the same thing whichever engine is behind it: how much has
 arrived out of the total, the percentage, the current speed and the time left. When the
 size is not known up front the bar keeps moving and the row says the size is unknown,
@@ -161,6 +164,13 @@ are inside and the first 25 titles, with a checkbox each. The button then says e
 will do: `Add playlist (5)` for the whole list, `Add playlist (3)` after you untick two.
 
 ![A playlist with its count, titles and a chosen subset](docs/screenshots/youtube-playlist.webp)
+
+A playlist downloads to the quality you pick, and the pick is one rule for the whole list:
+best, a cap at 1080p, 720p or 480p, or audio only. The same panel is where you choose which
+items to include, so a 200-video course can come down as 720p MP3-free video for the ten you
+actually want.
+
+![The playlist panel with its quality picker](docs/screenshots/playlist-quality.webp)
 
 *Five videos, three ticked, and the button counts them.*
 
