@@ -1,6 +1,6 @@
 {
   "name": "nazzel",
-  "version": "0.1.6",
+  "version": "0.1.7",
   "description": "Nazzel (نزّل) - a desktop download manager for any file type, with first-class video/YouTube support.",
   "main": "./out/main/index.js",
   "author": {
@@ -95,7 +95,12 @@
       "oneClick": false,
       "perMachine": false,
       "allowToChangeInstallationDirectory": true,
-      "artifactName": "Nazzel-Setup-${version}.${ext}"
+      "artifactName": "Nazzel-Setup-${version}.${ext}",
+      "createDesktopShortcut": "always",
+      "createStartMenuShortcut": true,
+      "shortcutName": "Nazzel",
+      "runAfterFinish": true,
+      "menuCategory": false
     },
     "portable": {
       "artifactName": "Nazzel-${version}-portable.${ext}"
