@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import type { AppState, BridgeStatus, Job, Settings, ToolState, VideoInfo } from './lib/app-types'
+import type { AppState, BridgeStatus, ExtensionInfo, Job, Settings, ToolState, VideoInfo } from './lib/app-types'
 import AddBar from './components/AddBar'
 import JobRow from './components/JobRow'
 import SettingsDialog from './components/SettingsDialog'
@@ -19,6 +19,7 @@ export default function App() {
   const [settings, setSettings] = useState<Settings | null>(null)
   const [tools, setTools] = useState<ToolState>(EMPTY_TOOLS)
   const [bridge, setBridge] = useState<BridgeStatus>({ running: false, port: 47821, error: null })
+  const [extension, setExtension] = useState<ExtensionInfo | null>(null)
   const [version, setVersion] = useState('0.1.0')
   const [filter, setFilter] = useState<Filter>('all')
   const [showSettings, setShowSettings] = useState(false)
@@ -47,6 +48,7 @@ export default function App() {
       setTools(state.tools)
       setBridge(state.bridge)
       setVersion(state.version)
+      void window.nazzel.extensionFolder().then(setExtension)
     })
     const offJobs = window.nazzel.onJobs(setJobs)
     const offTools = window.nazzel.onTools(setTools)
@@ -244,6 +246,8 @@ export default function App() {
           settings={settings}
           tools={tools}
           bridge={bridge}
+          extension={extension}
+          onOpenExtensions={(browser) => window.nazzel.openExtensionsPage(browser)}
           installing={installing}
           onClose={() => {
             setShowSettings(false)

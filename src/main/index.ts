@@ -6,6 +6,7 @@ import { findFfmpeg, listVideoInfo, resolveYtDlp, type YtDlpTool } from './engin
 import { installFfmpeg, installYtDlp } from './engine/install-tools.js'
 import { loadSettings, newBridgeToken, normalizeSettings, saveSettings } from './engine/settings.js'
 import { startBridge, type BridgeHandle, type BridgeRequest } from './engine/bridge.js'
+import { materializeExtension, type ExtensionFolder } from './engine/extension-bundle.js'
 import type { Settings } from './engine/types.js'
 import { isVideoUrl } from '../shared/video-hosts.js'
 
@@ -17,6 +18,7 @@ let ytDlp: YtDlpTool | null = null
 let ffmpegPath: string | null = null
 let bridge: BridgeHandle | null = null
 let bridgeError: string | null = null
+let extensionFolder: ExtensionFolder | null = null
 
 function userData(...parts: string[]): string {
   return path.join(app.getPath('userData'), ...parts)
@@ -35,6 +37,17 @@ function windowIconPath(): string {
   return app.isPackaged
     ? path.join(process.resourcesPath, file)
     : path.join(__dirname, '../../resources', file)
+}
+
+/** The extension that ships inside the app, and the copy the user points a browser at. */
+function bundledExtensionDir(): string {
+  return app.isPackaged
+    ? path.join(process.resourcesPath, 'extension')
+    : path.join(__dirname, '../../extension')
+}
+
+function installedExtensionDir(): string {
+  return path.join(app.getPath('userData'), 'extension')
 }
 
 function bundledToolsDir(): string {
@@ -235,6 +248,26 @@ function registerIpc(): void {
     return settings
   })
 
+  ipcMain.handle('nazzel:extension-folder', () => extensionFolder ?? {
+    path: installedExtensionDir(),
+    exists: false,
+    files: 0,
+    error: 'The extension has not been prepared yet'
+  })
+
+  // A browser refuses its own internal pages when they arrive as an external
+  // navigation, so this is best effort: it reports that it asked, not that the
+  // page opened. The steps in Settings are the part that always works.
+  ipcMain.handle('nazzel:open-extensions-page', async (_e, browser: 'edge' | 'chrome') => {
+    const url = browser === 'edge' ? 'edge://extensions' : 'chrome://extensions'
+    try {
+      await shell.openExternal(url)
+      return { asked: true, url }
+    } catch (err) {
+      return { asked: false, url, error: err instanceof Error ? err.message : String(err) }
+    }
+  })
+
   ipcMain.handle('nazzel:new-bridge-token', async () => {
     settings = normalizeSettings({ ...settings, bridgeToken: newBridgeToken() })
     saveSettings(settingsPath(), settings)
@@ -285,6 +318,11 @@ if (!gotLock) {
     await refreshTools()
     registerIpc()
     createWindow()
+    extensionFolder = materializeExtension({
+      sourceDir: bundledExtensionDir(),
+      targetDir: installedExtensionDir(),
+      version: app.getVersion()
+    })
     await restartBridge()
 
     app.on('activate', () => {

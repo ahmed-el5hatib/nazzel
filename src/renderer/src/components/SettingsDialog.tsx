@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import type { BridgeStatus, Settings } from '../lib/app-types'
+import type { BridgeStatus, ExtensionInfo, Settings } from '../lib/app-types'
 import type { ToolState } from '../lib/app-types'
 import { bytes } from '../lib/format'
 
@@ -7,6 +7,8 @@ interface Props {
   settings: Settings
   tools: ToolState
   bridge: BridgeStatus
+  extension: ExtensionInfo | null
+  onOpenExtensions: (browser: 'edge' | 'chrome') => Promise<{ asked: boolean; url: string; error?: string }>
   installing: { tool: string; received: number; total: number | null } | null
   onClose: () => void
   onSave: (patch: Partial<Settings>) => Promise<void>
@@ -19,6 +21,8 @@ export default function SettingsDialog({
   settings,
   tools,
   bridge,
+  extension,
+  onOpenExtensions,
   installing,
   onClose,
   onSave,
@@ -29,6 +33,8 @@ export default function SettingsDialog({
   const [draft, setDraft] = useState<Settings>(settings)
   const [saving, setSaving] = useState(false)
   const [copied, setCopied] = useState(false)
+  const [copiedPath, setCopiedPath] = useState(false)
+  const [openNote, setOpenNote] = useState<string | null>(null)
 
   async function save() {
     setSaving(true)
@@ -212,14 +218,75 @@ export default function SettingsDialog({
             </div>
           </label>
 
-          <div className="bridge-foot">
-            <span className="hint">
-              Load it from the <code>extension</code> folder: chrome://extensions → Developer mode → Load unpacked.
-            </span>
-            <button className="ghost" onClick={() => void onNewToken()}>
-              New token
-            </button>
+          <div className="tool-card">
+            <div>
+              <div className="tool-name">Extension folder</div>
+              <div className="tool-state">
+                {extension?.exists
+                  ? `${extension.files} files, installed with the app`
+                  : extension?.error ?? 'Not available in this build'}
+              </div>
+              {extension?.exists && <div className="path-line">{extension.path}</div>}
+            </div>
+            <div className="tool-actions">
+              <button
+                className="ghost"
+                disabled={!extension?.exists}
+                onClick={async () => {
+                  if (!extension) return
+                  try {
+                    await navigator.clipboard.writeText(extension.path)
+                    setCopiedPath(true)
+                    window.setTimeout(() => setCopiedPath(false), 2000)
+                  } catch {
+                    /* the path is selectable either way */
+                  }
+                }}
+              >
+                {copiedPath ? 'Copied' : 'Copy path'}
+              </button>
+            </div>
           </div>
+
+          <div className="install-steps">
+            <span className="hint">
+              1. Open the extensions page and turn on Developer mode. 2. Load unpacked, and paste the
+              path above.
+            </span>
+            <div className="step-actions">
+              <button
+                className="ghost"
+                onClick={async () => {
+                  const result = await onOpenExtensions('edge')
+                  setOpenNote(
+                    result.asked
+                      ? `Asked Windows to open ${result.url}. If nothing opened, type it in the address bar.`
+                      : `Could not open ${result.url}: ${result.error ?? 'unknown error'}. Type it in the address bar.`
+                  )
+                }}
+              >
+                Edge
+              </button>
+              <button
+                className="ghost"
+                onClick={async () => {
+                  const result = await onOpenExtensions('chrome')
+                  setOpenNote(
+                    result.asked
+                      ? `Asked Windows to open ${result.url}. If nothing opened, type it in the address bar.`
+                      : `Could not open ${result.url}: ${result.error ?? 'unknown error'}. Type it in the address bar.`
+                  )
+                }}
+              >
+                Chrome
+              </button>
+              <button className="ghost" onClick={() => void onNewToken()}>
+                New token
+              </button>
+            </div>
+          </div>
+
+          {openNote && <div className="hint open-note">{openNote}</div>}
 
         </div>
 
