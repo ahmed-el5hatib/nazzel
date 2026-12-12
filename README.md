@@ -236,6 +236,20 @@ job starts when Nazzel can next run it. The time is the earliest start, not a gu
 that a download slot will be free then. This is a one-time start, not a recurring window
 or an automatic stop time.
 
+## Bulk paste and history search
+
+Choose **Add multiple links** and paste up to 100 HTTP or HTTPS file links, separated by
+spaces or new lines. The preview shows how many are ready and how many are duplicates,
+invalid, or recognized video pages. Choose **Queue** to add the ready files. Use the
+regular Add bar for YouTube, playlists, and format selection.
+
+![Bulk link preview](docs/screenshots/1-bulk.webp)
+
+Use **Search downloads** to find saved queue entries by title, host, or URL. It works
+with the All, In progress, and Finished tabs, and clearing the search restores the list.
+
+![History search](docs/screenshots/2-history-search.webp)
+
 ## Settings
 
 | Setting | Meaning |
