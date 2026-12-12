@@ -1,6 +1,7 @@
 import { EventEmitter } from 'node:events'
 import { randomUUID } from 'node:crypto'
 import * as fs from 'node:fs'
+import * as fsp from 'node:fs/promises'
 import * as path from 'node:path'
 import { HttpDownload } from './http-download.js'
 import { downloadVideo, friendlyVideoError, type YtDlpTool } from './ytdlp.js'
@@ -50,6 +51,8 @@ const PERSIST_INTERVAL_MS = 1000
 export class DownloadManager extends EventEmitter {
   private jobs = new Map<string, Job>()
   private controls = new Map<string, Control>()
+  /** Jobs whose partial files must go as soon as their task stops. */
+  private discarding = new Set<string>()
   private settings: Settings
   private tools: ManagerTools
   private readonly statePath: string
@@ -172,10 +175,48 @@ export class DownloadManager extends EventEmitter {
     const job = this.jobs.get(id)
     if (!job) return
     if (['downloading', 'probing', 'processing'].includes(job.status)) {
+      // Stop the transfer first, then let its task clean up after itself: the
+      // file handles are still open, so deleting the partial here would race
+      // the writer.
+      this.discarding.add(id)
       this.cancel(id)
+    } else {
+      // Paused, queued, failed, finished: nothing is writing, so the leftovers
+      // can go straight away.
+      void this.discardPartials(job)
     }
     this.jobs.delete(id)
     this.emitJobs(true)
+  }
+
+  /**
+   * A removed job must not leave a half-file behind. The names are derived from
+   * the job's own title, which is what both engines name their partials after:
+   * `.nzlpart`/`.nzlpart.json` for the HTTP engine, `.part`/`.ytdl` for yt-dlp.
+   */
+  private async discardPartials(job: Job): Promise<void> {
+    const stem = path.basename(job.title || '').replace(/[\\/:*?"<>|]/g, '_').trim()
+    if (!stem) return
+    const suffixes = ['.nzlpart', '.nzlpart.json', '.part', '.ytdl', '.temp']
+    let entries: string[] = []
+    try {
+      entries = await fsp.readdir(this.settings.downloadDir)
+    } catch {
+      return
+    }
+    for (const entry of entries) {
+      if (!entry.startsWith(stem)) continue
+      const rest = entry.slice(stem.length)
+      const isPartial =
+        suffixes.some((suffix) => rest.endsWith(suffix)) || /\.part-Frag\d+/.test(rest)
+      if (!isPartial) continue
+      try {
+        await fsp.rm(path.join(this.settings.downloadDir, entry), { force: true })
+        this.emit('log', { id: job.id, line: `removed partial ${entry}` })
+      } catch {
+        /* a locked file is not worth failing the removal over */
+      }
+    }
   }
 
   clearFinished(): void {
@@ -240,6 +281,7 @@ export class DownloadManager extends EventEmitter {
       job.speed = 0
     } finally {
       this.controls.delete(job.id)
+      if (this.discarding.delete(job.id)) await this.discardPartials(job)
       this.emitJobs(true)
       setTimeout(() => this.schedule(), 150)
     }

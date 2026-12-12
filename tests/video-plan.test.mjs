@@ -10,6 +10,9 @@ import {
   classifyUrl,
   normalizeAudioChoice,
   normalizeSubtitleChoice,
+  PLAYLIST_QUALITIES,
+  qualityLabel,
+  qualitySelector,
   parseItemSpec,
   parsePlaylistDump,
   parseSubtitleTracks,
@@ -297,4 +300,14 @@ test('a playlist plan with a subset keeps both decisions independent', () => {
   assert.ok(args.includes('--yes-playlist'))
   assert.equal(args[args.indexOf('--playlist-items') + 1], '2-3')
   assert.equal(args[args.indexOf('--audio-format') + 1], 'm4a')
+})
+
+test('playlist quality caps become one -f expression for every item', () => {
+  assert.equal(qualitySelector('best'), 'bestvideo*+bestaudio/best')
+  assert.equal(qualitySelector('1080'), 'bestvideo[height<=1080]+bestaudio/best[height<=1080]')
+  assert.equal(qualitySelector('720'), 'bestvideo[height<=720]+bestaudio/best[height<=720]')
+  assert.equal(qualitySelector('480'), 'bestvideo[height<=480]+bestaudio/best[height<=480]')
+  assert.deepEqual(PLAYLIST_QUALITIES, ['best', '1080', '720', '480'])
+  assert.equal(qualityLabel('best'), 'أفضل جودة')
+  assert.equal(qualityLabel('720'), 'حتى 720p')
 })

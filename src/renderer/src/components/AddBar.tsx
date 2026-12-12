@@ -6,6 +6,10 @@ import {
   AUDIO_BITRATES,
   DEFAULT_AUDIO,
   audioFormatsFor,
+  PLAYLIST_QUALITIES,
+  qualityLabel,
+  qualitySelector,
+  type PlaylistQuality,
   classifyUrl,
   type AudioFormat,
   type PlaylistSummary
@@ -56,6 +60,7 @@ export default function AddBar({ onAdd, onFetchFormats, onFetchPlaylist, ytDlpRe
   const [playlist, setPlaylist] = useState<PlaylistSummary | null>(null)
   const [playlistOpen, setPlaylistOpen] = useState(false)
   const [chosen, setChosen] = useState<number[]>([])
+  const [playlistQuality, setPlaylistQuality] = useState<PlaylistQuality>('best')
   const requestId = useRef(0)
 
   const shape = useMemo(() => classifyUrl(url), [url])
@@ -144,11 +149,23 @@ export default function AddBar({ onAdd, onFetchFormats, onFetchPlaylist, ytDlpRe
           playlistTitle: playlist.title,
           playlistCount: playlist.count,
           playlistItems: wholeList ? null : chosen,
-          selector: 'bestvideo*+bestaudio/best',
-          formatLabel:
+          selector:
+            mode === 'audio'
+              ? audioFormat === 'native'
+                ? 'bestaudio[ext=m4a]/bestaudio'
+                : 'bestaudio/best'
+              : qualitySelector(playlistQuality),
+          formatLabel: `${
+            mode === 'audio'
+              ? audioFormat === 'native'
+                ? 'صوت أصلي'
+                : `${AUDIO_LABEL[audioFormat]} ${audioBitrate}k`
+              : qualityLabel(playlistQuality)
+          } · ${
             wholeList && playlist.countExact
-              ? `playlist · ${playlist.count} videos`
-              : `playlist · ${chosen.length} of ${playlist.countExact ? playlist.count : `${playlist.count}+`}`,
+              ? `${playlist.count} فيديو`
+              : `${chosen.length} من ${playlist.countExact ? playlist.count : `${playlist.count}+`}`
+          }`,
           extractAudioTo: mode === 'audio' && audioFormat !== 'native' ? audioFormat : null,
           audioBitrateKbps: mode === 'audio' && audioFormat !== 'native' ? audioBitrate : null,
           subtitleLangs: subs.langs,
@@ -403,6 +420,22 @@ export default function AddBar({ onAdd, onFetchFormats, onFetchPlaylist, ytDlpRe
                 صوت بس
               </button>
             </div>
+            {mode === 'video' && (
+              <div className="audio-row">
+                <select
+                  className="format-select"
+                  value={playlistQuality}
+                  onChange={(event) => setPlaylistQuality(event.target.value as PlaylistQuality)}
+                  title="الجودة لكل فيديو في القائمة"
+                >
+                  {PLAYLIST_QUALITIES.map((quality) => (
+                    <option key={quality} value={quality}>
+                      {qualityLabel(quality)}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
             {mode === 'audio' && (
               <div className="audio-row">
                 <select
