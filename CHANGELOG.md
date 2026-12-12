@@ -12,7 +12,7 @@ GitHub release: the Setup first, the portable second.
 - It never restarts the app over a queued or running download; the banner says the update
   waits for the queue to clear.
 - A finished job row no longer blanks the window when the job record has no subtitle field.
-- Assets: {{ASSETS_018}}
+- Assets: Setup 196,680,095 bytes, portable 181,909,474 bytes, AppImage 240,224,310 bytes, deb 201,344,592 bytes
 
 ## 0.1.7 - 2026-12-12
 
