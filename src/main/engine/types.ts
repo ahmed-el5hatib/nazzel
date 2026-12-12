@@ -44,6 +44,8 @@ export interface Job {
   fileCount: number
   error: string | null
   createdAt: number
+  /** When the job may start. null means as soon as there is room. */
+  startAt: number | null
   finishedAt: number | null
   resumable: boolean
 }
