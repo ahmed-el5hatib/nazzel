@@ -1,0 +1,181 @@
+/**
+ * Captures the README screenshots from the built renderer.
+ *
+ * It loads out/renderer/index.html with the real preload and the real CSS, and
+ * feeds the window the same job payloads the main process would send, so the
+ * images are a render of the actual DOM rather than a mockup. Three states are
+ * written: the queue with every status, the empty state, and "all caught up".
+ *
+ *   npx electron-vite build && npx electron scripts/screenshot.cjs
+ */
+const { app, BrowserWindow, ipcMain } = require('electron')
+const fs = require('node:fs')
+const path = require('node:path')
+
+const ROOT = path.join(__dirname, '..')
+const OUT = path.join(ROOT, 'docs', 'screenshots')
+const WIDTH = 1180
+const HEIGHT = 780
+
+const settings = {
+  downloadDir: 'C:\\Users\\Ahmed\\Downloads',
+  connections: 8,
+  maxConcurrent: 2,
+  ytdlpPath: null,
+  ffmpegPath: null,
+  cookiesFromBrowser: null
+}
+const tools = {
+  ytdlp: { available: true, path: null, version: '2026.10.21', how: 'bundled with Nazzel' },
+  ffmpeg: { available: true, path: null }
+}
+
+const now = Date.now()
+const job = (id, extra) => ({
+  id,
+  url: 'https://example.com/file',
+  kind: 'file',
+  status: 'queued',
+  title: 'file',
+  host: 'example.com',
+  filePath: null,
+  totalBytes: null,
+  downloadedBytes: 0,
+  speed: 0,
+  etaSeconds: null,
+  connections: 8,
+  formatId: null,
+  formatLabel: null,
+  extractAudioTo: null,
+  error: null,
+  createdAt: now - 1000,
+  finishedAt: null,
+  resumable: true,
+  ...extra
+})
+
+const queueState = [
+  job('a', {
+    title: '200MB.zip',
+    host: 'download.thinkbroadband.com',
+    status: 'downloading',
+    totalBytes: 209715200,
+    downloadedBytes: 142606336,
+    speed: 24.6 * 1024 * 1024,
+    etaSeconds: 26,
+    createdAt: now - 7000
+  }),
+  job('b', {
+    title: '50MB.zip',
+    host: 'download.thinkbroadband.com',
+    status: 'queued',
+    totalBytes: 52428800,
+    createdAt: now - 6000
+  }),
+  job('c', {
+    title: 'ubuntu-24.04-desktop-amd64.iso',
+    host: 'download.thinkbroadband.com',
+    status: 'paused',
+    totalBytes: 3145728000,
+    downloadedBytes: 1887436800,
+    createdAt: now - 5000
+  }),
+  job('d', {
+    title: 'does-not-exist.zip',
+    host: 'download.thinkbroadband.com',
+    status: 'error',
+    error: 'HTTP 404 Not Found — the server refused the request',
+    createdAt: now - 4000,
+    finishedAt: now - 3000
+  }),
+  job('e', {
+    title: 'old-download.iso',
+    host: 'download.blender.org',
+    status: 'canceled',
+    totalBytes: 734003200,
+    downloadedBytes: 209715200,
+    createdAt: now - 3000,
+    finishedAt: now - 2000
+  }),
+  job('f', {
+    title: 'README.txt',
+    host: 'raw.githubusercontent.com',
+    status: 'completed',
+    totalBytes: 6034,
+    downloadedBytes: 6034,
+    filePath: 'README.txt',
+    createdAt: now - 2000,
+    finishedAt: now - 1000
+  })
+]
+
+const doneState = [
+  job('g', {
+    title: 'trailer_480p [trailer_480p].mov',
+    host: 'download.blender.org',
+    kind: 'video',
+    status: 'completed',
+    formatLabel: 'Best quality',
+    totalBytes: 11061011,
+    downloadedBytes: 11061011,
+    filePath: 'trailer.mov',
+    createdAt: now - 2000,
+    finishedAt: now - 1000
+  }),
+  job('h', {
+    title: 'README.txt',
+    host: 'raw.githubusercontent.com',
+    status: 'completed',
+    totalBytes: 6034,
+    downloadedBytes: 6034,
+    filePath: 'README.txt',
+    createdAt: now - 3000,
+    finishedAt: now - 1500
+  })
+]
+
+ipcMain.handle('nazzel:state', () => ({ jobs: queueState, settings, tools, version: '0.1.1' }))
+for (const channel of ['nazzel:pause', 'nazzel:resume', 'nazzel:cancel', 'nazzel:remove', 'nazzel:retry']) {
+  ipcMain.handle(channel, () => undefined)
+}
+
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
+
+app.disableHardwareAcceleration()
+app.whenReady().then(async () => {
+  const win = new BrowserWindow({
+    width: WIDTH,
+    height: HEIGHT,
+    show: true,
+    autoHideMenuBar: true,
+    backgroundColor: '#f4f7fa',
+    webPreferences: {
+      preload: path.join(ROOT, 'out', 'preload', 'index.js'),
+      sandbox: false,
+      contextIsolation: true
+    }
+  })
+
+  await win.loadFile(path.join(ROOT, 'out', 'renderer', 'index.html'))
+  await wait(2500)
+
+  const shoot = async (name) => {
+    const image = await win.webContents.capturePage()
+    fs.mkdirSync(OUT, { recursive: true })
+    const file = path.join(OUT, `${name}.png`)
+    fs.writeFileSync(file, image.toPNG())
+    console.log('wrote', file, image.getSize())
+  }
+
+  await shoot('shot-states')
+  win.webContents.send('nazzel:jobs', [])
+  await wait(900)
+  await shoot('shot-empty')
+  win.webContents.send('nazzel:jobs', doneState)
+  await wait(900)
+  await shoot('shot-done')
+
+  app.exit(0)
+})
+
+setTimeout(() => app.exit(1), 60000)
