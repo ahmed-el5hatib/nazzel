@@ -3,6 +3,12 @@
 One entry per release, newest first. Sizes are the two files attached to the
 GitHub release: the Setup first, the portable second.
 
+## 0.1.15 - 2026-12-12
+
+- Add a batch of up to 100 HTTP or HTTPS file links with a count and preview before queuing.
+- Search the saved queue by file title, host or URL in any queue tab.
+- Assets: pending publication and measurement.
+
 ## 0.1.14 - 2026-12-12
 
 - Set an optional local start time when adding a download. The job waits without occupying
