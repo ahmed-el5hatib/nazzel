@@ -438,6 +438,11 @@ export class DownloadManager extends EventEmitter {
           // Anything that was mid-flight when the app closed is resumable.
           status: ['downloading', 'probing', 'processing'].includes(job.status) ? 'paused' : job.status
         }
+        // 0.1.8 could save a finished job with zero bytes against a real size;
+        // repair it on load so an upgraded queue is not carrying a wrong number.
+        if (restored.status === 'completed' && !restored.downloadedBytes && restored.totalBytes) {
+          restored.downloadedBytes = restored.totalBytes
+        }
         this.jobs.set(restored.id, restored)
       }
     } catch {

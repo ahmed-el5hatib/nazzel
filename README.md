@@ -28,6 +28,11 @@ The Windows build is not code-signed, so SmartScreen will warn the first time: c
 
 ![Nazzel download list showing every state](docs/screenshots/light-states.webp)
 
+Every running download shows the same thing whichever engine is behind it: how much has
+arrived out of the total, the percentage, the current speed and the time left. When the
+size is not known up front the bar keeps moving and the row says the size is unknown,
+rather than pretending to be a percentage.
+
 *Six states in one list, each with its own colour, icon and label: stopped (red), paused (grey),
 waiting (amber), downloading (blue), failed (red, a real HTTP 404), finished (green).*
 
