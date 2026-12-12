@@ -7,7 +7,7 @@ and downloads it like any other row.
 Chrome and Edge. Manifest V3. It is installed unpacked from this repository, and
 there is no store listing and none planned.
 
-![The app receiving a download](../docs/screenshots/extension-app.webp)
+![The Browser extension section in Nazzel settings](../docs/screenshots/extension-settings.webp)
 
 ## Load it (unpacked, on purpose)
 
@@ -41,8 +41,6 @@ download), open the extensions page and press the reload button on the Nazzel ca
 6. Pin it from the puzzle-piece menu so the button sits on the toolbar.
 
 After either path the button is one click away on every page.
-
-![The extension's result in the browser](../docs/screenshots/extension-browser.webp)
 
 ## Use it
 

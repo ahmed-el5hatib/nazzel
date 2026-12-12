@@ -30,7 +30,7 @@ The same screens in dark are in `docs/screenshots/dark-*.webp`.
 Send what you are looking at straight to the queue: the video on a YouTube page, or
 the file behind a link. Chrome and Edge, loaded from the `extension` folder, no store.
 
-![The browser extension](docs/screenshots/extension-browser.webp)
+![The Browser extension section in Settings](docs/screenshots/extension-settings.webp)
 
 It is installed unpacked from this repository, on purpose, and it is not published to
 any store. Steps for Edge and Chrome are in [extension/README.md](extension/README.md):
