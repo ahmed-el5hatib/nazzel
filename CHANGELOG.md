@@ -11,6 +11,14 @@ GitHub release: the Setup first, the portable second.
 - Update failures explain themselves in Arabic instead of failing silently.
 - Assets: Setup 196,672,064 bytes, portable 181,902,663 bytes, AppImage 240,216,168 bytes, deb 201,561,152 bytes
 
+## 0.1.7 - 2026-12-12
+
+- The Windows installer now creates a Nazzel shortcut on the desktop, every time, with the
+  app's own icon. Before this the shortcut settings were not set at all and the installer
+  was riding a builder default, which is why it did not always appear.
+- The Start menu entry is named Nazzel too, and the app starts once the install finishes.
+- Assets: {{ASSETS_017}}
+
 ## 0.1.6 - 2026-12-12
 
 - Audio only is a mode of its own: MP3 or M4A at a chosen bitrate (128/192/256/320 for
