@@ -2,24 +2,28 @@
 
 # Nazzel · نزّل
 
-A desktop download manager. Paste any link: files download over HTTP/HTTPS split
-across several connections with pause and resume, and video links are handled by
+A desktop download manager. Paste any link: files download over HTTP/HTTPS split across several
+connections with pause and resume, and video links are handled by
 [yt-dlp](https://github.com/yt-dlp/yt-dlp) with a format picker and an audio-only option.
 
-![Nazzel main window](docs/screenshots/nazzel-main.png)
+![Nazzel download list showing every state](docs/screenshots/light-states.webp)
 
-Every state carries a colour, an icon and a label: amber waits, blue works, green finished, red failed or stopped, grey paused.
+*Six states in one list, each with its own colour, icon and label: stopped (red), paused (grey),
+waiting (amber), downloading (blue), failed (red, a real HTTP 404), finished (green).*
 
 <table>
   <tr>
-    <td><img src="docs/screenshots/nazzel-empty.png" alt="Empty state" width="420"></td>
-    <td><img src="docs/screenshots/nazzel-done.png" alt="All caught up" width="420"></td>
+    <td><img src="docs/screenshots/light-empty.webp" alt="Empty state with the sprinting mouse"></td>
+    <td><img src="docs/screenshots/light-done.webp" alt="All caught up, with the diving mouse"></td>
   </tr>
   <tr>
-    <td align="center">Nothing queued: the mouse runs off to fetch.</td>
-    <td align="center">Everything finished: the mouse dives on the file.</td>
+    <td align="center"><em>Nothing queued: the mouse runs off to fetch.</em></td>
+    <td align="center"><em>Everything finished: the mouse dives on the file.</em></td>
   </tr>
 </table>
+
+Light and dark are both built in; the switch is in the header, and the choice is remembered.
+The same screens in dark are in `docs/screenshots/dark-*.webp`.
 
 ## What it does
 

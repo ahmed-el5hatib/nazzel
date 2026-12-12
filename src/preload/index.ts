@@ -4,6 +4,8 @@ import type { AppState, Job, Settings, ToolProgress, ToolState, VideoInfo } from
 export type { AppState, ToolState }
 
 const api = {
+  /** Set at launch with NAZZEL_THEME=light, used for screenshots and demos. */
+  initialTheme: process.env['NAZZEL_THEME'] === 'light' ? 'light' : null,
   state: (): Promise<AppState> => ipcRenderer.invoke('nazzel:state'),
   add: (input: {
     url: string

@@ -13,3 +13,7 @@ export interface AppState {
   tools: ToolState
   version: string
 }
+
+export interface NazzelBridge {
+  initialTheme: 'light' | null
+}
