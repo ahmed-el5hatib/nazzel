@@ -28,14 +28,24 @@ The same screens in dark are in `docs/screenshots/dark-*.webp`.
 ## Browser extension
 
 Send what you are looking at straight to the queue: the video on a YouTube page, or
-the file behind a link. Chrome and Edge, loaded from the `extension` folder, no store.
+the file behind a link. Chrome and Edge, installed unpacked from this repository.
 
 ![The Browser extension section in Settings](docs/screenshots/extension-settings.webp)
 
-It is installed unpacked from this repository, on purpose, and it is not published to
-any store. Steps for Edge and Chrome are in [extension/README.md](extension/README.md):
-load the `extension` folder, paste the token from **Settings → Browser extension**, then
-click the toolbar button.
+The installer carries the extension, so there is nothing to download separately:
+
+1. **Settings → Browser extension** shows the folder it lives in. Press **Copy path**.
+2. Press **Edge** or **Chrome** to ask Windows for the extensions page, turn on
+   **Developer mode**, choose **Load unpacked**, and paste the path.
+3. Paste the **token** from the same screen into the extension's options, and press
+   **Test connection**. It should answer "Connected to Nazzel".
+
+A browser will not install an unpacked extension without that last click from you, and
+Nazzel does not try to get around it. Once loaded, the toolbar button sends the page
+you are on, and the right-click menu sends the file behind any link.
+
+Built from source instead of the installer? The same steps work with the `extension`
+folder from the repo - see [extension/README.md](extension/README.md).
 
 ## What it does
 

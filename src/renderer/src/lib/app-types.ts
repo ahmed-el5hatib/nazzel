@@ -7,6 +7,13 @@ export interface ToolState {
   ffmpeg: { available: boolean; path: string | null }
 }
 
+export interface ExtensionInfo {
+  path: string
+  exists: boolean
+  files: number
+  error: string | null
+}
+
 export interface BridgeStatus {
   running: boolean
   port: number

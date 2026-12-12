@@ -38,38 +38,66 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Bundle yt-dlp
-        run: |
-          New-Item -ItemType Directory -Force -Path resources/bin | Out-Null
-          Invoke-WebRequest -Uri https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp.exe `
-            -OutFile resources/bin/yt-dlp.exe -MaximumRetryCount 4 -RetryIntervalSec 5
-
-      # Two sources, because a single third-party host failing should not block a
-      # release: this is exactly what stopped v0.1.2. GitHub-hosted first.
-      - name: Bundle ffmpeg
+      # Pinned and checksum-verified: two runs of the same tag must produce the
+      # same binaries, and a host answering with something unexpected must stop
+      # the release instead of shipping it. v0.1.2 died here on an unverified,
+      # unpinned, single-source download.
+      - name: Bundle yt-dlp (pinned, checksum verified)
         shell: pwsh
         run: |
+          $version = '2026.12.06'
+          $base = "https://github.com/yt-dlp/yt-dlp/releases/download/$version"
+          New-Item -ItemType Directory -Force -Path resources/bin | Out-Null
+          Invoke-WebRequest -Uri "$base/yt-dlp.exe" -OutFile resources/bin/yt-dlp.exe -MaximumRetryCount 4 -RetryIntervalSec 5
+          Invoke-WebRequest -Uri "$base/SHA2-256SUMS" -OutFile yt-dlp-sums.txt -MaximumRetryCount 4 -RetryIntervalSec 5
+          $line = Get-Content yt-dlp-sums.txt | Where-Object { $_ -match 'yt-dlp\.exe\s*$' } | Select-Object -First 1
+          if (-not $line) { throw 'yt-dlp.exe is not listed in SHA2-256SUMS' }
+          $expected = ($line -split '\s+')[0]
+          $actual = (Get-FileHash resources/bin/yt-dlp.exe -Algorithm SHA256).Hash.ToLower()
+          if ($actual -ne $expected.ToLower()) { throw "yt-dlp checksum mismatch: expected $expected, got $actual" }
+          Write-Host "yt-dlp $version verified, sha256 $actual"
+
+      - name: Bundle ffmpeg (pinned, checksum verified, two sources)
+        shell: pwsh
+        run: |
+          $btb = 'https://github.com/BtbN/FFmpeg-Builds/releases/download/autobuild-2026-12-11-12-45'
+          $gyan = 'https://www.gyan.dev/ffmpeg/builds/packages/ffmpeg-9.1-essentials_build.zip'
           $sources = @(
-            'https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-win64-gpl.zip',
-            'https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip'
+            @{ name = 'btbn'; url = $btb },
+            @{ name = 'gyan'; url = $gyan }
           )
-          $got = $false
-          foreach ($url in $sources) {
-            if ($got) { break }
+          $done = $false
+          foreach ($src in $sources) {
+            if ($done) { break }
             try {
-              Write-Host "Trying $url"
-              Invoke-WebRequest -Uri $url -OutFile ffmpeg.zip -MaximumRetryCount 3 -RetryIntervalSec 5
+              Write-Host "Trying $($src.name): $($src.url)"
+              if ($src.name -eq 'btbn') {
+                Invoke-WebRequest -Uri "$($src.url)/checksums.sha256" -OutFile checksums.txt -MaximumRetryCount 3 -RetryIntervalSec 5
+                $line = Get-Content checksums.txt | Where-Object { $_ -match 'win64-gpl\.zip\s*$' } | Select-Object -First 1
+                if (-not $line) { throw 'no win64-gpl.zip listed in checksums' }
+                $parts = $line -split '\s+'
+                $expected = $parts[0]
+                $asset = $parts[-1]
+                Invoke-WebRequest -Uri "$($src.url)/$asset" -OutFile ffmpeg.zip -MaximumRetryCount 3 -RetryIntervalSec 5
+              } else {
+                Invoke-WebRequest -Uri $src.url -OutFile ffmpeg.zip -MaximumRetryCount 3 -RetryIntervalSec 5
+                Invoke-WebRequest -Uri "$($src.url).sha256" -OutFile checksums.txt -MaximumRetryCount 3 -RetryIntervalSec 5
+                $expected = (Get-Content checksums.txt | Select-Object -First 1).Trim()
+              }
+              $actual = (Get-FileHash ffmpeg.zip -Algorithm SHA256).Hash.ToLower()
+              if ($actual -ne $expected.ToLower()) { throw "checksum mismatch: expected $expected, got $actual" }
               Expand-Archive ffmpeg.zip -DestinationPath ffmpeg-tmp -Force
               $exe = Get-ChildItem ffmpeg-tmp -Recurse -Filter ffmpeg.exe | Select-Object -First 1
-              if (-not $exe) { throw "no ffmpeg.exe inside the archive" }
+              if (-not $exe) { throw 'no ffmpeg.exe inside the archive' }
               Copy-Item $exe.FullName -Destination resources/bin/ffmpeg.exe -Force
-              $got = $true
+              Write-Host "ffmpeg from $($src.name) verified, sha256 $actual"
+              $done = $true
             } catch {
-              Write-Warning "Failed from $url : $($_.Exception.Message)"
-              Remove-Item ffmpeg.zip, ffmpeg-tmp -Recurse -Force -ErrorAction SilentlyContinue
+              Write-Warning "ffmpeg source failed ($($src.name)): $($_.Exception.Message)"
+              Remove-Item ffmpeg.zip, ffmpeg-tmp, checksums.txt -Recurse -Force -ErrorAction SilentlyContinue
             }
           }
-          if (-not $got) { throw 'ffmpeg could not be fetched from any source' }
+          if (-not $done) { throw 'ffmpeg could not be fetched and verified from any source' }
           Get-Item resources/bin/ffmpeg.exe | Format-List Name, Length
 
       - name: Show the bundled tools

@@ -1279,3 +1279,30 @@ select {
   background: rgba(255, 255, 255, 0.05);
   color: var(--muted);
 }
+
+.path-line {
+  margin-top: 4px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11px;
+  color: var(--muted-2);
+  word-break: break-all;
+}
+
+.install-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px dashed var(--line);
+}
+
+.step-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.open-note {
+  margin-top: -2px;
+}

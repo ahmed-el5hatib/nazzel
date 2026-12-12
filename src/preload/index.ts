@@ -30,6 +30,10 @@ const api = {
   updateSettings: (patch: Partial<Settings>): Promise<Settings> => ipcRenderer.invoke('nazzel:update-settings', patch),
   installTool: (tool: 'ytdlp' | 'ffmpeg') => ipcRenderer.invoke('nazzel:install-tool', tool),
   newBridgeToken: (): Promise<Settings> => ipcRenderer.invoke('nazzel:new-bridge-token'),
+  extensionFolder: (): Promise<{ path: string; exists: boolean; files: number; error: string | null }> =>
+    ipcRenderer.invoke('nazzel:extension-folder'),
+  openExtensionsPage: (browser: 'edge' | 'chrome'): Promise<{ asked: boolean; url: string; error?: string }> =>
+    ipcRenderer.invoke('nazzel:open-extensions-page', browser),
   refreshTools: (): Promise<ToolState> => ipcRenderer.invoke('nazzel:refresh-tools'),
   onJobs: (cb: (jobs: Job[]) => void) => {
     const listener = (_event: unknown, jobs: Job[]) => cb(jobs)

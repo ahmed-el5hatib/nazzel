@@ -1,6 +1,6 @@
 {
   "name": "nazzel",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "Nazzel (نزّل) - a desktop download manager for any file type, with first-class video/YouTube support.",
   "main": "./out/main/index.js",
   "author": {
@@ -13,7 +13,7 @@
     "build": "electron-vite build",
     "start": "electron-vite preview",
     "typecheck": "tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.web.json",
-    "test": "node --experimental-strip-types --import ./tests/ts-register.mjs --test tests/engine.test.mjs tests/video-urls.test.mjs tests/bridge.test.mjs",
+    "test": "node --experimental-strip-types --import ./tests/ts-register.mjs --test tests/engine.test.mjs tests/video-urls.test.mjs tests/bridge.test.mjs tests/extension-bundle.test.mjs",
     "package:win": "npm run build && electron-builder --win"
   },
   "dependencies": {},
@@ -60,6 +60,13 @@
       {
         "from": "resources/bin",
         "to": "bin",
+        "filter": [
+          "**/*"
+        ]
+      },
+      {
+        "from": "extension",
+        "to": "extension",
         "filter": [
           "**/*"
         ]

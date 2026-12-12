@@ -11,6 +11,11 @@ there is no store listing and none planned.
 
 ## Load it (unpacked, on purpose)
 
+If you installed Nazzel with the Setup, you do not need this folder at all: the
+installer already put a copy in your app data, and **Settings → Browser extension**
+shows the path, a copy button, and the two steps. The instructions below are for a
+build from source, or for copying the folder somewhere else.
+
 Unpacked is how this extension ships, on purpose. It is not on the Chrome Web Store or
 the Edge Add-ons store and it is not going to be: the code lives in this public
 repository and that is the distribution. Nothing is uploaded anywhere, nothing phones

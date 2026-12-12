@@ -3,7 +3,26 @@
 One entry per release, newest first. Sizes are the two files attached to the
 GitHub release: the Setup first, the portable second.
 
-## 0.1.2 - 2026-12-12
+## 0.1.3 - 2026-12-12
+
+- The installer now carries the browser extension. Settings shows the folder, a
+  **Copy path** button, and the two steps, with buttons that ask Windows for the Edge
+  or Chrome extensions page.
+- The app listens for the extension on `127.0.0.1` only, with a token every request
+  must carry; requests from a web page are refused.
+- Settings has a **Browser extension** section: connection state, port, token with
+  copy, and a new-token button.
+- Build fix: the tool downloads are pinned to exact versions and checked against
+  published checksums, with two sources for ffmpeg, so a flaky host cannot break a
+  release and the same tag produces the same binaries. This is what stopped 0.1.2.
+- Assets: {{SETUP}} (Setup), {{PORTABLE}} (portable).
+
+## 0.1.2 - not released
+
+A build of the bridge was attempted and failed in CI before anything was
+published. Nothing was released under this number; 0.1.3 carries all of it.
+
+## 0.1.2 draft notes
 
 - A browser extension (Chrome and Edge, Manifest V3) that hands the page you are
   on to the app with one click: the video on a YouTube page, or the file behind a link.

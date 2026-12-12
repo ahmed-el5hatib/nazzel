@@ -30,7 +30,7 @@ const settings = {
 }
 const bridge = { running: true, port: 47821, error: null }
 const tools = {
-  ytdlp: { available: true, path: null, version: '2026.10.21', how: 'bundled with Nazzel' },
+  ytdlp: { available: true, path: null, version: '2026.12.06', how: 'bundled with Nazzel' },
   ffmpeg: { available: true, path: null }
 }
 
@@ -138,7 +138,15 @@ const doneState = [
   })
 ]
 
-ipcMain.handle('nazzel:state', () => ({ jobs: queueState, settings, tools, bridge, version: '0.1.2' }))
+ipcMain.handle('nazzel:state', () => ({ jobs: queueState, settings, tools, bridge, version: '0.1.3' }))
+ipcMain.handle('nazzel:extension-folder', () => ({
+  path: 'C:\\Users\\Ahmed\\AppData\\Roaming\\nazzel\\extension',
+  exists: true,
+  files: 6,
+  error: null
+}))
+ipcMain.handle('nazzel:open-extensions-page', () => ({ asked: true, url: 'edge://extensions' }))
+ipcMain.handle('nazzel:new-bridge-token', () => settings)
 for (const channel of ['nazzel:pause', 'nazzel:resume', 'nazzel:cancel', 'nazzel:remove', 'nazzel:retry']) {
   ipcMain.handle(channel, () => undefined)
 }
@@ -185,7 +193,7 @@ app.whenReady().then(async () => {
   )
   await wait(700)
   await win.webContents.executeJavaScript(
-    `document.querySelector('input.token').scrollIntoView({ block: 'end' })`
+    `document.querySelector('.install-steps').scrollIntoView({ block: 'end' })`
   )
   await wait(400)
   await shoot('shot-settings')
