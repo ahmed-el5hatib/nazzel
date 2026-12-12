@@ -40,12 +40,27 @@ export default function SettingsDialog({
   const [saving, setSaving] = useState(false)
   const [copied, setCopied] = useState(false)
   const [copiedPath, setCopiedPath] = useState(false)
+  const [hostCaps, setHostCaps] = useState(() => Object.entries(settings.rateLimits?.hostsKiBps ?? {}).map(([host, rate]) => `${host} ${rate}`).join('\n'))
+  const [capError, setCapError] = useState('')
   const [openNote, setOpenNote] = useState<string | null>(null)
 
   async function save() {
+    const hostsKiBps: Record<string, number> = Object.create(null)
+    const lines = hostCaps.trim().split(/\r?\n/).filter((line) => line.trim())
+    if (lines.length > 100) { setCapError('Enter no more than 100 host limits.'); return }
+    for (const line of lines) {
+      const m = line.trim().match(/^([a-z\d.-]+)\s+(\d+)$/i)
+      const cap = m ? Number(m[2]) : 0
+      const host = m?.[1].toLowerCase() ?? ''
+      if (!m || !host || host.length > 253 || cap < 1 || cap > 1_000_000 || host in hostsKiBps) {
+        setCapError('Use one exact hostname and its limit per line, for example cdn.example.com 512. No duplicate hosts.'); return
+      }
+      hostsKiBps[host] = cap
+    }
+    setCapError('')
     setSaving(true)
     try {
-      await onSave(draft)
+      await onSave({ ...draft, rateLimits: { globalKiBps: draft.rateLimits?.globalKiBps ?? 0, hostsKiBps } })
       onClose()
     } finally {
       setSaving(false)
@@ -63,6 +78,21 @@ export default function SettingsDialog({
         </header>
 
         <div className="dialog-body">
+          <div className="section-head">
+            <h3>Download speed limits</h3>
+            <span className="hint">Direct HTTP/HTTPS files only. Video downloads through yt-dlp are not capped.</span>
+          </div>
+          <label className="field">
+            <span className="field-label">Global cap (KiB/s, 0 is unlimited)</span>
+            <input type="number" min={0} max={1_000_000} step={1} value={draft.rateLimits?.globalKiBps ?? 0}
+              onChange={(event) => setDraft({ ...draft, rateLimits: { globalKiBps: Math.max(0, Math.min(1_000_000, Math.floor(Number(event.target.value) || 0))), hostsKiBps: draft.rateLimits?.hostsKiBps ?? {} } })} />
+          </label>
+          <label className="field">
+            <span className="field-label">Host caps (hostname and KiB/s, one per line)</span>
+            <textarea className="bulk-links" rows={3} placeholder="cdn.example.com 512" spellCheck={false} value={hostCaps} onChange={(event) => setHostCaps(event.target.value)} />
+          </label>
+          {capError && <p className="inline-error" role="alert">{capError}</p>}
+
           <label className="field">
             <span className="field-label">Save downloads to</span>
             <div className="field-row">
