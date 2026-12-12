@@ -8,7 +8,7 @@ GitHub release: the Setup first, the portable second.
 - Set an optional local start time when adding a download. The job waits without occupying
   a slot, keeps its time across restarts, and starts when due and a slot is free. Blank
   still uses the normal queue; a past date is rejected by the Add form.
-- Assets: pending publication and measurement.
+- Assets: Setup 196,685,547 bytes, portable 181,930,741 bytes, AppImage 240,232,574 bytes, deb 201,590,436 bytes
 
 ## 0.1.13 - 2026-12-12
 
