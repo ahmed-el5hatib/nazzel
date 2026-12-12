@@ -98,6 +98,11 @@ export interface ToolStatus {
   ffmpeg: { available: boolean; path: string | null }
 }
 
+export interface RateLimits {
+  globalKiBps: number
+  hostsKiBps: Record<string, number>
+}
+
 export interface Settings {
   downloadDir: string
   connections: number
@@ -113,4 +118,5 @@ export interface Settings {
   autoUpdate: boolean
   /** Watch the clipboard for a copied download link. Off unless asked for. */
   clipboardWatch: boolean
+  rateLimits: RateLimits
 }
