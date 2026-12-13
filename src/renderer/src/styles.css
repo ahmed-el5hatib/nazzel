@@ -1718,6 +1718,7 @@ html[lang='ar'] .dialog h3 {
 
 /* The optional start time next to Add. Empty means start now. */
 .start-at-field {
+  position: relative;
   flex: 0 0 auto;
   display: flex;
   align-items: center;
@@ -1729,6 +1730,20 @@ html[lang='ar'] .dialog h3 {
   color: #64748b;
 }
 .start-at-field svg { width: 15px; height: 15px; flex: 0 0 auto; }
+.start-at-hint {
+  position: absolute;
+  inset-block: 1px;
+  inset-inline-start: 22px;
+  inset-inline-end: 1px;
+  display: flex;
+  align-items: center;
+  padding-inline-start: 2px;
+  background: inherit;
+  color: #64748b;
+  font-size: 13px;
+  pointer-events: none;
+}
+
 .start-at {
   border: 0;
   padding: 9px 0;
