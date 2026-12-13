@@ -2,6 +2,10 @@
 
 ## 0.1.23 - 2026-12-13
 
+- Updates are looked for again. The check was being started from the "new bridge token" action
+  instead of from the app's own start, so a normal launch never looked for a new version at all.
+- An update check that never answers now gives up after twenty seconds and says so, instead of
+  leaving the window saying "checking" for ever.
 - A transcript that is running says so: the row shows a moving bar and "transcribing on this
   machine", instead of a full bar at 100% that reads as finished.
 - The empty window and the sniffer's "nothing found" message now say what to try next,

@@ -36,12 +36,17 @@ export interface UpdaterOptions {
   intervalMs?: number
   /** Wait this long after launch before the first check. */
   firstCheckDelayMs?: number
+  /** False in an unpackaged run, where there is no update feed to read. */
+  canCheck?: () => boolean
 }
 
 const DEFAULT_INTERVAL_MS = 4 * 60 * 60 * 1000
 // Nearly immediate on purpose: a new version should be visible when the app
 // opens, not after the user has already settled into a task.
 const DEFAULT_FIRST_DELAY_MS = 2_500
+// A check that never answers must not leave the window saying "checking" for
+// ever: a stalled network looks exactly like a slow one.
+const CHECK_TIMEOUT_MS = 20_000
 
 export class Updater extends EventEmitter {
   private status: UpdateStatus
@@ -117,9 +122,14 @@ export class Updater extends EventEmitter {
       this.set({ state: 'disabled' })
       return this.getStatus()
     }
+    if (this.options.canCheck && !this.options.canCheck()) {
+      // An unpackaged run has no update feed: it must not pretend to check one.
+      this.set({ state: 'idle', error: null })
+      return this.getStatus()
+    }
     try {
       this.set({ state: 'checking', error: null })
-      await autoUpdater.checkForUpdates()
+      await withTimeout(autoUpdater.checkForUpdates(), CHECK_TIMEOUT_MS)
     } catch (err) {
       this.set({ state: 'error', error: friendlyUpdateError(err as Error) })
     }
@@ -164,4 +174,20 @@ export class Updater extends EventEmitter {
     this.status = { ...this.status, ...patch }
     this.emit('status', this.getStatus())
   }
+}
+
+function withTimeout<T>(work: Promise<T>, ms: number): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error('The update check timed out')), ms)
+    work.then(
+      (value) => {
+        clearTimeout(timer)
+        resolve(value)
+      },
+      (err) => {
+        clearTimeout(timer)
+        reject(err)
+      }
+    )
+  })
 }

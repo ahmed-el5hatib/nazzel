@@ -257,6 +257,28 @@ async function restartBridge(): Promise<void> {
   broadcast('nazzel:bridge', bridgeStatus())
 }
 
+/**
+ * Look for a new version on launch and offer it. Started once, from the app's
+ * own start: an update check must not depend on anything the person does.
+ */
+function startUpdater(): void {
+  if (updater) return
+  // An update never restarts the app while something is downloading.
+  const busy = (): boolean => {
+    const jobs = manager?.list() ?? []
+    return jobs.some((job) => ['queued', 'probing', 'downloading', 'processing'].includes(job.status))
+  }
+  updater = new Updater({
+    enabled: settings.autoUpdate,
+    currentVersion: app.getVersion(),
+    canInstall: () => !busy(),
+    // Only a packaged build has an update feed to read.
+    canCheck: () => app.isPackaged
+  })
+  updater.on('status', (status) => broadcast('nazzel:update', status))
+  updater.start()
+}
+
 function createWindow(): void {
   mainWindow = new BrowserWindow({
     width: 1180,
@@ -550,17 +572,6 @@ function registerIpc(): void {
     saveSettings(settingsPath(), settings)
     broadcast('nazzel:settings', settings)
     await restartBridge()
-
-    // An update never restarts the app while something is downloading.
-    const busy = (): boolean => {
-      const jobs = manager?.list() ?? []
-      return jobs.some((job) =>
-        ['queued', 'probing', 'downloading', 'processing'].includes(job.status)
-      )
-    }
-    updater = new Updater({ enabled: settings.autoUpdate, currentVersion: app.getVersion(), canInstall: () => !busy() })
-    updater.on('status', (status) => broadcast('nazzel:update', status))
-    updater.start()
     return settings
   })
 
@@ -629,6 +640,7 @@ if (!gotLock) {
     })
     await restartBridge()
     applyClipboardSetting()
+    startUpdater()
 
     app.on('activate', () => {
       if (BrowserWindow.getAllWindows().length === 0) createWindow()
