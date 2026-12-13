@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.1.37 - 2026-12-13
+
+- When the download folder is gone - an external drive unplugged, a folder renamed - adding a
+  link now says so straight away, in the app's own words, and points at Settings. Before, the
+  download started and then failed somewhere inside the engine with a message that did not
+  explain anything.
+- "Open folder" in the same situation says the folder is not there and that the drive may not be
+  connected, and the folder picker's title follows the window's language instead of staying
+  English in the Arabic one.
+
 ## 0.1.36 - 2026-12-13
 
 - A long download history no longer holds the window blank while it is drawn. The first
