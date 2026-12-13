@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.26 - 2026-12-13
+
+- A download that cannot be saved now says what to do about it. A folder that is gone, a folder
+  the app is not allowed to write in, a full disk, a name the file system refuses, a file another
+  program is holding open: each one used to put a raw English system error in an Arabic window.
+  The message now names the problem and, where there is one, the fix.
+
 ## 0.1.25 - 2026-12-13
 
 - The update check can no longer sit on "checking" for ever. A check that the updater library

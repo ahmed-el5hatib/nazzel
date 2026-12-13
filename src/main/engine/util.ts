@@ -46,6 +46,33 @@ export function uniquePath(target: string): string {
   return `${stem} (${Date.now()})${ext}`
 }
 
+/**
+ * Turn a file-system failure into something a person can act on. A raw
+ * "ENOENT: no such file or directory, open '/home/…/Downloads/x.mp4'" tells the
+ * user nothing about what to do, and the window is Arabic.
+ */
+export function friendlyFileError(message: string): string {
+  if (/\bENOENT\b|\bENOTDIR\b/.test(message)) {
+    return 'المجلد اللي بيتحفظ فيه الملفات مش موجود — اختار مجلد تاني من الإعدادات.'
+  }
+  if (/\bEACCES\b|\bEPERM\b/.test(message)) {
+    return 'البرنامج مش مسموح له يكتب في المجلد ده — اختار مجلد تاني من الإعدادات.'
+  }
+  if (/\bENOSPC\b/.test(message)) {
+    return 'مفيش مساحة كفاية على الجهاز — فضّي شوية مساحة وجرّب تاني.'
+  }
+  if (/\bENAMETOOLONG\b/.test(message)) {
+    return 'اسم الملف طويل أوي — جرّب اسم أقصر.'
+  }
+  if (/\bEBUSY\b/.test(message)) {
+    return 'الملف مفتوح في برنامج تاني — اقفله وجرّب تاني.'
+  }
+  if (/\bEROFS\b/.test(message)) {
+    return 'المكان ده للقراءة بس — اختار مجلد تاني من الإعدادات.'
+  }
+  return message
+}
+
 export function humanBytes(n: number | null | undefined): string {
   if (n === null || n === undefined || Number.isNaN(n)) return 'unknown'
   if (n < 1024) return `${Math.round(n)} B`
