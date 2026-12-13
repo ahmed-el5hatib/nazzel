@@ -52,6 +52,9 @@ const STATUS: Record<
 
 function JobRow({ job, onPause, onResume, onCancel, onRemove, onReveal, onTranscribe }: Props) {
   const { lang, t } = useI18n()
+  // A queue file written by another version can carry a status this window does
+  // not know. One unknown row must not take the whole window down with it.
+  const status = STATUS[job.status] ?? STATUS.error
   const progress = percent(job)
   const running = job.status === 'downloading' || job.status === 'probing' || job.status === 'processing'
   const paused = job.status === 'paused'
@@ -70,9 +73,9 @@ function JobRow({ job, onPause, onResume, onCancel, onRemove, onReveal, onTransc
           <span className="job-title" title={job.title}>
             {job.title || job.url}
           </span>
-          <span className={`pill ${STATUS[job.status].tone}`} title={job.status}>
-            <span className="pill-icon">{STATUS[job.status].icon}</span>
-            <span className="pill-ar">{t(...STATUS[job.status].label)}</span>
+          <span className={`pill ${status.tone}`} title={job.status}>
+            <span className="pill-icon">{status.icon}</span>
+            <span className="pill-ar">{t(...status.label)}</span>
           </span>
         </div>
         <div className="job-sub">

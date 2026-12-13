@@ -305,6 +305,14 @@ has no real one. The folder name is cleaned for Windows (no separators, no reser
 course called `CS 101: Intro/Networks` becomes `CS 101 Intro Networks`. A blank name still gets a
 folder, `محاضرات`, rather than dumping the files loose.
 
+### Typefaces
+
+The Arabic window is set in **Cairo**, which ships inside the app rather than being fetched from a
+font service, so it looks the same offline. The wordmark beside the logo is **Aref Ruqaa**, used
+there and nowhere else: Ruqaa is calligraphy and stops being readable at the sizes the rest of the
+interface uses. Both are SIL Open Font License. Noto Sans Arabic stays behind Cairo for any glyph
+it does not carry, and the English window keeps the system face.
+
 ## Interface language
 
 The window speaks Arabic and English. The **EN** button in the header switches, and the choice
