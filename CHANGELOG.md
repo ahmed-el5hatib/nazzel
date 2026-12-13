@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.24 - 2026-12-13
+
+- "Transcribe every finished download" now covers every download: a link taken from the
+  clipboard or handed over by the browser extension used to skip the switch entirely.
+- The whisper installer's archive filter is tested for both platforms, and the Windows archive
+  was checked against the real download: it keeps whisper-cli.exe and the libraries it loads.
+
 ## 0.1.23 - 2026-12-13
 
 - Updates are looked for again. The check was being started from the "new bridge token" action
