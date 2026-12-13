@@ -313,7 +313,12 @@ export default function App() {
             <div className="empty-text">
               <h3>{search.trim() ? 'No matching downloads' : filter === 'all' ? 'Nothing downloading yet' : 'Nothing here'}</h3>
               <p>
-                {search.trim() ? 'Try a different file name, host, or link.' : 'Paste a link above. Files are split across several connections; YouTube links show their formats first.'}
+                {search.trim()
+                  ? t('جرّب اسم ملف تاني، أو هوست تاني، أو لينك تاني.', 'Try a different file name, host, or link.')
+                  : t(
+                      'حط لينك فوق. الملفات بتتقسم على كذا اتصال، ولينكات الفيديو بتوريك الجودات الأول. ولو معاك صفحة فيها كذا ملف، افتح «صيّاد الميديا».',
+                      'Paste a link above. Files are split across several connections, and video links show their formats first. If you have a page with several files on it, open the media sniffer.'
+                    )}
               </p>
             </div>
           </div>

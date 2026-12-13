@@ -142,14 +142,23 @@ export default function JobRow({ job, onPause, onResume, onCancel, onRemove, onR
           <div className="bar-row">
             <div className="bar">
               <div
-                className={`bar-fill ${paused ? 'paused' : ''} ${job.totalBytes ? '' : 'indeterminate'}`}
+                className={`bar-fill ${paused ? 'paused' : ''} ${
+                  job.status === 'processing' || !job.totalBytes ? 'indeterminate' : ''
+                }`}
                 style={{ width: `${progress}%` }}
               />
             </div>
             <span className="bar-label">
-              {job.totalBytes
-                ? `${bytes(job.downloadedBytes)} / ${bytes(job.totalBytes)} · ${progress.toFixed(0)}%`
-                : t(`${bytes(job.downloadedBytes)} · الحجم مش معروف`, `${bytes(job.downloadedBytes)} · size unknown`)}
+              {job.status === 'processing'
+                ? job.transcribe
+                  ? t(
+                      'التفريغ بيشتغل على الجهاز دلوقتي — المحاضرة الطويلة بتاخد وقت أطول من التحميل',
+                      'Transcribing on this machine — a long recording takes longer than the download did'
+                    )
+                  : t('بيجهّز الملف…', 'Finishing the file…')
+                : job.totalBytes
+                  ? `${bytes(job.downloadedBytes)} / ${bytes(job.totalBytes)} · ${progress.toFixed(0)}%`
+                  : t(`${bytes(job.downloadedBytes)} · الحجم مش معروف`, `${bytes(job.downloadedBytes)} · size unknown`)}
             </span>
           </div>
         )}
