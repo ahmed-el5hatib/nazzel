@@ -168,9 +168,11 @@ export default function App() {
         <div className="topbar-right">
           <div className="tool-chips">
             <span className={`chip ${tools.ytdlp.available ? 'ok' : 'off'}`} title={tools.ytdlp.how ?? 'yt-dlp not found'}>
-              yt-dlp {tools.ytdlp.available ? 'ready' : 'missing'}
+              yt-dlp {tools.ytdlp.available ? t('جاهز', 'ready') : t('ناقص', 'missing')}
             </span>
-            <span className={`chip ${tools.ffmpeg.available ? 'ok' : 'off'}`}>ffmpeg {tools.ffmpeg.available ? 'ready' : 'missing'}</span>
+            <span className={`chip ${tools.ffmpeg.available ? 'ok' : 'off'}`}>
+              ffmpeg {tools.ffmpeg.available ? t('جاهز', 'ready') : t('ناقص', 'missing')}
+            </span>
           </div>
           <button
             className="icon-btn"
@@ -190,7 +192,7 @@ export default function App() {
             <GearIcon />
           </button>
           <button className="ghost small" onClick={() => setShowAbout(true)}>
-            About
+            {t('حول', 'About')}
           </button>
         </div>
       </header>
@@ -250,7 +252,7 @@ export default function App() {
           ytDlpReady={tools.ytdlp.available}
           ffmpegReady={tools.ffmpeg.available}
         />
-        <button className="ghost small bulk-button" onClick={() => setShowBulk(true)}>Add multiple links</button>
+        <button className="ghost small bulk-button" onClick={() => setShowBulk(true)}>{t('كذا لينك مع بعض', 'Add multiple links')}</button>
         {showBulk && <BulkDialog onAdd={add} onClose={() => setShowBulk(false)} />}
         {sniffUrl !== null && (
           <SnifferDialog
@@ -279,20 +281,20 @@ export default function App() {
         <div className="tabs">
           {(['all', 'active', 'done'] as Filter[]).map((key) => (
             <button key={key} className={`tab ${filter === key ? 'on' : ''}`} onClick={() => setFilter(key)}>
-              {key === 'all' ? 'All' : key === 'active' ? 'In progress' : 'Finished'}
+              {key === 'all' ? t('الكل', 'All') : key === 'active' ? t('بينزل', 'In progress') : t('خلص', 'Finished')}
               <span className="count">{counts[key]}</span>
             </button>
           ))}
         </div>
         <div className="toolbar-right">
-          <input type="search" className="history-search" aria-label="Search download history"
-            placeholder="Search downloads" value={search} onChange={(event) => setSearch(event.target.value)} />
+          <input type="search" className="history-search" aria-label={t('دوّر في التحميلات', 'Search download history')}
+            placeholder={t('دوّر في اللي نزّلته', 'Search downloads')} value={search} onChange={(event) => setSearch(event.target.value)} />
           {totalSpeed > 0 && <span className="total-speed">{speed(totalSpeed)}</span>}
           <button className="ghost small" onClick={() => setShowLogs((value) => !value)}>
-            {showLogs ? 'Hide log' : 'Log'}
+            {showLogs ? t('اقفل السجل', 'Hide log') : t('السجل', 'Log')}
           </button>
           <button className="ghost small" onClick={() => window.nazzel.clearFinished()}>
-            Clear finished
+            {t('نظّف اللي خلص', 'Clear finished')}
           </button>
           <button
             className="ghost small"
@@ -301,7 +303,7 @@ export default function App() {
               if (!result.ok) flash(result.reason ?? t('مش قادر يفتح الفولدر', 'The folder could not be opened'))
             }}
           >
-            Open folder
+            {t('افتح الفولدر', 'Open folder')}
           </button>
         </div>
       </section>
@@ -311,7 +313,13 @@ export default function App() {
           <div className="empty">
             <img className="mascot" src="./assets/mascot-sprint.webp" alt="" width={180} height={180} />
             <div className="empty-text">
-              <h3>{search.trim() ? 'No matching downloads' : filter === 'all' ? 'Nothing downloading yet' : 'Nothing here'}</h3>
+              <h3>
+                {search.trim()
+                  ? t('مفيش نتايج بالاسم ده', 'No matching downloads')
+                  : filter === 'all'
+                    ? t('لسه مفيش حاجة بتنزل', 'Nothing downloading yet')
+                    : t('مفيش حاجة هنا', 'Nothing here')}
+              </h3>
               <p>
                 {search.trim()
                   ? t('جرّب اسم ملف تاني، أو هوست تاني، أو لينك تاني.', 'Try a different file name, host, or link.')
@@ -346,9 +354,11 @@ export default function App() {
           <div className="done-strip">
             <img className="mascot" src="./assets/mascot-dive.webp" alt="" width={168} height={168} />
             <div className="done-text">
-              <strong>All caught up.</strong>
+              <strong>{t('خلصت كلها.', 'All caught up.')}</strong>
               <span>
-                {counts.done} {counts.done === 1 ? 'file' : 'files'} finished and saved.
+                {counts.done === 1
+                  ? t('ملف واحد خلص واتحفظ.', '1 file finished and saved.')
+                  : t(`${counts.done} ملفات خلصوا واتحفظوا.`, `${counts.done} files finished and saved.`)}
               </span>
             </div>
           </div>
@@ -372,11 +382,22 @@ export default function App() {
 
       <footer className="statusbar">
         <span>
-          {settings ? `Saving to ${settings.downloadDir}` : 'Loading…'}
+          {settings ? (
+            <>
+              {t('بيتحفظ في', 'Saving to')} <bdi dir="ltr">{settings.downloadDir}</bdi>
+            </>
+          ) : (
+            t('بيحمّل…', 'Loading…')
+          )}
           {portable ? ` · ${t('نسخة محمولة، بياناتها في', 'portable, data in')} ${portable}` : ''}
         </span>
         <span className="statusbar-right">
-          {settings ? `${settings.connections} connections · ${settings.maxConcurrent} at a time` : ''}
+          {settings
+            ? t(
+                `${settings.connections} اتصال · ${settings.maxConcurrent} في نفس الوقت`,
+                `${settings.connections} connections · ${settings.maxConcurrent} at a time`
+              )
+            : ''}
         </span>
       </footer>
 

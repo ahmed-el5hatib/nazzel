@@ -877,9 +877,17 @@ html[lang='ar'] .switch-hint,
 html[lang='ar'] .field-label,
 html[lang='ar'] .job-note,
 html[lang='ar'] .job-error,
-html[lang='ar'] .inline-error,
-html[lang='ar'] .empty,
 html[lang='ar'] .done-text {
+  direction: rtl;
+  text-align: right;
+}
+
+html[lang='ar'] .statusbar span {
+  direction: rtl;
+  unicode-bidi: isolate;
+}
+
+html[lang='ar'] .inline-error {
   direction: rtl;
   text-align: right;
 }
@@ -891,6 +899,22 @@ html[lang='ar'] .switch {
 
 /* The cards and section heads read right to left as well, so a heading is not
    left while the sentence under it is right. */
+/*
+ * The main window's rows: a tag like "3 ملف" or "1080p" sits inside an Arabic
+ * sentence, and a left-to-right paragraph puts the number on the wrong side of
+ * the word. These are leaf spans, so this changes the order inside them and
+ * never the row's layout.
+ */
+html[lang='ar'] .job-tag,
+html[lang='ar'] .pill-ar,
+html[lang='ar'] .job-done,
+html[lang='ar'] .job-start,
+html[lang='ar'] .bar-label,
+html[lang='ar'] .job-title {
+  direction: rtl;
+  unicode-bidi: isolate;
+}
+
 /* A file path is a path: left to right, even inside an Arabic card. */
 html[lang='ar'] .path-line {
   direction: ltr;

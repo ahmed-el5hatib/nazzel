@@ -279,14 +279,17 @@ export default function AddBar({ onAdd, onFetchFormats, onFetchPlaylist, onSniff
   const allChosen = playlist ? chosen.length === playlist.entries.length && !playlist.truncated : false
   const buttonLabel =
     busy && !video && !playlist
-      ? 'Checking…'
+      ? t('بنشوف…', 'Checking…')
       : playlistMode
-        ? `Add playlist (${playlist ? (allChosen ? playlist.count : chosen.length) : '…'})`
+        ? t(
+            `نزّل القائمة (${playlist ? (allChosen ? playlist.count : chosen.length) : '…'})`,
+            `Add playlist (${playlist ? (allChosen ? playlist.count : chosen.length) : '…'})`
+          )
         : isVideoPage
           ? mode === 'audio'
-            ? `Add audio (${AUDIO_LABEL[audioFormat]})`
-            : 'Add video'
-          : 'Add download'
+            ? t(`نزّل الصوت (${AUDIO_LABEL[audioFormat]})`, `Add audio (${AUDIO_LABEL[audioFormat]})`)
+            : t('نزّل الفيديو', 'Add video')
+          : t('نزّل', 'Add download')
 
   const canSubmit = playlistMode ? Boolean(playlist) && chosen.length > 0 : isVideoPage ? Boolean(video) : true
 
@@ -362,7 +365,7 @@ export default function AddBar({ onAdd, onFetchFormats, onFetchPlaylist, onSniff
             title="List every file on this page before downloading anything"
           >
             <SniffIcon />
-            Media sniffer
+            {t('صيّاد الميديا', 'Media sniffer')}
           </button>
         )}
       </div>
