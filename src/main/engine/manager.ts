@@ -62,6 +62,18 @@ const PERSIST_INTERVAL_MS = 1000
  * The download queue: owns every job, decides what runs, and reports changes
  * to whoever is listening (the window, in practice).
  */
+/** The states a job can be in. Anything else is treated as a failure. */
+const KNOWN_STATUS = new Set([
+  'queued',
+  'probing',
+  'downloading',
+  'paused',
+  'processing',
+  'completed',
+  'error',
+  'canceled'
+])
+
 export class DownloadManager extends EventEmitter {
   private jobs = new Map<string, Job>()
   private controls = new Map<string, Control>()
@@ -694,11 +706,15 @@ export class DownloadManager extends EventEmitter {
           // Anything that was mid-flight when the app closed is resumable, except
           // a job that was only transcribing: its download had already finished,
           // and resuming would fetch the whole file a second time.
-          status: ['downloading', 'probing'].includes(job.status)
-            ? 'paused'
-            : job.status === 'processing'
-              ? 'completed'
-              : job.status
+          status: !KNOWN_STATUS.has(job.status)
+            ? // A queue file from another version can name a state this build does
+              // not have. Keep the job, show it as failed, never drop it silently.
+              'error'
+            : ['downloading', 'probing'].includes(job.status)
+              ? 'paused'
+              : job.status === 'processing'
+                ? 'completed'
+                : job.status
         }
         if (restored.status === 'paused') {
           // It stopped because the app closed, not because anyone asked it to.

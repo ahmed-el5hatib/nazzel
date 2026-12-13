@@ -108,3 +108,22 @@ test('a queue file that cannot be read is kept aside, not overwritten', async ()
   assert.equal(kept.length, 1, 'the unreadable queue is moved aside where it can still be read')
   assert.equal(manager.list().length, 0, 'and the app still starts with an empty queue')
 })
+
+test('a job whose stored status this build does not know comes back as failed', async () => {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'nazzel-unknown-'))
+  await queueWith(dir, {
+    id: 'job-odd',
+    url: 'http://example.com/file.mp4',
+    kind: 'file',
+    status: 'retrying-somehow',
+    title: 'file.mp4',
+    host: 'example.com',
+    downloadedBytes: 10,
+    totalBytes: 100,
+    createdAt: Date.now() - 60_000
+  })
+  const manager = new DownloadManager(settings(dir), { ytdlp: null, ffmpeg: null, whisper: null }, dir)
+  const job = manager.get('job-odd')
+  assert.ok(job, 'the job is kept, not dropped')
+  assert.equal(job.status, 'error', 'an unknown state reads as a failure rather than crashing the row')
+})

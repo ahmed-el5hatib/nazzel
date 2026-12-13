@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.44 - 2026-12-13
+
+- A queue file that names a state this build does not have now keeps its job and shows it as
+  failed, instead of the row falling back at draw time alone. The window already stopped blanking
+  on an unknown state; this makes the state itself sane, so the tabs count it and the filters find
+  it. One more test covers it.
+
 ## 0.1.43 - 2026-12-13
 
 - The time column in the log panel follows the window now instead of the operating system's
