@@ -23,6 +23,9 @@ export const BUSY_JOB_STATUSES = ['queued', 'probing', 'downloading', 'processin
 export function friendlyUpdateError(err: Error | string | null | undefined): string {
   const message = err instanceof Error ? err.message : String(err ?? '')
   if (!message) return 'حصل خطأ مش معروف أثناء البحث عن تحديث.'
+  if (/timed out|timeout/i.test(message)) {
+    return 'السيرفر ماخدش وقت كفاية للرد — جرّب تحديث تاني بعد شوية.'
+  }
   if (/net::|ENOTFOUND|ETIMEDOUT|EAI_AGAIN|network|ECONN/i.test(message)) {
     return 'تعذّر الوصول للسيرفر — اتأكد من النت وجرّب تاني.'
   }

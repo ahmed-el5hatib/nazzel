@@ -27,6 +27,19 @@ export interface UpdateStatus {
   checkedAt: number | null
 }
 
+/** The slice of the updater library this file uses, so a test can stand in for it. */
+export interface UpdateBackend {
+  autoDownload: boolean
+  autoInstallOnAppQuit: boolean
+  allowDowngrade: boolean
+  allowPrerelease: boolean
+  logger: unknown
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  on(event: string, listener: (...args: any[]) => void): unknown
+  checkForUpdates(): Promise<unknown>
+  quitAndInstall(isSilent?: boolean, isForceRunAfter?: boolean): void
+}
+
 export interface UpdaterOptions {
   enabled: boolean
   currentVersion: string
@@ -38,6 +51,10 @@ export interface UpdaterOptions {
   firstCheckDelayMs?: number
   /** False in an unpackaged run, where there is no update feed to read. */
   canCheck?: () => boolean
+  /** How long one check may take before it is treated as stalled. */
+  checkTimeoutMs?: number
+  /** The updater library; a test passes a stand-in. */
+  backend?: UpdateBackend
 }
 
 const DEFAULT_INTERVAL_MS = 4 * 60 * 60 * 1000
@@ -54,6 +71,13 @@ export class Updater extends EventEmitter {
   private firstTimer: NodeJS.Timeout | null = null
   private readonly options: UpdaterOptions
   private started = false
+  /**
+   * True once a check has been given up on. The library can speak after that:
+   * a stalled attempt that finally reaches the network emits
+   * "checking-for-update" minutes later, and without this flag it would put the
+   * window back to "checking" with nothing behind it.
+   */
+  private abandoned = false
 
   constructor(options: UpdaterOptions) {
     super()
@@ -69,6 +93,10 @@ export class Updater extends EventEmitter {
     }
   }
 
+  private get backend(): UpdateBackend {
+    return this.options.backend ?? autoUpdater
+  }
+
   getStatus(): UpdateStatus {
     return { ...this.status }
   }
@@ -78,26 +106,39 @@ export class Updater extends EventEmitter {
     if (this.started) return
     this.started = true
 
-    autoUpdater.autoDownload = true
-    autoUpdater.autoInstallOnAppQuit = false
-    autoUpdater.allowDowngrade = false
-    autoUpdater.allowPrerelease = false
-    autoUpdater.logger = null
+    const backend = this.backend
+    backend.autoDownload = true
+    backend.autoInstallOnAppQuit = false
+    backend.allowDowngrade = false
+    backend.allowPrerelease = false
+    backend.logger = null
 
-    autoUpdater.on('checking-for-update', () => this.set({ state: 'checking', error: null }))
-    autoUpdater.on('update-available', (info: UpdateInfo) => {
-      this.set({ state: 'available', version: info.version, percent: 0, checkedAt: Date.now() })
+    backend.on('checking-for-update', () => {
+      if (this.abandoned) return
+      this.set({ state: 'checking', error: null })
     })
-    autoUpdater.on('update-not-available', () => {
-      this.set({ state: 'up-to-date', version: null, percent: null, checkedAt: Date.now() })
+    backend.on('update-available', (info: UpdateInfo) => {
+      this.abandoned = false
+      this.set({ state: 'available', version: info.version, percent: 0, checkedAt: Date.now(), error: null })
     })
-    autoUpdater.on('download-progress', (progress: ProgressInfo) => {
-      this.set({ state: 'downloading', percent: Math.max(0, Math.min(100, Math.round(progress.percent))) })
+    backend.on('update-not-available', () => {
+      this.abandoned = false
+      this.set({ state: 'up-to-date', version: null, percent: null, checkedAt: Date.now(), error: null })
     })
-    autoUpdater.on('update-downloaded', (info: UpdateInfo) => {
-      this.set({ state: 'ready', version: info.version, percent: 100 })
+    backend.on('download-progress', (progress: ProgressInfo) => {
+      this.abandoned = false
+      this.set({
+        state: 'downloading',
+        percent: Math.max(0, Math.min(100, Math.round(progress.percent))),
+        error: null
+      })
     })
-    autoUpdater.on('error', (err: Error) => {
+    backend.on('update-downloaded', (info: UpdateInfo) => {
+      this.abandoned = false
+      this.set({ state: 'ready', version: info.version, percent: 100, error: null })
+    })
+    backend.on('error', (err: Error) => {
+      this.abandoned = false
       this.set({ state: 'error', error: friendlyUpdateError(err), percent: null })
     })
 
@@ -127,11 +168,19 @@ export class Updater extends EventEmitter {
       this.set({ state: 'idle', error: null })
       return this.getStatus()
     }
+    this.abandoned = false
     try {
       this.set({ state: 'checking', error: null })
-      await withTimeout(autoUpdater.checkForUpdates(), CHECK_TIMEOUT_MS)
+      await withTimeout(this.backend.checkForUpdates(), this.options.checkTimeoutMs ?? CHECK_TIMEOUT_MS)
+      // The library can finish without saying anything at all: it declined to
+      // look, or it answered with nothing to show. Either way the window must
+      // not keep saying "checking" with nothing behind it.
+      if (this.status.state === 'checking') this.set({ state: 'idle', error: null })
     } catch (err) {
-      this.set({ state: 'error', error: friendlyUpdateError(err as Error) })
+      // Nothing more will be heard from this attempt as far as the window is
+      // concerned, so a late word from it is ignored until the next check.
+      this.abandoned = true
+      this.set({ state: 'error', error: friendlyUpdateError(err as Error), percent: null })
     }
     return this.getStatus()
   }
@@ -143,7 +192,7 @@ export class Updater extends EventEmitter {
   install(): { ok: boolean; reason?: string } {
     const verdict = canInstallNow(this.status.state, this.options.canInstall() ? 0 : 1)
     if (!verdict.ok) return verdict
-    setImmediate(() => autoUpdater.quitAndInstall(false, true))
+    setImmediate(() => this.backend.quitAndInstall(false, true))
     return { ok: true }
   }
 

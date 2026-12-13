@@ -101,3 +101,29 @@ test('a job that does not say either way follows the transcription switch', asyn
     await fs.rm(dir, { recursive: true, force: true })
   }
 })
+
+test('removing a job cleans its partial files out of its folder too', async () => {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'nazzel-sched4-'))
+  const manager = new DownloadManager(settings(dir), { ytdlp: null, ffmpeg: null, whisper: null }, dir)
+  try {
+    const job = manager.add({
+      url: 'https://example.com/lecture.mp4',
+      kind: 'file',
+      folder: 'Course',
+      startAt: Date.now() + 60_000
+    })
+    const folder = path.join(dir, 'Course')
+    await fs.mkdir(folder, { recursive: true })
+    const partial = path.join(folder, 'lecture.mp4.nzlpart')
+    await fs.writeFile(partial, 'half a file')
+    manager.remove(job.id)
+    await sleep(300)
+    await fs.stat(partial).then(
+      () => assert.fail('the partial file inside the course folder was left behind'),
+      () => {}
+    )
+  } finally {
+    manager.shutdown()
+    await fs.rm(dir, { recursive: true, force: true })
+  }
+})
