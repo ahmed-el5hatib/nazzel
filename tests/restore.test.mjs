@@ -99,3 +99,12 @@ test('a finished job read back from disk carries no explanation', async () => {
     await fs.rm(dir, { recursive: true, force: true })
   }
 })
+
+test('a queue file that cannot be read is kept aside, not overwritten', async () => {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'nazzel-broken-'))
+  await fs.writeFile(path.join(dir, 'queue.json'), '{"jobs": [ {"id": "job-1"')
+  const manager = new DownloadManager(settings(dir), { ytdlp: null, ffmpeg: null, whisper: null }, dir)
+  const kept = (await fs.readdir(dir)).filter((name) => name.startsWith('queue.json.broken-'))
+  assert.equal(kept.length, 1, 'the unreadable queue is moved aside where it can still be read')
+  assert.equal(manager.list().length, 0, 'and the app still starts with an empty queue')
+})

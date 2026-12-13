@@ -721,7 +721,14 @@ export class DownloadManager extends EventEmitter {
         this.jobs.set(restored.id, restored)
       }
     } catch {
-      /* a corrupt queue file just means an empty queue */
+      // A queue file that cannot be read is not thrown away. The next save
+      // would overwrite it, and it may be the only copy of what someone had
+      // queued, so it is moved aside where it can still be looked at.
+      try {
+        fs.renameSync(this.statePath, `${this.statePath}.broken-${Date.now()}`)
+      } catch {
+        /* nothing to keep */
+      }
     }
   }
 }
