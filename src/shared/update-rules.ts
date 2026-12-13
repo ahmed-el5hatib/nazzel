@@ -48,6 +48,18 @@ export function friendlyUpdateError(err: Error | string | null | undefined): str
   return message
 }
 
+/**
+ * A check that finished without reporting anything. The library can do that
+ * when it declines to look or when its answer is lost, and the window used to
+ * simply go quiet, which reads as "nothing to see" rather than "no answer".
+ */
+export function checkWithoutAnswer(): string {
+  return bi(
+    'البرنامج ماقدرش يتأكد إن فيه تحديث — جرّب "اتأكد من التحديث" تاني بعد شوية.',
+    'The app could not confirm whether there is an update - try "Check now" again in a while.'
+  )
+}
+
 export function canInstallNow(state: UpdateState, busyJobs: number): { ok: boolean; reason?: string } {
   if (state !== 'ready') return { ok: false, reason: 'There is no downloaded update to install yet.' }
   if (busyJobs > 0) {

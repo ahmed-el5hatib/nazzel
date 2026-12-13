@@ -1,6 +1,6 @@
 import { EventEmitter } from 'node:events'
 import { autoUpdater, type ProgressInfo, type UpdateInfo } from 'electron-updater'
-import { canInstallNow, friendlyUpdateError, type UpdateState } from '../../shared/update-rules.js'
+import { canInstallNow, checkWithoutAnswer, friendlyUpdateError, type UpdateState } from '../../shared/update-rules.js'
 
 /**
  * App updates.
@@ -174,8 +174,11 @@ export class Updater extends EventEmitter {
       await withTimeout(this.backend.checkForUpdates(), this.options.checkTimeoutMs ?? CHECK_TIMEOUT_MS)
       // The library can finish without saying anything at all: it declined to
       // look, or it answered with nothing to show. Either way the window must
-      // not keep saying "checking" with nothing behind it.
-      if (this.status.state === 'checking') this.set({ state: 'idle', error: null })
+      // not keep saying "checking" with nothing behind it, and a person who
+      // pressed "check now" deserves an answer rather than silence.
+      if (this.status.state === 'checking') {
+        this.set({ state: 'error', error: checkWithoutAnswer(), percent: null })
+      }
     } catch (err) {
       // Nothing more will be heard from this attempt as far as the window is
       // concerned, so a late word from it is ignored until the next check.

@@ -3,6 +3,7 @@ import type { BridgeStatus, ExtensionInfo, Settings, UpdateStatus } from '../lib
 import type { ToolState } from '../lib/app-types'
 import { bytes } from '../lib/format'
 import { TRANSCRIBE_MODELS, type TranscribeModel } from '../../../shared/transcribe'
+import { localize } from '../lib/i18n'
 
 interface Props {
   settings: Settings
@@ -462,7 +463,8 @@ function updateLabel(update: UpdateStatus | null): string {
     case 'ready':
       return `Version ${update.version} is downloaded and ready. It will not restart while a download is running.`
     case 'error':
-      return update.error ?? 'Something went wrong while checking'
+      // The card is English, and engine messages carry both languages.
+      return update.error ? localize(update.error, 'en') : 'Something went wrong while checking'
     default:
       return ''
   }

@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.1.30 - 2026-12-13
+
+- An update check that finishes without an answer now says so. It used to leave the card quiet, so
+  a person who pressed "Check now" got nothing back at all. The card now says the app could not
+  confirm whether there is an update, and to try again in a while.
+- The Updates card is English, and the messages the engine raises carry both languages. It was
+  showing the whole bilingual string, Arabic half and separator included; it now shows its own
+  language.
+
 ## 0.1.29 - 2026-12-13
 
 - A download that stopped because the app closed now says so. It came back as a paused row that
