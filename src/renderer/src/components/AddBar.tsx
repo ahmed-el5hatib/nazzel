@@ -14,7 +14,7 @@ import {
   type AudioFormat,
   type PlaylistSummary
 } from '../../../shared/video-plan'
-import { CaptionsIcon, ClockIcon, ListIcon, MusicIcon, VideoIcon } from './Icons'
+import { CaptionsIcon, ClockIcon, ListIcon, MusicIcon, SniffIcon, VideoIcon } from './Icons'
 
 export const VIDEO_URL = { test: (value: string) => isVideoUrl(value) }
 
@@ -39,6 +39,8 @@ interface Props {
   onAdd: (input: AddPayload) => Promise<void>
   onFetchFormats: (url: string) => Promise<VideoInfo>
   onFetchPlaylist: (url: string) => Promise<PlaylistSummary>
+  /** Opens the sniffer for whatever is in the box; a page, not a single file. */
+  onSniff: (url: string) => void
   ytDlpReady: boolean
   ffmpegReady: boolean
 }
@@ -49,7 +51,7 @@ const AUDIO_LABEL: Record<AudioFormat, string> = {
   native: 'الأصلي'
 }
 
-export default function AddBar({ onAdd, onFetchFormats, onFetchPlaylist, ytDlpReady, ffmpegReady }: Props) {
+export default function AddBar({ onAdd, onFetchFormats, onFetchPlaylist, onSniff, ytDlpReady, ffmpegReady }: Props) {
   // Empty means start now, which is what almost every download wants.
   const [startAt, setStartAt] = useState('')
   function startAtMs(): number | null {
@@ -281,6 +283,18 @@ export default function AddBar({ onAdd, onFetchFormats, onFetchPlaylist, ytDlpRe
         >
           {buttonLabel}
         </button>
+        {!isVideoPage && (
+          <button
+            type="button"
+            className="ghost small sniff-open"
+            onClick={() => onSniff(url.trim())}
+            disabled={busy || !url.trim()}
+            title="List every file on this page before downloading anything"
+          >
+            <SniffIcon />
+            Media sniffer
+          </button>
+        )}
       </div>
 
       {isVideoPage && video && !playlistMode && (

@@ -250,6 +250,25 @@ with the All, In progress, and Finished tabs, and clearing the search restores t
 
 ![History search](docs/screenshots/2-history-search.webp)
 
+## Media sniffer
+
+A page can have a dozen files on it and no download button worth clicking. Paste the page
+address and press **Media sniffer** beside the Add bar: Nazzel reads the page and lists every
+file on it that it can save - video, audio, images, PDFs, documents, archives and installers.
+
+![The media sniffer listing everything on a page](docs/screenshots/light-sniffer.webp)
+
+Everything is ticked to begin with, each row can be unticked, and the button counts what will
+be queued before anything is fetched. Only known file types are listed, so a link to another
+page can never end up in your folder as an HTML file. Relative links are resolved against the
+page's own address, including after a redirect, and a link that is already a single file comes
+back as that one file.
+
+It reads the markup: anchors, images (including `srcset` and lazy-loaded ones), video and audio
+tags, poster images, social preview metadata and enclosure links. A page that builds itself
+with JavaScript has nothing in its markup to read, and the dialog says so rather than showing
+an empty list and leaving you to wonder.
+
 ## Speed limits
 
 In **Settings → Download speed limits**, set a shared global cap for direct HTTP/HTTPS

@@ -5,6 +5,7 @@ import type { PlaylistSummary } from '../../shared/video-plan'
 import type { AddPayload } from './components/AddBar'
 import AddBar from './components/AddBar'
 import BulkDialog from './components/BulkDialog'
+import SnifferDialog from './components/SnifferDialog'
 import { matchesHistory } from '../../shared/bulk-links'
 import JobRow from './components/JobRow'
 import SettingsDialog from './components/SettingsDialog'
@@ -36,6 +37,7 @@ export default function App() {
   const [filter, setFilter] = useState<Filter>('all')
   const [search, setSearch] = useState('')
   const [showBulk, setShowBulk] = useState(false)
+  const [sniffUrl, setSniffUrl] = useState<string | null>(null)
   const [showSettings, setShowSettings] = useState(false)
   const [showAbout, setShowAbout] = useState(false)
   const [installing, setInstalling] = useState<{ tool: string; received: number; total: number | null } | null>(null)
@@ -223,11 +225,21 @@ export default function App() {
           onAdd={add}
           onFetchFormats={fetchFormats}
           onFetchPlaylist={fetchPlaylist}
+          onSniff={(url) => setSniffUrl(url)}
           ytDlpReady={tools.ytdlp.available}
           ffmpegReady={tools.ffmpeg.available}
         />
         <button className="ghost small bulk-button" onClick={() => setShowBulk(true)}>Add multiple links</button>
         {showBulk && <BulkDialog onAdd={add} onClose={() => setShowBulk(false)} />}
+        {sniffUrl !== null && (
+          <SnifferDialog
+            initialUrl={sniffUrl}
+            onQueue={async (items) => {
+              for (const item of items) await add({ url: item.url, kind: 'file' })
+            }}
+            onClose={() => setSniffUrl(null)}
+          />
+        )}
         {!tools.ytdlp.available && (
           <div className="banner">
             yt-dlp is not installed yet, so YouTube links will download as ordinary files. Open{' '}

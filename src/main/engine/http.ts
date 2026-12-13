@@ -2,6 +2,11 @@ import http from 'node:http'
 import https from 'node:https'
 import type { IncomingMessage } from 'node:http'
 
+/** A response that also knows the address it finally came from, after redirects. */
+export interface HttpResponse extends IncomingMessage {
+  finalUrl: string
+}
+
 export const USER_AGENT =
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) ' +
   'Chrome/131.0.0.0 Safari/537.36 Nazzel/0.1'
@@ -22,7 +27,7 @@ export function httpRequest(
   rawUrl: string,
   options: RequestOptions = {},
   redirectsLeft = options.maxRedirects ?? 5
-): Promise<IncomingMessage> {
+): Promise<HttpResponse> {
   const { headers = {}, timeoutMs = 30_000, method = 'GET' } = options
 
   return new Promise((resolve, reject) => {
@@ -62,7 +67,11 @@ export function httpRequest(
           httpRequest(next, options, redirectsLeft - 1).then(resolve, reject)
           return
         }
-        resolve(res)
+        // The caller needs the final address to resolve the page's relative
+        // links: a redirect to another host would otherwise point every link at
+        // the wrong site.
+        ;(res as HttpResponse).finalUrl = url.toString()
+        resolve(res as HttpResponse)
       }
     )
 

@@ -1,5 +1,14 @@
 import { contextBridge, ipcRenderer } from 'electron'
-import type { AppState, Job, PlaylistSummary, Settings, ToolProgress, ToolState, VideoInfo } from '../shared/ipc.js'
+import type {
+  AppState,
+  Job,
+  PlaylistSummary,
+  Settings,
+  SniffResult,
+  ToolProgress,
+  ToolState,
+  VideoInfo
+} from '../shared/ipc.js'
 
 export type { AppState, ToolState }
 
@@ -28,6 +37,7 @@ const api = {
     ipcRenderer.invoke('nazzel:set-start-at', id, startAt),
   listFormats: (url: string): Promise<VideoInfo> => ipcRenderer.invoke('nazzel:list-formats', url),
   listPlaylist: (url: string): Promise<PlaylistSummary> => ipcRenderer.invoke('nazzel:list-playlist', url),
+  sniff: (url: string): Promise<SniffResult> => ipcRenderer.invoke('nazzel:sniff', url),
   pause: (id: string) => ipcRenderer.invoke('nazzel:pause', id),
   resume: (id: string) => ipcRenderer.invoke('nazzel:resume', id),
   cancel: (id: string) => ipcRenderer.invoke('nazzel:cancel', id),
