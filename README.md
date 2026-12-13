@@ -308,9 +308,11 @@ folder, `محاضرات`, rather than dumping the files loose.
 ## Interface language
 
 The window speaks Arabic and English. The **EN** button in the header switches, and the choice
-is remembered. Everything the interface says is in both languages, including the errors the
-download engine raises, so a link that needs yt-dlp or a page that answers 404 says so in the
-language you are reading.
+is remembered. Every screen, dialog, button, tooltip and message is written in both languages,
+including the errors the download engine raises, so a link that needs yt-dlp or a page that
+answers 404 says so in the language you are reading. The one thing that stays as it is, in both
+windows, is the raw output of yt-dlp and ffmpeg in the log panel: it is the tools' own words and
+it is what makes a log worth reading when something breaks.
 
 ![The English interface](docs/screenshots/light-english.webp)
 

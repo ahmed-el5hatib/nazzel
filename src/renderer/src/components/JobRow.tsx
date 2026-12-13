@@ -170,7 +170,7 @@ function JobRow({ job, onPause, onResume, onCancel, onRemove, onReveal, onTransc
         {running && <span className="job-speed">{speed(job.speed) || '…'}</span>}
         {running && <span className="job-eta">{eta(job.etaSeconds)}</span>}
         {job.status === 'queued' && job.startAt && job.startAt > Date.now() && (
-          <span className="job-start" title="Scheduled start">
+          <span className="job-start" title={t('وقت بداية محدّد', 'Scheduled start')}>
             بيبدأ {new Date(job.startAt).toLocaleString()}
           </span>
         )}
@@ -194,27 +194,27 @@ function JobRow({ job, onPause, onResume, onCancel, onRemove, onReveal, onTransc
 
       <div className="job-actions">
         {running && (
-          <button className="icon-btn" title="Pause" onClick={() => onPause(job.id)}>
+          <button className="icon-btn" title={t('وقّف مؤقتًا', 'Pause')} onClick={() => onPause(job.id)}>
             <PauseIcon />
           </button>
         )}
         {(paused || failed) && (
-          <button className="icon-btn" title={failed ? 'Retry' : 'Resume'} onClick={() => onResume(job.id)}>
+          <button className="icon-btn" title={failed ? t('جرّب تاني', 'Retry') : t('كمّل', 'Resume')} onClick={() => onResume(job.id)}>
             {failed ? <RetryIcon /> : <PlayIcon />}
           </button>
         )}
         {job.status === 'completed' && (
-          <button className="icon-btn" title="Show in folder" onClick={() => onReveal(job.id)}>
+          <button className="icon-btn" title={t('وريه في الفولدر', 'Show in folder')} onClick={() => onReveal(job.id)}>
             <FolderIcon />
           </button>
         )}
         {running && (
-          <button className="icon-btn danger" title="Cancel" onClick={() => onCancel(job.id)}>
+          <button className="icon-btn danger" title={t('اقفل التحميل', 'Cancel')} onClick={() => onCancel(job.id)}>
             <TrashIcon />
           </button>
         )}
         {!running && (
-          <button className="icon-btn" title="Remove" onClick={() => onRemove(job.id)}>
+          <button className="icon-btn" title={t('شيل من القائمة', 'Remove')} onClick={() => onRemove(job.id)}>
             <TrashIcon />
           </button>
         )}

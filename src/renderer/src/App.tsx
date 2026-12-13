@@ -216,7 +216,7 @@ export default function App() {
           </div>
           <button
             className="icon-btn"
-            title={theme === 'light' ? 'Switch to dark' : 'Switch to light'}
+            title={theme === 'light' ? t('حوّل للغامق', 'Switch to dark') : t('حوّل للفاتح', 'Switch to light')}
             onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')}
           >
             {theme === 'light' ? <MoonIcon /> : <SunIcon />}
@@ -228,7 +228,7 @@ export default function App() {
           >
             {lang === 'ar' ? 'EN' : 'ع'}
           </button>
-          <button className="icon-btn" title="Settings" onClick={() => setShowSettings(true)}>
+          <button className="icon-btn" title={t('الإعدادات', 'Settings')} onClick={() => setShowSettings(true)}>
             <GearIcon />
           </button>
           <button className="ghost small" onClick={() => setShowAbout(true)}>
@@ -440,7 +440,7 @@ export default function App() {
           <div className="dialog narrow" onClick={(event) => event.stopPropagation()}>
             <header className="dialog-head">
               <h2>{t(`فيه نسخة جديدة ${updatePopup.version}`, `Version ${updatePopup.version} is available`)}</h2>
-              <button className="icon-btn" onClick={() => setUpdatePopup(null)} title="Close">
+              <button className="icon-btn" onClick={() => setUpdatePopup(null)} title={t('اقفل', 'Close')}>
                 X
               </button>
             </header>

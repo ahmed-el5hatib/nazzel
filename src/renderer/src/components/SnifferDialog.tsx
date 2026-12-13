@@ -6,23 +6,23 @@ import { localize, useI18n } from '../lib/i18n'
 
 const KIND_ORDER: MediaKind[] = ['video', 'audio', 'image', 'pdf', 'document', 'archive']
 
-const KIND_LABEL: Record<MediaKind, string> = {
-  video: 'Video',
-  audio: 'Audio',
-  image: 'Images',
-  pdf: 'PDF',
-  document: 'Documents',
-  archive: 'Archives and installers'
+const KIND_LABEL: Record<MediaKind, [string, string]> = {
+  video: ['فيديو', 'Video'],
+  audio: ['صوت', 'Audio'],
+  image: ['صور', 'Images'],
+  pdf: ['PDF', 'PDF'],
+  document: ['مستندات', 'Documents'],
+  archive: ['أرشيف وبرامج تثبيت', 'Archives and installers']
 }
 
 /** One row of something still reads as one, not as "1 documents". */
-const KIND_ONE: Record<MediaKind, string> = {
-  video: 'video',
-  audio: 'audio',
-  image: 'image',
-  pdf: 'PDF',
-  document: 'document',
-  archive: 'archive or installer'
+const KIND_ONE: Record<MediaKind, [string, string]> = {
+  video: ['فيديو', 'video'],
+  audio: ['صوت', 'audio'],
+  image: ['صورة', 'image'],
+  pdf: ['PDF', 'PDF'],
+  document: ['مستند', 'document'],
+  archive: ['أرشيف أو برنامج تثبيت', 'archive or installer']
 }
 
 interface Props {
@@ -94,7 +94,11 @@ export default function SnifferDialog({ initialUrl, onQueue, onClose }: Props) {
     setNote(null)
     try {
       await onQueue(selected, result?.finalUrl ?? target)
-      setNote(`${selected.length} added to the queue`)
+      setNote(
+        selected.length === 1
+          ? t('ملف واحد دخل الطابور.', '1 file added to the queue')
+          : t(`${selected.length} ملفات دخلوا الطابور.`, `${selected.length} files added to the queue`)
+      )
       setChosen([])
     } catch (err) {
       setError(localize(err instanceof Error ? err.message : String(err), lang))
@@ -103,8 +107,14 @@ export default function SnifferDialog({ initialUrl, onQueue, onClose }: Props) {
     }
   }
 
+  const kindWord = (kind: MediaKind, count: number) => {
+    const one = KIND_ONE[kind]
+    const many = KIND_LABEL[kind]
+    return count === 1 ? t(one[0], one[1]) : t(many[0], many[1].toLowerCase())
+  }
+
   const summary = KIND_ORDER.filter((kind) => counts[kind] > 0)
-    .map((kind) => `${counts[kind]} ${counts[kind] === 1 ? KIND_ONE[kind] : KIND_LABEL[kind].toLowerCase()}`)
+    .map((kind) => `${counts[kind]} ${kindWord(kind, counts[kind])}`)
     .join(' · ')
 
   return (
@@ -123,9 +133,14 @@ export default function SnifferDialog({ initialUrl, onQueue, onClose }: Props) {
       >
         <header className="dialog-head">
           <h2 id="sniffer-title">
-            <SniffIcon /> Media sniffer <span className="muted">· صيّاد الميديا</span>
+            <SniffIcon /> {t('صيّاد الميديا', 'Media sniffer')}
           </h2>
-          <button className="icon-btn" aria-label="Close" disabled={busy || queuing} onClick={onClose}>
+          <button
+            className="icon-btn"
+            aria-label={t('اقفل', 'Close')}
+            disabled={busy || queuing}
+            onClick={onClose}
+          >
             ×
           </button>
         </header>
@@ -143,22 +158,25 @@ export default function SnifferDialog({ initialUrl, onQueue, onClose }: Props) {
               value={target}
               spellCheck={false}
               autoFocus
-              placeholder="Paste the page address"
+              placeholder={t('الزق عنوان الصفحة', 'Paste the page address')}
               onChange={(event) => setTarget(event.target.value)}
             />
             <button className="primary small" type="submit" disabled={busy || !target.trim()}>
-              {busy ? 'Reading…' : 'Read page'}
+              {busy ? t('بيقرا…', 'Reading…') : t('اقرا الصفحة', 'Read page')}
             </button>
           </form>
 
           <p className="muted">
-            Nazzel reads the page and lists the files on it. Nothing is downloaded until you pick it.
+            {t(
+              'نزّل بيقرا الصفحة ويوريك الملفات اللي فيها. مفيش حاجة بتتنزّل غير لما تختارها.',
+              'Nazzel reads the page and lists the files on it. Nothing is downloaded until you pick it.'
+            )}
           </p>
 
           {result && (
             <div className="sniff-summary">
               {result.title ? <strong className="sniff-page-title">{result.title}</strong> : null}
-              <span className="muted">{summary || 'No files found'}</span>
+              <span className="muted">{summary || t('مفيش ملفات', 'No files found')}</span>
             </div>
           )}
 
@@ -170,10 +188,10 @@ export default function SnifferDialog({ initialUrl, onQueue, onClose }: Props) {
                   checked={allChosen}
                   onChange={() => setChosen(allChosen ? [] : items.map((item) => item.url))}
                 />
-                Everything on the page
+                {t('كل اللي في الصفحة', 'Everything on the page')}
               </label>
               <span className="muted">
-                {selected.length} of {items.length} chosen
+                {t(`مختار ${selected.length} من ${items.length}`, `${selected.length} of ${items.length} chosen`)}
               </span>
             </div>
           )}
@@ -183,7 +201,7 @@ export default function SnifferDialog({ initialUrl, onQueue, onClose }: Props) {
               {KIND_ORDER.filter((kind) => counts[kind] > 0).map((kind) => (
                 <li key={kind} className="sniff-group">
                   <div className="sniff-group-head">
-                    {KIND_LABEL[kind]} <span className="muted">{counts[kind]}</span>
+                    {t(KIND_LABEL[kind][0], KIND_LABEL[kind][1])} <span className="muted">{counts[kind]}</span>
                   </div>
                   <ul>
                     {items
@@ -221,7 +239,12 @@ export default function SnifferDialog({ initialUrl, onQueue, onClose }: Props) {
           )}
 
           {result?.truncated && (
-            <p className="muted">The page was very long, so only its first part was read.</p>
+            <p className="muted">
+              {t(
+                'الصفحة طويلة أوي، فقرينا أولها بس.',
+                'The page was very long, so only its first part was read.'
+              )}
+            </p>
           )}
 
           {note && <p role="status">{note}</p>}
@@ -230,14 +253,16 @@ export default function SnifferDialog({ initialUrl, onQueue, onClose }: Props) {
 
         <div className="dialog-foot">
           <button className="ghost" onClick={onClose} disabled={queuing}>
-            Close
+            {t('اقفل', 'Close')}
           </button>
           <button className="primary" onClick={() => void queue()} disabled={queuing || selected.length === 0}>
             {queuing
-              ? 'Queuing…'
+              ? t('بيتحط في الطابور…', 'Queuing…')
               : selected.length === 0
-                ? 'Queue'
-                : `Queue ${selected.length} ${selected.length === 1 ? 'file' : 'files'}`}
+                ? t('حط في الطابور', 'Queue')
+                : selected.length === 1
+                  ? t('حط ملف واحد في الطابور', 'Queue 1 file')
+                  : t(`حط ${selected.length} ملفات في الطابور`, `Queue ${selected.length} files`)}
           </button>
         </div>
       </div>
