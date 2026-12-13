@@ -121,11 +121,13 @@ export default function App() {
       try {
         await window.nazzel.add(input)
       } catch (err) {
-        flash(err instanceof Error ? err.message : String(err))
+        // The message comes from the main process: it may carry both languages and
+        // the IPC wrapper. Show the half this window speaks, without the wrapper.
+        flash(localize(err instanceof Error ? err.message : String(err), lang))
         throw err
       }
     },
-    [flash]
+    [flash, lang]
   )
 
   const fetchFormats = useCallback(async (url: string): Promise<VideoInfo> => window.nazzel.listFormats(url), [])
