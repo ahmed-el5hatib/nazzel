@@ -12,6 +12,7 @@ import { isVideoUrl } from '../../shared/video-hosts.js'
 import type { DownloadPlan } from '../../shared/video-plan.js'
 import type { Job, JobKind, ProgressUpdate, Settings } from './types.js'
 import { hostOf } from './util.js'
+import { bi } from '../../shared/i18n-error.js'
 
 export interface AddInput {
   url: string
@@ -390,8 +391,10 @@ export class DownloadManager extends EventEmitter {
   private async runVideo(job: Job, control: Control): Promise<void> {
     if (!this.tools.ytdlp) {
       throw new Error(
-        'yt-dlp مش موجود، والرابط ده صفحة فيديو مش ملف — مينفعش ينزل بالتحميل العادي. ' +
-          'ثبّته من Settings (زرار Install جنب yt-dlp) وبعدين جرّب تاني.'
+        bi(
+          'yt-dlp مش موجود، والرابط ده صفحة فيديو مش ملف — مينفعش ينزل بالتحميل العادي. ثبّته من Settings (زرار Install جنب yt-dlp) وبعدين جرّب تاني.',
+          'yt-dlp is not installed, and this link is a video page rather than a file, so the plain downloader cannot fetch it. Install it in Settings and try again.'
+        )
       )
     }
     job.status = 'downloading'
@@ -436,11 +439,14 @@ export class DownloadManager extends EventEmitter {
     const mediaFiles = result.filePaths.filter((file) => !/\.(html?|mhtml)$/i.test(file))
     if (result.filePaths.length > 0 && mediaFiles.length === 0) {
       throw new Error(
-        'yt-dlp نزّل صفحة ويب بدل الفيديو. الفيديو ده غالباً محتاج كوكيز أو مش متاح من الشبكة دي.'
+        bi(
+          'yt-dlp نزّل صفحة ويب بدل الفيديو. الفيديو ده غالباً محتاج كوكيز أو مش متاح من الشبكة دي.',
+          'yt-dlp saved a web page instead of the video. It probably needs cookies, or is not available from this network.'
+        )
       )
     }
     if (mediaFiles.length === 0) {
-      throw new Error('yt-dlp خلص من غير ما ينزّل أي ملف. جرّب تاني، ولو اتكرر شغّل "Use browser cookies".')
+      throw new Error(bi('yt-dlp خلص من غير ما ينزّل أي ملف. جرّب تاني، ولو اتكرر شغّل "Use browser cookies".', 'yt-dlp finished without saving a file. Try again, and if it repeats turn on "Use browser cookies".'))
     }
 
     job.status = 'completed'
@@ -474,13 +480,13 @@ export class DownloadManager extends EventEmitter {
     const media = job.filePath
     if (!media) return
     if (!canTranscribe(media)) {
-      job.transcriptWarning = 'الملف ده مش صوت ولا فيديو، فمفيش تفريغ يتعمل.'
+      job.transcriptWarning = bi('الملف ده مش صوت ولا فيديو، فمفيش تفريغ يتعمل.', 'This file is not audio or video, so there is nothing to transcribe.')
       this.emitJobs(true)
       return
     }
     const whisper = this.tools.whisper
     if (!whisper) {
-      job.transcriptWarning = 'التفريغ محتاج whisper، ولسه مش متثبّت — ثبّته من Settings.'
+      job.transcriptWarning = bi('التفريغ محتاج whisper، ولسه مش متثبّت — ثبّته من Settings.', 'Transcription needs whisper, which is not installed yet — install it in Settings.')
       this.emitJobs(true)
       return
     }
@@ -498,7 +504,10 @@ export class DownloadManager extends EventEmitter {
       })
       job.transcriptFiles = [result.srt, result.txt]
       job.transcriptWarning = result.degenerate
-        ? 'التفريغ طلع مكرر ومش مفهوم — الصوت مش واضح، والملفات اللي طلعت مش تنفع.'
+        ? bi(
+            'التفريغ طلع مكرر ومش مفهوم — الصوت مش واضح، والملفات اللي طلعت مش تنفع.',
+            'The transcript came back as one repeated phrase — the audio is not clear, and the files are not usable.'
+          )
         : null
       this.log(job.id, `transcript: ${path.basename(result.srt)}, ${path.basename(result.txt)}`)
     } catch (err) {

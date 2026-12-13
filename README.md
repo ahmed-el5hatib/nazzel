@@ -301,6 +301,15 @@ has no real one. The folder name is cleaned for Windows (no separators, no reser
 course called `CS 101: Intro/Networks` becomes `CS 101 Intro Networks`. A blank name still gets a
 folder, `محاضرات`, rather than dumping the files loose.
 
+## Interface language
+
+The window speaks Arabic and English. The **EN** button in the header switches, and the choice
+is remembered. Everything the interface says is in both languages, including the errors the
+download engine raises, so a link that needs yt-dlp or a page that answers 404 says so in the
+language you are reading.
+
+![The English interface](docs/screenshots/light-english.webp)
+
 ## Speed limits
 
 In **Settings → Download speed limits**, set a shared global cap for direct HTTP/HTTPS

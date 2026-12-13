@@ -1824,3 +1824,7 @@ select {
 .lecture-row .course-input {
   max-width: 260px;
 }
+
+.lecture-row .opt-label {
+  white-space: nowrap;
+}

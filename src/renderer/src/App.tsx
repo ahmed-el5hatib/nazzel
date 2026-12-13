@@ -11,6 +11,7 @@ import JobRow from './components/JobRow'
 import SettingsDialog from './components/SettingsDialog'
 import AboutDialog from './components/AboutDialog'
 import { GearIcon, MoonIcon, SunIcon } from './components/Icons'
+import { useI18n } from './lib/i18n'
 import { bytes, speed } from './lib/format'
 
 type Filter = 'all' | 'active' | 'done'
@@ -22,6 +23,7 @@ const EMPTY_TOOLS: ToolState = {
 }
 
 export default function App() {
+  const { lang, setLang, t } = useI18n()
   const [jobs, setJobs] = useState<Job[]>([])
   const [settings, setSettings] = useState<Settings | null>(null)
   const [tools, setTools] = useState<ToolState>(EMPTY_TOOLS)
@@ -175,6 +177,13 @@ export default function App() {
           >
             {theme === 'light' ? <MoonIcon /> : <SunIcon />}
           </button>
+          <button
+            className="icon-btn lang-btn"
+            title={t('English', 'العربية')}
+            onClick={() => setLang(lang === 'ar' ? 'en' : 'ar')}
+          >
+            {lang === 'ar' ? 'EN' : 'ع'}
+          </button>
           <button className="icon-btn" title="Settings" onClick={() => setShowSettings(true)}>
             <GearIcon />
           </button>
@@ -193,13 +202,22 @@ export default function App() {
         }) && (
           <div className="update-banner" role="status">
             <div className="update-banner-text">
-              <strong>فيه نسخة جديدة {update.version}</strong>
+              <strong>{t(`فيه نسخة جديدة ${update.version}`, `Version ${update.version} is available`)}</strong>
               <span>
                 {update.state === 'ready'
                   ? busyJobs > 0
-                    ? 'التحديث جاهز، وهيتثبّت أول ما التحميل الحالي يخلص.'
-                    : 'التحديث جاهز — اضغط تحديث والبرنامج هيفتح تاني على النسخة الجديدة.'
-                  : `بيتنزّل في الخلفية… ${update.percent ?? 0}%`}
+                    ? t(
+                        'التحديث جاهز، وهيتثبّت أول ما التحميل الحالي يخلص.',
+                        'The update is ready and will install as soon as the current download finishes.'
+                      )
+                    : t(
+                        'التحديث جاهز — اضغط تحديث والبرنامج هيفتح تاني على النسخة الجديدة.',
+                        'The update is ready — press Update and the app reopens on the new version.'
+                      )
+                  : t(
+                      `بيتنزّل في الخلفية… ${update.percent ?? 0}%`,
+                      `Downloading in the background… ${update.percent ?? 0}%`
+                    )}
               </span>
             </div>
             <div className="update-banner-actions">
@@ -208,14 +226,14 @@ export default function App() {
                   className="primary small"
                   onClick={async () => {
                     const result = await window.nazzel.updateInstall()
-                    if (!result.ok) flash(result.reason ?? 'مش قادر يثبّت التحديث دلوقتي')
+                    if (!result.ok) flash(result.reason ?? t('مش قادر يثبّت التحديث دلوقتي', 'The update cannot be installed right now'))
                   }}
                 >
-                  تحديث
+                  {t('تحديث', 'Update')}
                 </button>
               )}
               <button className="ghost small" onClick={() => setBannerDismissed(true)}>
-                لاحقًا
+                {t('لاحقًا', 'Later')}
               </button>
             </div>
           </div>
@@ -276,7 +294,7 @@ export default function App() {
             className="ghost small"
             onClick={async () => {
               const result = await window.nazzel.openFolder()
-              if (!result.ok) flash(result.reason ?? 'مش قادر يفتح الفولدر')
+              if (!result.ok) flash(result.reason ?? t('مش قادر يفتح الفولدر', 'The folder could not be opened'))
             }}
           >
             Open folder
@@ -306,7 +324,7 @@ export default function App() {
               onRemove={(id) => window.nazzel.remove(id)}
               onReveal={async (id) => {
                 const result = await window.nazzel.reveal(id)
-                if (!result.ok) flash(result.reason ?? 'مش قادر يفتح مكان الملف')
+                if (!result.ok) flash(result.reason ?? t('مش قادر يفتح مكان الملف', 'The file location could not be opened'))
               }}
             />
           ))
@@ -352,7 +370,7 @@ export default function App() {
         <div className="overlay" onClick={() => setUpdatePopup(null)}>
           <div className="dialog narrow" onClick={(event) => event.stopPropagation()}>
             <header className="dialog-head">
-              <h2>فيه نسخة جديدة {updatePopup.version}</h2>
+              <h2>{t(`فيه نسخة جديدة ${updatePopup.version}`, `Version ${updatePopup.version} is available`)}</h2>
               <button className="icon-btn" onClick={() => setUpdatePopup(null)} title="Close">
                 X
               </button>
@@ -361,11 +379,17 @@ export default function App() {
               <p>
                 {updatePopup.state === 'ready'
                   ? busyJobs > 0
-                    ? 'التحديث اتحمّل وجاهز، وهيتثبّت أول ما التحميل الحالي يخلص.'
-                    : 'التحديث اتحمّل وجاهز — اضغط تحديث والبرنامج هيفتح تاني على النسخة الجديدة.'
+                    ? t(
+                        'التحديث اتحمّل وجاهز، وهيتثبّت أول ما التحميل الحالي يخلص.',
+                        'The update is downloaded and ready, and installs as soon as the current download finishes.'
+                      )
+                    : t(
+                        'التحديث اتحمّل وجاهز — اضغط تحديث والبرنامج هيفتح تاني على النسخة الجديدة.',
+                        'The update is downloaded and ready — press Update and the app reopens on the new version.'
+                      )
                   : updatePopup.state === 'available'
-                    ? 'بينزّل في الخلفية دلوقتي، من غير ما تعمل حاجة.'
-                    : `بينزّل في الخلفية… ${updatePopup.percent ?? 0}%`}
+                    ? t('بينزّل في الخلفية دلوقتي، من غير ما تعمل حاجة.', 'Downloading in the background now. Nothing for you to do.')
+                    : t(`بينزّل في الخلفية… ${updatePopup.percent ?? 0}%`, `Downloading in the background… ${updatePopup.percent ?? 0}%`)}
               </p>
               <div className="dialog-actions">
                 {updatePopup.state === 'ready' && (
@@ -373,14 +397,14 @@ export default function App() {
                     className="primary"
                     onClick={async () => {
                       const result = await window.nazzel.updateInstall()
-                      if (!result.ok) flash(result.reason ?? 'مش قادر يثبّت التحديث دلوقتي')
+                      if (!result.ok) flash(result.reason ?? t('مش قادر يثبّت التحديث دلوقتي', 'The update cannot be installed right now'))
                     }}
                   >
-                    تحديث
+                    {t('تحديث', 'Update')}
                   </button>
                 )}
                 <button className="ghost" onClick={() => setUpdatePopup(null)}>
-                  لاحقًا
+                  {t('لاحقًا', 'Later')}
                 </button>
               </div>
             </div>

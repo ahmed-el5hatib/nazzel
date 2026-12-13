@@ -16,6 +16,7 @@ import {
 } from '../../../shared/video-plan'
 import { CaptionsIcon, ClockIcon, FolderIcon, ListIcon, MusicIcon, SniffIcon, VideoIcon } from './Icons'
 import { lecturePreset } from '../../../shared/lecture'
+import { localize, useI18n } from '../lib/i18n'
 
 export const VIDEO_URL = { test: (value: string) => isVideoUrl(value) }
 
@@ -57,6 +58,7 @@ const AUDIO_LABEL: Record<AudioFormat, string> = {
 }
 
 export default function AddBar({ onAdd, onFetchFormats, onFetchPlaylist, onSniff, ytDlpReady, ffmpegReady }: Props) {
+  const { lang, t } = useI18n()
   // Empty means start now, which is what almost every download wants.
   const [startAt, setStartAt] = useState('')
   function startAtMs(): number | null {
@@ -125,7 +127,7 @@ export default function AddBar({ onAdd, onFetchFormats, onFetchPlaylist, onSniff
           if (requestId.current === id) setVideo(info)
         }
       } catch (err) {
-        if (requestId.current === id) setError(err instanceof Error ? err.message : String(err))
+        if (requestId.current === id) setError(localize(err instanceof Error ? err.message : String(err), lang))
       } finally {
         if (requestId.current === id) setBusy(false)
       }
@@ -153,16 +155,19 @@ export default function AddBar({ onAdd, onFetchFormats, onFetchPlaylist, onSniff
 
     if (isVideoPage && !ytDlpReady) {
       setError(
-        'الرابط ده فيديو، ومحتاج yt-dlp عشان ينزل. ثبّته من Settings الأول — التحميل العادي هينزّل صفحة HTML.'
+        t(
+          'الرابط ده فيديو، ومحتاج yt-dlp عشان ينزل. ثبّته من Settings الأول — التحميل العادي هينزّل صفحة HTML.',
+          'This link is a video page and needs yt-dlp. Install it in Settings first — the plain downloader would save an HTML page.'
+        )
       )
       return
     }
     if (playlistMode && !playlist) {
-      setError('استنى لحد ما محتوى القائمة يظهر، أو اضغط Add تاني بعد لحظة.')
+      setError(t('استنى لحد ما محتوى القائمة يظهر، أو اضغط Add تاني بعد لحظة.', 'Wait for the playlist to appear, or press Add again in a moment.'))
       return
     }
     if (!playlistMode && isVideoPage && !video) {
-      setError('استنى لحد ما جودات الفيديو تظهر فوق، أو اضغط "Add video" تاني بعد لحظة.')
+      setError(t('استنى لحد ما جودات الفيديو تظهر فوق، أو اضغط "Add video" تاني بعد لحظة.', 'Wait for the formats to appear above, or press Add video again in a moment.'))
       return
     }
 
@@ -187,13 +192,16 @@ export default function AddBar({ onAdd, onFetchFormats, onFetchPlaylist, onSniff
           formatLabel: `${
             mode === 'audio'
               ? audioFormat === 'native'
-                ? 'صوت أصلي'
+                ? t('صوت أصلي', 'Original audio')
                 : `${AUDIO_LABEL[audioFormat]} ${audioBitrate}k`
               : qualityLabel(playlistQuality)
           } · ${
             wholeList && playlist.countExact
-              ? `${playlist.count} فيديو`
-              : `${chosen.length} من ${playlist.countExact ? playlist.count : `${playlist.count}+`}`
+              ? t(`${playlist.count} فيديو`, `${playlist.count} videos`)
+              : t(
+                  `${chosen.length} من ${playlist.countExact ? playlist.count : `${playlist.count}+`}`,
+                  `${chosen.length} of ${playlist.countExact ? playlist.count : `${playlist.count}+`}`
+                )
           }`,
           extractAudioTo: mode === 'audio' && audioFormat !== 'native' ? audioFormat : null,
           audioBitrateKbps: mode === 'audio' && audioFormat !== 'native' ? audioBitrate : null,
@@ -206,7 +214,10 @@ export default function AddBar({ onAdd, onFetchFormats, onFetchPlaylist, onSniff
           kind: 'video',
           scope: 'single',
           selector: lecturePlan.selector,
-          formatLabel: `محاضرة 1080p${lecturePlan.subtitleLangs?.length ? ` · ${lecturePlan.subtitleLangs.join('+')}` : ''}`,
+          formatLabel: t(
+            `محاضرة 1080p${lecturePlan.subtitleLangs?.length ? ` · ${lecturePlan.subtitleLangs.join('+')}` : ''}`,
+            `Lecture 1080p${lecturePlan.subtitleLangs?.length ? ` · ${lecturePlan.subtitleLangs.join('+')}` : ''}`
+          ),
           subtitleLangs: lecturePlan.subtitleLangs,
           subtitleAuto: lecturePlan.subtitleAuto,
           transcribe: true,
@@ -257,7 +268,7 @@ export default function AddBar({ onAdd, onFetchFormats, onFetchPlaylist, onSniff
       setPlaylist(null)
       setPlaylistOpen(false)
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err))
+      setError(localize(err instanceof Error ? err.message : String(err), lang))
     } finally {
       setBusy(false)
     }
@@ -285,7 +296,10 @@ export default function AddBar({ onAdd, onFetchFormats, onFetchPlaylist, onSniff
             className="url-input"
             value={url}
             onChange={(event) => setUrl(event.target.value)}
-            placeholder="Paste a link — a YouTube video, a playlist, a PDF, a zip, an installer…"
+            placeholder={t(
+              'حط لينك — فيديو يوتيوب، قائمة تشغيل، PDF، ملف مضغوط، برنامج…',
+              'Paste a link — a YouTube video, a playlist, a PDF, a zip, an installer…'
+            )}
             spellCheck={false}
             autoFocus
           />
@@ -315,18 +329,27 @@ export default function AddBar({ onAdd, onFetchFormats, onFetchPlaylist, onSniff
         >
           {buttonLabel}
         </button>
-        <label className="check transcribe-box" title="بعد ما ينزّل، يعمل .srt ونص على الجهاز من غير ما يطلع حاجة على النت">
+        <label
+          className="check transcribe-box"
+          title={t(
+            'بعد ما ينزّل، يعمل .srt ونص على الجهاز من غير ما يطلع حاجة على النت',
+            'When the download finishes, write an .srt and a text file on this machine. Nothing is uploaded.'
+          )}
+        >
           <input type="checkbox" checked={transcribe} onChange={(event) => setTranscribe(event.target.checked)} />
-          تفريغ
+          {t('تفريغ', 'Transcript')}
         </label>
         <button
           type="button"
           className={`ghost small lecture-toggle ${lecture ? 'on' : ''}`}
           onClick={() => setLecture((value) => !value)}
-          title="إعداد جاهز للمحاضرات: 1080p، ترجمة، تفريغ، وفولدر باسم الكورس"
+          title={t(
+            'إعداد جاهز للمحاضرات: 1080p، ترجمة، تفريغ، وفولدر باسم الكورس',
+            'A ready-made setting for lectures: 1080p, subtitles, a transcript and a folder named after the course'
+          )}
         >
           <FolderIcon />
-          بروفايل محاضرة
+          {t('بروفايل محاضرة', 'Lecture profile')}
         </button>
         {!isVideoPage && (
           <button
@@ -346,18 +369,21 @@ export default function AddBar({ onAdd, onFetchFormats, onFetchPlaylist, onSniff
         <div className="lecture-row">
           <FolderIcon />
           <label className="opt-label" htmlFor="nazzel-course">
-            اسم الكورس
+            {t('اسم الكورس', 'Course name')}
           </label>
           <input
             id="nazzel-course"
             className="url-input course-input"
             value={course}
             onChange={(event) => setCourse(event.target.value)}
-            placeholder="مثال: مقدمة في الشبكات"
+            placeholder={t('مثال: مقدمة في الشبكات', 'e.g. Introduction to Networks')}
             spellCheck={false}
           />
           <span className="muted">
-            هينزل في فولدر «{lecturePlan.folder}» بجودة 1080p، ومعاه الترجمة لو موجودة، وبعدها تفريغ .srt ونص.
+            {t(
+              `هينزل في فولدر «${lecturePlan.folder}» بجودة 1080p، ومعاه الترجمة لو موجودة، وبعدها تفريغ .srt ونص.`,
+              `Saves into the folder "${lecturePlan.folder}" at 1080p, with the subtitles when the video has them, then an .srt and a text file.`
+            )}
           </span>
         </div>
       )}
@@ -371,7 +397,7 @@ export default function AddBar({ onAdd, onFetchFormats, onFetchPlaylist, onSniff
               onClick={() => setMode('video')}
             >
               <VideoIcon />
-              فيديو
+              {t('فيديو', 'Video')}
             </button>
             <button
               type="button"
@@ -379,7 +405,7 @@ export default function AddBar({ onAdd, onFetchFormats, onFetchPlaylist, onSniff
               onClick={() => setMode('audio')}
             >
               <MusicIcon />
-              صوت بس
+              {t('صوت بس', 'Audio only')}
             </button>
           </div>
 
@@ -418,7 +444,7 @@ export default function AddBar({ onAdd, onFetchFormats, onFetchPlaylist, onSniff
               >
                 {audioFormats.map((format) => (
                   <option key={format} value={format}>
-                    {format === 'native' ? 'الأصلي — من غير إعادة ترميز' : AUDIO_LABEL[format]}
+                    {format === 'native' ? t('الأصلي — من غير إعادة ترميز', 'Original — no re-encoding') : AUDIO_LABEL[format]}
                   </option>
                 ))}
               </select>
@@ -444,7 +470,7 @@ export default function AddBar({ onAdd, onFetchFormats, onFetchPlaylist, onSniff
         <div className="subs-row">
           <CaptionsIcon />
           <label className="opt-label" htmlFor="nazzel-subs">
-            الترجمة
+            {t('الترجمة', 'Subtitles')}
           </label>
           <select
             id="nazzel-subs"
@@ -452,9 +478,9 @@ export default function AddBar({ onAdd, onFetchFormats, onFetchPlaylist, onSniff
             value={subtitleKey}
             onChange={(event) => setSubtitleKey(event.target.value)}
           >
-            <option value="">من غير ترجمة</option>
+            <option value="">{t('من غير ترجمة', 'No subtitles')}</option>
             {manualTracks.length > 0 && (
-              <optgroup label="ترجمة جاهزة">
+              <optgroup label={t('ترجمة جاهزة', 'Ready-made tracks')}>
                 {manualTracks.map((track) => (
                   <option key={`m-${track.code}`} value={track.code}>
                     {track.name} ({track.code})
@@ -463,7 +489,7 @@ export default function AddBar({ onAdd, onFetchFormats, onFetchPlaylist, onSniff
               </optgroup>
             )}
             {autoTracks.length > 0 && (
-              <optgroup label="تلقائية — جودتها أقل">
+              <optgroup label={t('تلقائية — جودتها أقل', 'Automatic — lower quality')}>
                 {autoTracks.map((track) => (
                   <option key={`a-${track.code}`} value={`auto:${track.code}`}>
                     {track.name} ({track.code})
@@ -472,14 +498,14 @@ export default function AddBar({ onAdd, onFetchFormats, onFetchPlaylist, onSniff
               </optgroup>
             )}
           </select>
-          <span className="muted subs-note">بتنزل ملف جنب الفيديو</span>
+          <span className="muted subs-note">{t('بتنزل ملف جنب الفيديو', 'Saved as a file beside the video')}</span>
         </div>
       )}
 
       {isVideoPage && !playlistMode && video && tracks.length === 0 && (
         <div className="subs-row">
           <CaptionsIcon />
-          <span className="muted">الفيديو ده مفيهوش ترجمة متاحة.</span>
+          <span className="muted">{t('الفيديو ده مفيهوش ترجمة متاحة.', 'This video has no subtitles available.')}</span>
         </div>
       )}
 
@@ -487,10 +513,13 @@ export default function AddBar({ onAdd, onFetchFormats, onFetchPlaylist, onSniff
         <div className="list-prompt">
           <ListIcon />
           <span>
-            الرابط ده جوه قائمة تشغيل. هنزّل الفيديو اللي انت فاتحه بس.
+            {t(
+              'الرابط ده جوه قائمة تشغيل. هنزّل الفيديو اللي انت فاتحه بس.',
+              'This link sits inside a playlist. Only the video you opened will be downloaded.'
+            )}
           </span>
           <button type="button" className="link" onClick={() => setPlaylistOpen(true)}>
-            افتح القائمة وأختار منها
+            {t('افتح القائمة وأختار منها', 'Open the playlist and pick from it')}
           </button>
         </div>
       )}
@@ -501,7 +530,9 @@ export default function AddBar({ onAdd, onFetchFormats, onFetchPlaylist, onSniff
             <ListIcon />
             <strong className="playlist-title">{playlist.title}</strong>
             <span className="muted">
-              {playlist.countExact ? `${playlist.count} فيديو` : `أكتر من ${playlist.count} فيديو`}
+              {playlist.countExact
+                ? t(`${playlist.count} فيديو`, `${playlist.count} videos`)
+                : t(`أكتر من ${playlist.count} فيديو`, `More than ${playlist.count} videos`)}
               {playlist.uploader ? ` · ${playlist.uploader}` : ''}
             </span>
           </div>
@@ -514,7 +545,7 @@ export default function AddBar({ onAdd, onFetchFormats, onFetchPlaylist, onSniff
                 onClick={() => setMode('video')}
               >
                 <VideoIcon />
-                فيديو
+                {t('فيديو', 'Video')}
               </button>
               <button
                 type="button"
@@ -522,7 +553,7 @@ export default function AddBar({ onAdd, onFetchFormats, onFetchPlaylist, onSniff
                 onClick={() => setMode('audio')}
               >
                 <MusicIcon />
-                صوت بس
+                {t('صوت بس', 'Audio only')}
               </button>
             </div>
             {mode === 'video' && (
@@ -531,7 +562,7 @@ export default function AddBar({ onAdd, onFetchFormats, onFetchPlaylist, onSniff
                   className="format-select"
                   value={playlistQuality}
                   onChange={(event) => setPlaylistQuality(event.target.value as PlaylistQuality)}
-                  title="الجودة لكل فيديو في القائمة"
+                  title={t('الجودة لكل فيديو في القائمة', 'The quality for every video in the playlist')}
                 >
                   {PLAYLIST_QUALITIES.map((quality) => (
                     <option key={quality} value={quality}>
@@ -554,7 +585,7 @@ export default function AddBar({ onAdd, onFetchFormats, onFetchPlaylist, onSniff
                 >
                   {audioFormats.map((format) => (
                     <option key={format} value={format}>
-                      {format === 'native' ? 'الأصلي — من غير إعادة ترميز' : AUDIO_LABEL[format]}
+                      {format === 'native' ? t('الأصلي — من غير إعادة ترميز', 'Original — no re-encoding') : AUDIO_LABEL[format]}
                     </option>
                   ))}
                 </select>
@@ -582,21 +613,21 @@ export default function AddBar({ onAdd, onFetchFormats, onFetchPlaylist, onSniff
                 checked={allChosen}
                 onChange={() => setChosen(allChosen ? [] : playlist.entries.map((entry) => entry.index))}
               />
-              القائمة كلها
+              {t('القائمة كلها', 'The whole playlist')}
             </label>
             <button
               type="button"
               className="ghost small"
               onClick={() => setChosen(playlist.entries.map((entry) => entry.index))}
             >
-              اختار الكل
+              {t('اختار الكل', 'Select all')}
             </button>
             <button type="button" className="ghost small" onClick={() => setChosen([])}>
-              ولا واحد
+              {t('ولا واحد', 'None')}
             </button>
             <span className="muted">
-              مختار {chosen.length}
-              {playlist.truncated ? ` من أول ${playlist.entries.length}` : ''}
+              {t(`مختار ${chosen.length}`, `${chosen.length} chosen`)}
+              {playlist.truncated ? t(` من أول ${playlist.entries.length}`, ` of the first ${playlist.entries.length}`) : ''}
             </span>
           </div>
 
@@ -619,14 +650,17 @@ export default function AddBar({ onAdd, onFetchFormats, onFetchPlaylist, onSniff
 
           {playlist.truncated && (
             <div className="muted pl-note">
-              بنعرض أول {playlist.entries.length} بس. لو نزّلت القائمة كلها هتجيلك كاملة — بس الشوفة هنا للأول بس.
+              {t(
+                `بنعرض أول ${playlist.entries.length} بس. لو نزّلت القائمة كلها هتجيلك كاملة — بس الشوفة هنا للأول بس.`,
+                `Only the first ${playlist.entries.length} are shown here. Downloading the whole playlist still brings every video; this list is just a preview.`
+              )}
             </div>
           )}
 
           <div className="subs-row">
             <CaptionsIcon />
             <label className="opt-label" htmlFor="nazzel-pl-subs">
-              الترجمة
+              {t('الترجمة', 'Subtitles')}
             </label>
             <select
               id="nazzel-pl-subs"
@@ -634,7 +668,7 @@ export default function AddBar({ onAdd, onFetchFormats, onFetchPlaylist, onSniff
               value={subtitleKey}
               onChange={(event) => setSubtitleKey(event.target.value)}
             >
-              <option value="">من غير ترجمة</option>
+              <option value="">{t('من غير ترجمة', 'No subtitles')}</option>
               {manualTracks.map((track) => (
                 <option key={`pl-m-${track.code}`} value={track.code}>
                   {track.name} ({track.code})
@@ -642,12 +676,14 @@ export default function AddBar({ onAdd, onFetchFormats, onFetchPlaylist, onSniff
               ))}
               {autoTracks.map((track) => (
                 <option key={`pl-a-${track.code}`} value={`auto:${track.code}`}>
-                  تلقائي — {track.name} ({track.code})
+                  {t(`تلقائي — ${track.name} (${track.code})`, `Automatic — ${track.name} (${track.code})`)}
                 </option>
               ))}
             </select>
             <span className="muted subs-note">
-              {mode === 'video' ? 'الجودة اللي تختارها بتنطبق على كل فيديو في القائمة' : 'القائمة بتنزل صوت بس'}
+              {mode === 'video'
+                ? t('الجودة اللي تختارها بتنطبق على كل فيديو في القائمة', 'The quality you pick applies to every video in the playlist')
+                : t('القائمة بتنزل صوت بس', 'The playlist downloads as audio only')}
             </span>
           </div>
         </div>

@@ -9,6 +9,7 @@ import {
   type DownloadPlan,
   type PlaylistSummary
 } from '../../shared/video-plan.js'
+import { bi } from '../../shared/i18n-error.js'
 
 export interface YtDlpTool {
   /** Executable to spawn, e.g. "yt-dlp" or "python3" */
@@ -329,7 +330,7 @@ export async function listPlaylistInfo(url: string, options: PlaylistOptions): P
   }
   const summary = parsePlaylistDump(parsed as Parameters<typeof parsePlaylistDump>[0], limit)
   if (summary.entries.length === 0) {
-    throw new Error('القائمة دي مفيهاش حاجة تنزّل — يمكن تكون فاضية أو خاصة.')
+    throw new Error(bi('القائمة دي مفيهاش حاجة تنزّل — يمكن تكون فاضية أو خاصة.', 'There is nothing to download in this playlist — it may be empty or private.'))
   }
   return summary
 }

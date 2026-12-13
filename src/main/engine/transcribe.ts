@@ -3,6 +3,7 @@ import * as fsp from 'node:fs/promises'
 import * as os from 'node:os'
 import * as path from 'node:path'
 import { looksDegenerate, transcriptPaths, wavArgs, whisperArgs } from '../../shared/transcribe.js'
+import { bi } from '../../shared/i18n-error.js'
 
 export interface TranscribeInput {
   mediaPath: string
@@ -31,7 +32,7 @@ export interface TranscribeResult {
  */
 export async function transcribeMedia(input: TranscribeInput): Promise<TranscribeResult> {
   if (!input.ffmpegPath) {
-    throw new Error('ffmpeg مش موجود، وهو اللي بيحوّل الصوت قبل التفريغ. ثبّته من Settings.')
+    throw new Error(bi('ffmpeg مش موجود، وهو اللي بيحوّل الصوت قبل التفريغ. ثبّته من Settings.', 'ffmpeg is not installed, and it is what turns the audio into the format the transcriber reads. Install it in Settings.'))
   }
   const { srt, txt, base } = transcriptPaths(input.mediaPath)
   const workDir = await fsp.mkdtemp(path.join(os.tmpdir(), 'nazzel-whisper-'))
