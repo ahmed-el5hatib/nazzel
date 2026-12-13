@@ -172,7 +172,22 @@ export default function JobRow({ job, onPause, onResume, onCancel, onRemove, onR
             بيبدأ {new Date(job.startAt).toLocaleString()}
           </span>
         )}
-        {job.status === 'completed' && <span className="job-done">Saved</span>}
+        {job.status === 'completed' && !job.alreadyDownloaded ? (
+          <span className="job-done">Saved</span>
+        ) : null}
+        {/* The library found this file already in the folder and downloaded
+            nothing, so the row must not claim a download happened. */}
+        {job.status === 'completed' && job.alreadyDownloaded ? (
+          <span
+            className="job-done already-here"
+            title={t(
+              'الملف ده كان موجود في المجلد قبل كده، فمفيش حاجة اتنزّلت تاني.',
+              'This file was already in the folder, so nothing was downloaded again.'
+            )}
+          >
+            {t('موجود بالفعل', 'already here')}
+          </span>
+        ) : null}
       </div>
 
       <div className="job-actions">
