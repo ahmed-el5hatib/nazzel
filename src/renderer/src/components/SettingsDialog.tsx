@@ -2,6 +2,7 @@ import { useState } from 'react'
 import type { BridgeStatus, ExtensionInfo, Settings, UpdateStatus } from '../lib/app-types'
 import type { ToolState } from '../lib/app-types'
 import { bytes } from '../lib/format'
+import { TRANSCRIBE_MODELS, type TranscribeModel } from '../../../shared/transcribe'
 
 interface Props {
   settings: Settings
@@ -17,7 +18,7 @@ interface Props {
   onSave: (patch: Partial<Settings>) => Promise<void>
   onChooseFolder: () => Promise<string>
   onNewToken: () => Promise<void>
-  onInstall: (tool: 'ytdlp' | 'ffmpeg') => Promise<void>
+  onInstall: (tool: 'ytdlp' | 'ffmpeg' | 'whisper') => Promise<void>
 }
 
 export default function SettingsDialog({
@@ -235,6 +236,65 @@ export default function SettingsDialog({
                 {installing?.tool === 'ffmpeg' ? progressLabel(installing) : 'Install'}
               </button>
             )}
+          </div>
+
+          <div className="section-head">
+            <h3>Local transcription</h3>
+            <span className="hint">A transcript and an .srt beside every finished download</span>
+          </div>
+
+          <label className="check">
+            <input
+              type="checkbox"
+              checked={draft.transcribeAfterDownload}
+              onChange={(event) => {
+                setDraft({ ...draft, transcribeAfterDownload: event.target.checked })
+                void onSave({ transcribeAfterDownload: event.target.checked })
+              }}
+            />
+            Transcribe every finished download
+          </label>
+          <div className="hint">
+            Runs on this machine with whisper.cpp. Nothing is uploaded anywhere, and the files land
+            beside the download as name.srt and name.txt.
+          </div>
+
+          <div className="tool-card">
+            <div>
+              <div className="tool-name">Model</div>
+              <div className="tool-state">
+                {TRANSCRIBE_MODELS.find((model) => model.id === draft.transcribeModel)?.note}
+              </div>
+            </div>
+            <select
+              className="format-select"
+              value={draft.transcribeModel}
+              onChange={(event) => {
+                const model = event.target.value as TranscribeModel
+                setDraft({ ...draft, transcribeModel: model })
+                void onSave({ transcribeModel: model })
+              }}
+            >
+              {TRANSCRIBE_MODELS.map((model) => (
+                <option key={model.id} value={model.id}>
+                  {model.label} · {bytes(model.bytes)}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="tool-card">
+            <div>
+              <div className="tool-name">whisper.cpp</div>
+              <div className="tool-state">
+                {tools.whisper.available
+                  ? `Installed · ${tools.whisper.model} model`
+                  : 'Not installed — needed for any transcript'}
+              </div>
+            </div>
+            <button className="ghost" onClick={() => onInstall('whisper')} disabled={Boolean(installing)}>
+              {installing?.tool === 'whisper' ? progressLabel(installing) : tools.whisper.available ? 'Update' : 'Install'}
+            </button>
           </div>
 
           <div className="section-head">

@@ -1,4 +1,5 @@
 import type { DownloadScope, PlaylistSummary, SubtitleTrack } from '../../shared/video-plan.js'
+import type { TranscribeModel } from '../../shared/transcribe.js'
 
 export type JobKind = 'file' | 'video'
 
@@ -42,6 +43,12 @@ export interface Job {
   subtitleFiles: string[]
   /** How many media files the job produced (a playlist produces several). */
   fileCount: number
+  /** Produce an .srt and a .txt beside the file when this job finishes. */
+  transcribe: boolean
+  /** The transcript files that landed next to the media. */
+  transcriptFiles: string[]
+  /** Set when whisper looped on one phrase: the files exist but are not usable. */
+  transcriptWarning: string | null
   error: string | null
   createdAt: number
   /** When the job may start. null means as soon as there is room. */
@@ -96,6 +103,7 @@ export interface VideoInfo {
 export interface ToolStatus {
   ytdlp: { available: boolean; path: string | null; version: string | null; how: string | null }
   ffmpeg: { available: boolean; path: string | null }
+  whisper: { available: boolean; path: string | null; model: string | null }
 }
 
 export interface RateLimits {
@@ -119,4 +127,9 @@ export interface Settings {
   /** Watch the clipboard for a copied download link. Off unless asked for. */
   clipboardWatch: boolean
   rateLimits: RateLimits
+  /** Transcribe every finished download on this machine, with whisper.cpp. */
+  transcribeAfterDownload: boolean
+  transcribeModel: TranscribeModel
+  /** A language code for whisper, or null to let it decide per file. */
+  transcribeLanguage: string | null
 }

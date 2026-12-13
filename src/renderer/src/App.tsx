@@ -17,7 +17,8 @@ type Filter = 'all' | 'active' | 'done'
 
 const EMPTY_TOOLS: ToolState = {
   ytdlp: { available: false, path: null, version: null, how: null },
-  ffmpeg: { available: false, path: null }
+  ffmpeg: { available: false, path: null },
+  whisper: { available: false, path: null, model: null }
 }
 
 export default function App() {

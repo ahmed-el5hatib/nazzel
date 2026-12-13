@@ -6,6 +6,8 @@ import * as fsp from 'node:fs/promises'
 import * as path from 'node:path'
 import { HttpDownload } from './http-download.js'
 import { downloadVideo, friendlyVideoError, type YtDlpTool } from './ytdlp.js'
+import { transcribeMedia } from './transcribe.js'
+import { canTranscribe } from '../../shared/transcribe.js'
 import { isVideoUrl } from '../../shared/video-hosts.js'
 import type { DownloadPlan } from '../../shared/video-plan.js'
 import type { Job, JobKind, ProgressUpdate, Settings } from './types.js'
@@ -29,11 +31,15 @@ export interface AddInput {
   title?: string | null
   /** Epoch ms. A future time holds the job until then; null starts it now. */
   startAt?: number | null
+  /** Produce an .srt and a .txt beside the file when this job finishes. */
+  transcribe?: boolean
 }
 
 export interface ManagerTools {
   ytdlp: YtDlpTool | null
   ffmpeg: string | null
+  /** whisper.cpp and the model it loads, both on this machine. */
+  whisper: { path: string; modelPath: string } | null
 }
 
 interface Control {
@@ -127,6 +133,9 @@ export class DownloadManager extends EventEmitter {
       subtitleAuto: Boolean(input.subtitleAuto),
       subtitleFiles: [],
       fileCount: 0,
+      transcribe: input.transcribe === true,
+      transcriptFiles: [],
+      transcriptWarning: null,
       error: null,
       createdAt: Date.now(),
       startAt: typeof input.startAt === 'number' && Number.isFinite(input.startAt) && input.startAt > Date.now() ? input.startAt : null,
@@ -367,6 +376,7 @@ export class DownloadManager extends EventEmitter {
     job.speed = 0
     job.finishedAt = Date.now()
     this.log(job.id, `saved to ${outcome.filePath}`)
+    await this.maybeTranscribe(job)
   }
 
   private async runVideo(job: Job, control: Control): Promise<void> {
@@ -442,6 +452,53 @@ export class DownloadManager extends EventEmitter {
     this.log(job.id, `saved to ${job.filePath}`)
     if (result.subtitleFiles.length > 0) {
       this.log(job.id, `subtitles: ${result.subtitleFiles.map((file) => path.basename(file)).join(', ')}`)
+    }
+    await this.maybeTranscribe(job)
+  }
+
+  /**
+   * The local transcript, run once the download itself is done. It happens on
+   * this machine and never changes the outcome of the download: if whisper
+   * fails the file is still saved and the row says what went wrong.
+   */
+  private async maybeTranscribe(job: Job): Promise<void> {
+    if (!job.transcribe) return
+    const media = job.filePath
+    if (!media) return
+    if (!canTranscribe(media)) {
+      job.transcriptWarning = 'الملف ده مش صوت ولا فيديو، فمفيش تفريغ يتعمل.'
+      this.emitJobs(true)
+      return
+    }
+    const whisper = this.tools.whisper
+    if (!whisper) {
+      job.transcriptWarning = 'التفريغ محتاج whisper، ولسه مش متثبّت — ثبّته من Settings.'
+      this.emitJobs(true)
+      return
+    }
+    job.status = 'processing'
+    this.emitJobs(true)
+    this.log(job.id, 'transcribing locally, nothing leaves this machine')
+    try {
+      const result = await transcribeMedia({
+        mediaPath: media,
+        ffmpegPath: this.tools.ffmpeg,
+        whisperPath: whisper.path,
+        modelPath: whisper.modelPath,
+        language: this.settings.transcribeLanguage,
+        onLog: (line) => this.log(job.id, line)
+      })
+      job.transcriptFiles = [result.srt, result.txt]
+      job.transcriptWarning = result.degenerate
+        ? 'التفريغ طلع مكرر ومش مفهوم — الصوت مش واضح، والملفات اللي طلعت مش تنفع.'
+        : null
+      this.log(job.id, `transcript: ${path.basename(result.srt)}, ${path.basename(result.txt)}`)
+    } catch (err) {
+      job.transcriptWarning = err instanceof Error ? err.message : String(err)
+      this.log(job.id, `transcript failed: ${job.transcriptWarning}`)
+    } finally {
+      job.status = 'completed'
+      this.emitJobs(true)
     }
   }
 
@@ -522,6 +579,9 @@ export class DownloadManager extends EventEmitter {
           subtitleAuto: Boolean(job.subtitleAuto),
           subtitleFiles: Array.isArray(job.subtitleFiles) ? job.subtitleFiles : [],
           fileCount: typeof job.fileCount === 'number' ? job.fileCount : 0,
+          transcribe: job.transcribe === true,
+          transcriptFiles: Array.isArray(job.transcriptFiles) ? job.transcriptFiles : [],
+          transcriptWarning: typeof job.transcriptWarning === 'string' ? job.transcriptWarning : null,
           speed: 0,
           etaSeconds: null,
           // Anything that was mid-flight when the app closed is resumable.

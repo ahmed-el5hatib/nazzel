@@ -3,7 +3,7 @@ import * as path from 'node:path'
 import * as fs from 'node:fs'
 import { DownloadManager } from './engine/manager.js'
 import { findFfmpeg, listPlaylistInfo, listVideoInfo, resolveYtDlp, type YtDlpTool } from './engine/ytdlp.js'
-import { installFfmpeg, installYtDlp } from './engine/install-tools.js'
+import { installFfmpeg, installWhisper, installYtDlp } from './engine/install-tools.js'
 import { loadSettings, newBridgeToken, normalizeSettings, saveSettings } from './engine/settings.js'
 import { startBridge, type BridgeHandle, type BridgeRequest } from './engine/bridge.js'
 import { materializeExtension, type ExtensionFolder } from './engine/extension-bundle.js'
@@ -13,6 +13,7 @@ import { ClipboardWatcher, type DownloadLink } from './engine/clipboard-watch.js
 import type { Settings } from './engine/types.js'
 import { isVideoUrl } from '../shared/video-hosts.js'
 import { clampIndexes, normalizeAudioChoice, normalizeSubtitleChoice } from '../shared/video-plan.js'
+import { modelFile, whisperBinaryName } from '../shared/transcribe.js'
 
 /** The only external links the app opens, both from About. */
 const ABOUT_LINKS = new Set([
@@ -51,6 +52,17 @@ function toolsDir(): string {
   return userData('bin')
 }
 
+function modelsDir(): string {
+  return userData('models')
+}
+
+/** whisper.cpp and the model it loads, once both are actually on disk. */
+function whisperPaths(): { path: string; modelPath: string } | null {
+  const exe = path.join(toolsDir(), 'whisper', whisperBinaryName(process.platform))
+  const model = path.join(modelsDir(), modelFile(settings.transcribeModel))
+  return fs.existsSync(exe) && fs.existsSync(model) ? { path: exe, modelPath: model } : null
+}
+
 function windowIconPath(): string {
   const file = process.platform === 'win32' ? 'icon.ico' : 'icon.png'
   return app.isPackaged
@@ -80,7 +92,7 @@ async function refreshTools(): Promise<void> {
     bundledDir: bundledToolsDir()
   })
   ffmpegPath = findFfmpeg(settings.ffmpegPath, toolsDir(), bundledToolsDir())
-  manager?.setTools({ ytdlp: ytDlp, ffmpeg: ffmpegPath })
+  manager?.setTools({ ytdlp: ytDlp, ffmpeg: ffmpegPath, whisper: whisperPaths() })
 }
 
 function toolState(): unknown {
@@ -91,7 +103,12 @@ function toolState(): unknown {
       version: ytDlp?.version ?? null,
       how: ytDlp?.how ?? null
     },
-    ffmpeg: { available: Boolean(ffmpegPath), path: ffmpegPath }
+    ffmpeg: { available: Boolean(ffmpegPath), path: ffmpegPath },
+    whisper: {
+      available: Boolean(whisperPaths()),
+      path: whisperPaths()?.path ?? null,
+      model: settings.transcribeModel
+    }
   }
 }
 
@@ -303,6 +320,7 @@ function registerIpc(): void {
         subtitleLangs?: string[] | null
         subtitleAuto?: boolean
         startAt?: number | null
+        transcribe?: boolean
       }
     ) => {
       if (!manager) throw new Error('The download queue is not ready yet')
@@ -351,7 +369,10 @@ function registerIpc(): void {
         playlistCount: count,
         playlistItems: items,
         subtitleLangs: subtitles?.langs ?? null,
-        subtitleAuto: subtitles?.includeAuto ?? false
+        subtitleAuto: subtitles?.includeAuto ?? false,
+        // The switch in Settings decides the default; the per-job box can ask
+        // for one job on its own even when it is off.
+        transcribe: input.transcribe === true || settings.transcribeAfterDownload
       })
     }
   )
@@ -526,11 +547,12 @@ function registerIpc(): void {
     return settings
   })
 
-  ipcMain.handle('nazzel:install-tool', async (_e, tool: 'ytdlp' | 'ffmpeg') => {
+  ipcMain.handle('nazzel:install-tool', async (_e, tool: 'ytdlp' | 'ffmpeg' | 'whisper') => {
     const progress = (received: number, total: number | null) =>
       broadcast('nazzel:tool-progress', { tool, received, total })
     try {
       if (tool === 'ytdlp') await installYtDlp(toolsDir(), progress)
+      else if (tool === 'whisper') await installWhisper(toolsDir(), modelsDir(), settings.transcribeModel, progress)
       else await installFfmpeg(toolsDir(), progress)
       await refreshTools()
       broadcast('nazzel:tools', toolState())
@@ -562,7 +584,7 @@ if (!gotLock) {
     // Light is the default for a fresh install; the renderer's stored choice wins later.
     nativeTheme.themeSource = process.env['NAZZEL_THEME'] === 'dark' ? 'dark' : 'light'
     settings = loadSettings(settingsPath())
-    manager = new DownloadManager(settings, { ytdlp: null, ffmpeg: null }, app.getPath('userData'))
+    manager = new DownloadManager(settings, { ytdlp: null, ffmpeg: null, whisper: null }, app.getPath('userData'))
     manager.on('jobs', (jobs) => broadcast('nazzel:jobs', jobs))
     manager.on('log', (entry) => broadcast('nazzel:log', entry))
     await refreshTools()

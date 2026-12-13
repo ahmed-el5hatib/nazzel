@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.18 - 2026-12-13
+
+- Local transcription: a تفريغ box on any download, or a switch in Settings, writes name.srt
+  and name.txt beside the finished file, made on your machine with whisper.cpp. Nothing is
+  uploaded. A transcript whisper looped on is marked, not passed off as text.
+
 ## 0.1.17 - 2026-12-13
 
 - Media sniffer: paste a page address and Nazzel lists every file on it - video, audio,

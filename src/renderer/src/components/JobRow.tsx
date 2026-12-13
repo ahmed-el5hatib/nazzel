@@ -55,6 +55,7 @@ export default function JobRow({ job, onPause, onResume, onCancel, onRemove, onR
   // A job read back from an older state file can arrive without these, and one
   // undefined row used to take the whole window down.
   const subtitleCount = job.subtitleFiles?.length ?? 0
+  const transcriptCount = job.transcriptFiles?.length ?? 0
 
   return (
     <div className={`job ${job.status}`}>
@@ -92,6 +93,17 @@ export default function JobRow({ job, onPause, onResume, onCancel, onRemove, onR
               <CaptionsIcon />
               {subtitleCount === 1 ? 'ترجمة' : `${subtitleCount} ترجمة`}
               {job.subtitleLangs?.length ? ` ${job.subtitleLangs.join('+')}` : ''}
+            </span>
+          ) : null}
+          {transcriptCount > 0 ? (
+            <span className={`job-tag ${job.transcriptWarning ? 'warn' : ''}`} title={job.transcriptWarning ?? 'نص وترجمة محليين'}>
+              <CaptionsIcon />
+              {job.transcriptWarning ? 'تفريغ مش واضح' : 'نص + srt'}
+            </span>
+          ) : null}
+          {transcriptCount === 0 && job.transcriptWarning ? (
+            <span className="job-tag warn" title={job.transcriptWarning}>
+              تفريغ فشل
             </span>
           ) : null}
           {job.totalBytes ? <span className="dot">·</span> : null}

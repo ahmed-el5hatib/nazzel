@@ -1794,3 +1794,13 @@ select {
   border-color: #e2e8f0;
   color: #475569;
 }
+
+.job-tag.warn {
+  color: #b42318;
+  border-color: rgba(180, 35, 24, 0.35);
+}
+
+.transcribe-box {
+  white-space: nowrap;
+  padding: 0 4px;
+}
