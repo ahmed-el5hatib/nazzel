@@ -1,6 +1,6 @@
 {
   "name": "nazzel",
-  "version": "0.1.31",
+  "version": "0.1.32",
   "description": "Nazzel (نزّل) - a desktop download manager for any file type, with first-class video/YouTube support.",
   "main": "./out/main/index.js",
   "author": {
