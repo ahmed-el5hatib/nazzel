@@ -1,5 +1,6 @@
 import * as fs from 'node:fs'
 import * as path from 'node:path'
+import { bi } from '../../shared/i18n-error.js'
 
 const WINDOWS_RESERVED = new Set([
   'con', 'prn', 'aux', 'nul',
@@ -49,26 +50,38 @@ export function uniquePath(target: string): string {
 /**
  * Turn a file-system failure into something a person can act on. A raw
  * "ENOENT: no such file or directory, open '/home/…/Downloads/x.mp4'" tells the
- * user nothing about what to do, and the window is Arabic.
+ * user nothing about what to do, and the window may be showing Arabic or English.
  */
 export function friendlyFileError(message: string): string {
   if (/\bENOENT\b|\bENOTDIR\b/.test(message)) {
-    return 'المجلد اللي بيتحفظ فيه الملفات مش موجود — اختار مجلد تاني من الإعدادات.'
+    return bi(
+      'المجلد اللي بيتحفظ فيه الملفات مش موجود — اختار مجلد تاني من الإعدادات.',
+      'The folder it saves into is not there any more — pick another folder in Settings.'
+    )
   }
   if (/\bEACCES\b|\bEPERM\b/.test(message)) {
-    return 'البرنامج مش مسموح له يكتب في المجلد ده — اختار مجلد تاني من الإعدادات.'
+    return bi(
+      'البرنامج مش مسموح له يكتب في المجلد ده — اختار مجلد تاني من الإعدادات.',
+      'The app is not allowed to write in that folder — pick another folder in Settings.'
+    )
   }
   if (/\bENOSPC\b/.test(message)) {
-    return 'مفيش مساحة كفاية على الجهاز — فضّي شوية مساحة وجرّب تاني.'
+    return bi(
+      'مفيش مساحة كفاية على الجهاز — فضّي شوية مساحة وجرّب تاني.',
+      'There is no room left on the disk — free some space and try again.'
+    )
   }
   if (/\bENAMETOOLONG\b/.test(message)) {
-    return 'اسم الملف طويل أوي — جرّب اسم أقصر.'
+    return bi('اسم الملف طويل أوي — جرّب اسم أقصر.', 'The file name is too long — try a shorter one.')
   }
   if (/\bEBUSY\b/.test(message)) {
-    return 'الملف مفتوح في برنامج تاني — اقفله وجرّب تاني.'
+    return bi(
+      'الملف مفتوح في برنامج تاني — اقفله وجرّب تاني.',
+      'Another program is holding that file open — close it and try again.'
+    )
   }
   if (/\bEROFS\b/.test(message)) {
-    return 'المكان ده للقراءة بس — اختار مجلد تاني من الإعدادات.'
+    return bi('المكان ده للقراءة بس — اختار مجلد تاني من الإعدادات.', 'That place is read-only — pick another folder in Settings.')
   }
   return message
 }

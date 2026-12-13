@@ -342,20 +342,31 @@ export async function listPlaylistInfo(url: string, options: PlaylistOptions): P
 export function friendlyVideoError(message: string): string {
   const raw = message.trim()
   const lower = raw.toLowerCase()
-  let hint = ''
+  let hint: [string, string] | null = null
   if (lower.includes('confirm you') && lower.includes('bot')) {
-    hint =
-      'يوتيوب طلب تأكيد إنك مش بوت. افتح Settings وشغّل "Use browser cookies" واختار المتصفح اللي مسجّل بيه، وبعدين جرّب تاني.'
+    hint = [
+      'يوتيوب طلب تأكيد إنك مش بوت. افتح Settings وشغّل "Use browser cookies" واختار المتصفح اللي مسجّل بيه، وبعدين جرّب تاني.',
+      'YouTube asked to confirm you are not a bot. Open Settings, turn on "Use browser cookies", pick the browser you are signed in with, then try again.'
+    ]
   } else if (lower.includes('sign in') || lower.includes('login required')) {
-    hint = 'الفيديو محتاج تسجيل دخول. شغّل "Use browser cookies" من Settings.'
-  } else if (lower.includes('video unavailable') || lower.includes('private video')) {
-    hint = 'الفيديو مش متاح (محذوف أو خاص).'
+    hint = [
+      'الفيديو محتاج تسجيل دخول. شغّل "Use browser cookies" من Settings.',
+      'The video needs a sign-in. Turn on "Use browser cookies" in Settings.'
+    ]
+  } else if (/video (is )?unavailable|private video/.test(lower)) {
+    hint = ['الفيديو مش متاح (محذوف أو خاص).', 'The video is not available (removed or private).']
   } else if (lower.includes('is not a valid url') || lower.includes('unsupported url')) {
-    hint = 'الرابط ده مش مدعوم كفيديو.'
+    hint = ['الرابط ده مش مدعوم كفيديو.', 'That link is not a supported video.']
   } else if (lower.includes('ffmpeg')) {
-    hint = 'محتاج ffmpeg عشان يدمج الصوت مع الصورة. ثبّته من Settings.'
+    hint = [
+      'محتاج ffmpeg عشان يدمج الصوت مع الصورة. ثبّته من Settings.',
+      'It needs ffmpeg to put the sound and the picture together. Install it in Settings.'
+    ]
   }
-  return hint ? `${hint}\n(${raw})` : raw
+  if (!hint) return raw
+  // Both halves carry the library's own line, so the window shows the detail
+  // whichever language it is in.
+  return bi(`${hint[0]}\n(${raw})`, `${hint[1]}\n(${raw})`)
 }
 
 export function cleanYtDlpError(text: string): string {

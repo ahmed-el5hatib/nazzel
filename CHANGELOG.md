@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.27 - 2026-12-13
+
+- Every failure message the window can show now carries both languages. The file-save messages
+  added in 0.1.26, the update-check messages, and the hints for a video that will not download
+  were Arabic-only, so an English window showed an Arabic sentence in the middle of English rows.
+  The window now picks the half that matches the language it is showing.
+
 ## 0.1.26 - 2026-12-13
 
 - A download that cannot be saved now says what to do about it. A folder that is gone, a folder
