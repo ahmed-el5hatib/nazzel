@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.17 - 2026-12-13
+
+- Media sniffer: paste a page address and Nazzel lists every file on it - video, audio,
+  images, PDFs, documents and archives - each with a checkbox, before anything is queued.
+  A page link is never offered, so nothing can arrive as an HTML file by mistake.
+
 One entry per release, newest first. Sizes are the two files attached to the
 GitHub release: the Setup first, the portable second.
 
