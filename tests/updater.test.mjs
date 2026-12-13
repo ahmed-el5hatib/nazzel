@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { EventEmitter } from 'node:events'
 import { Updater } from '../src/main/engine/updater.ts'
+import { splitBi } from '../src/shared/i18n-error.ts'
 
 /** Stands in for electron-updater: it only speaks when the test says so. */
 class FakeBackend extends EventEmitter {
@@ -123,11 +124,14 @@ test('installing waits for a free queue and then asks the backend to restart', a
   assert.equal(backend.installs, 1)
 })
 
-test('a check that finishes without a word does not leave "checking" behind', async (t) => {
+test('a check that finishes without a word says so instead of going quiet', async (t) => {
   const { backend, updater } = build()
   t.after(() => updater.stop())
   backend.answer = 'answer'
   const status = await updater.check()
-  assert.equal(status.state, 'idle', 'it must not claim to still be checking')
-  assert.equal(status.error, null)
+  assert.equal(status.state, 'error', 'it must not claim to still be checking')
+  const halves = splitBi(status.error)
+  assert.ok(halves, 'the reason carries both languages')
+  assert.match(halves.en, /could not confirm/)
+  assert.ok(!/[\u0600-\u06FF]/.test(halves.en), 'the English half is English')
 })
