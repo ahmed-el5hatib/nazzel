@@ -916,6 +916,9 @@ html[lang='ar'] .dialog-body [role='alert'] {
 /* The Arabic window reads in Cairo, the English window keeps the system face. */
 html[lang='ar'] body {
   font-family: 'Nazzel Arabic', 'Nazzel Arabic Noto', 'Segoe UI', Tahoma, sans-serif;
+  /* Cairo's own line box is generous. This is one notch tighter, so text blocks
+     and dialogs do not grow, while 11-13px Arabic keeps its air. */
+  line-height: 1.45;
 }
 
 html[lang='ar'] .brand-sub .arabic {
