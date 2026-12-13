@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.1.41 - 2026-12-13
+
+- A download whose stored status is one this version does not know - a queue file written by an
+  older or newer build - used to blank the whole window: the row threw while drawing and React
+  took the tree down with it. An unknown status now falls back to the failed row, so the list
+  always draws and the rest of the queue stays usable.
+- The README is brought back in line with the app: the main list, the empty state and the English
+  window are new screenshots taken with the current typefaces, and a short section says which
+  faces the app ships and why Ruqaa is only on the wordmark.
+
 ## 0.1.40 - 2026-12-13
 
 - Cairo's line box was generous, so Arabic text blocks sat further apart than the old face and
