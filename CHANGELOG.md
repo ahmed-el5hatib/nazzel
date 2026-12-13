@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.22 - 2026-12-13
+
+- A transcript that fails, or that the app closed in the middle of, can be run again from the
+  row; the download is never repeated for it. A playlist gets a transcript for every video in
+  it, not just the last one.
+- Sniffed links now carry the page they were found on, so a host that refuses hotlinked files
+  serves them instead of answering 403.
+
 ## 0.1.21 - 2026-12-13
 
 - Portable: the portable build keeps its settings, queue, tools and models in a Nazzel-data

@@ -65,6 +65,8 @@ export interface AddInput {
   transcribe?: boolean
   /** A folder under the download directory, e.g. a course name. */
   folder?: string | null
+  /** The page a sniffed link came from, sent as Referer. */
+  referer?: string | null
 }
 
 export interface ToolProgress {

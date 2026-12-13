@@ -255,8 +255,10 @@ export default function App() {
         {sniffUrl !== null && (
           <SnifferDialog
             initialUrl={sniffUrl}
-            onQueue={async (items) => {
-              for (const item of items) await add({ url: item.url, kind: 'file' })
+            onQueue={async (items, pageUrl) => {
+              // The page goes along as the Referer: a host that served the link
+              // on its own page often refuses the file without it.
+              for (const item of items) await add({ url: item.url, kind: 'file', referer: pageUrl })
             }}
             onClose={() => setSniffUrl(null)}
           />
@@ -327,6 +329,10 @@ export default function App() {
               onReveal={async (id) => {
                 const result = await window.nazzel.reveal(id)
                 if (!result.ok) flash(result.reason ?? t('مش قادر يفتح مكان الملف', 'The file location could not be opened'))
+              }}
+              onTranscribe={(id) => {
+                void window.nazzel.transcribeAgain(id)
+                flash(t('بنعيد التفريغ من الأول…', 'Running the transcript again…'))
               }}
             />
           ))

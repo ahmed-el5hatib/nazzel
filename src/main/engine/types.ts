@@ -45,6 +45,10 @@ export interface Job {
   fileCount: number
   /** A folder under the download directory, e.g. a course name. Null is the root. */
   folder: string | null
+  /** Every media file the job produced, so each can be transcribed. */
+  mediaFiles: string[]
+  /** The page a sniffed link came from, sent as Referer; many hosts refuse without it. */
+  referer: string | null
   /** Produce an .srt and a .txt beside the file when this job finishes. */
   transcribe: boolean
   /** The transcript files that landed next to the media. */
