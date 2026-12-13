@@ -140,6 +140,27 @@ export default function App() {
     return { all: jobs.length, active, done }
   }, [jobs])
 
+  // One handler per action, made once, so a row that did not change keeps the
+  // same props and does not have to be drawn again on every progress push.
+  const onPauseJob = useCallback((id: string) => { void window.nazzel.pause(id) }, [])
+  const onResumeJob = useCallback((id: string) => { void window.nazzel.resume(id) }, [])
+  const onCancelJob = useCallback((id: string) => { void window.nazzel.cancel(id) }, [])
+  const onRemoveJob = useCallback((id: string) => { void window.nazzel.remove(id) }, [])
+  const onRevealJob = useCallback(
+    async (id: string) => {
+      const result = await window.nazzel.reveal(id)
+      if (!result.ok) flash(result.reason ?? t('مش قادر يفتح مكان الملف', 'The file location could not be opened'))
+    },
+    [flash, t]
+  )
+  const onTranscribeJob = useCallback(
+    (id: string) => {
+      void window.nazzel.transcribeAgain(id)
+      flash(t('بنعيد التفريغ من الأول…', 'Running the transcript again…'))
+    },
+    [flash, t]
+  )
+
   const visible = useMemo(() => {
     const matched = jobs.filter((job) => matchesHistory(job, search))
     if (filter === 'active') {
@@ -148,6 +169,22 @@ export default function App() {
     if (filter === 'done') return matched.filter((job) => ['completed', 'canceled'].includes(job.status))
     return matched
   }, [jobs, filter, search])
+
+  // A long history used to be drawn in one go, and the window stayed blank until
+  // every row existed. The first screenful is drawn at once and the rest follow
+  // in small chunks, so the list appears immediately and fills down the page.
+  const [drawnRows, setDrawnRows] = useState(60)
+  useEffect(() => {
+    setDrawnRows(60)
+  }, [filter, search])
+  useEffect(() => {
+    if (drawnRows >= visible.length) return
+    const timer = window.setTimeout(() => {
+      setDrawnRows((current) => Math.min(visible.length, current + 120))
+    }, 16)
+    return () => window.clearTimeout(timer)
+  }, [drawnRows, visible.length])
+  const drawn = drawnRows >= visible.length ? visible : visible.slice(0, drawnRows)
 
   const totalSpeed = jobs.reduce((sum, job) => sum + (job.speed || 0), 0)
   const anyActive = jobs.some((job) => ['downloading', 'probing', 'processing', 'queued'].includes(job.status))
@@ -332,22 +369,16 @@ export default function App() {
             </div>
           </div>
         ) : (
-          visible.map((job) => (
+          drawn.map((job) => (
             <JobRow
               key={job.id}
               job={job}
-              onPause={(id) => window.nazzel.pause(id)}
-              onResume={(id) => window.nazzel.resume(id)}
-              onCancel={(id) => window.nazzel.cancel(id)}
-              onRemove={(id) => window.nazzel.remove(id)}
-              onReveal={async (id) => {
-                const result = await window.nazzel.reveal(id)
-                if (!result.ok) flash(result.reason ?? t('مش قادر يفتح مكان الملف', 'The file location could not be opened'))
-              }}
-              onTranscribe={(id) => {
-                void window.nazzel.transcribeAgain(id)
-                flash(t('بنعيد التفريغ من الأول…', 'Running the transcript again…'))
-              }}
+              onPause={onPauseJob}
+              onResume={onResumeJob}
+              onCancel={onCancelJob}
+              onRemove={onRemoveJob}
+              onReveal={onRevealJob}
+              onTranscribe={onTranscribeJob}
             />
           ))
         )}

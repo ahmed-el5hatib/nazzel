@@ -1,3 +1,4 @@
+import { memo } from 'react'
 import type { ReactElement } from 'react'
 import type { Job } from '../../../main/engine/types'
 import { bytes, eta, percent, relativeTime, speed } from '../lib/format'
@@ -49,7 +50,7 @@ const STATUS: Record<
   canceled: { label: ['اتوقف', 'Stopped'], tone: 'red', icon: <StopIcon /> }
 }
 
-export default function JobRow({ job, onPause, onResume, onCancel, onRemove, onReveal, onTranscribe }: Props) {
+function JobRow({ job, onPause, onResume, onCancel, onRemove, onReveal, onTranscribe }: Props) {
   const { lang, t } = useI18n()
   const progress = percent(job)
   const running = job.status === 'downloading' || job.status === 'probing' || job.status === 'processing'
@@ -221,3 +222,44 @@ export default function JobRow({ job, onPause, onResume, onCancel, onRemove, onR
     </div>
   )
 }
+
+/**
+ * A list can hold hundreds of rows, and the window receives a fresh list five
+ * times a second while anything is downloading. Every row object is rebuilt on
+ * each of those pushes, so identity says nothing; compare what a row actually
+ * draws instead, and a row that did not change is not drawn again.
+ */
+function sameRow(prev: Props, next: Props): boolean {
+  if (
+    prev.onPause !== next.onPause ||
+    prev.onResume !== next.onResume ||
+    prev.onCancel !== next.onCancel ||
+    prev.onRemove !== next.onRemove ||
+    prev.onReveal !== next.onReveal ||
+    prev.onTranscribe !== next.onTranscribe
+  ) {
+    return false
+  }
+  const a = prev.job
+  const b = next.job
+  return (
+    a.id === b.id &&
+    a.status === b.status &&
+    a.title === b.title &&
+    a.downloadedBytes === b.downloadedBytes &&
+    a.totalBytes === b.totalBytes &&
+    a.speed === b.speed &&
+    a.etaSeconds === b.etaSeconds &&
+    a.finishedAt === b.finishedAt &&
+    a.filePath === b.filePath &&
+    a.error === b.error &&
+    a.note === b.note &&
+    a.alreadyDownloaded === b.alreadyDownloaded &&
+    a.transcriptWarning === b.transcriptWarning &&
+    a.transcriptFiles === b.transcriptFiles &&
+    a.subtitleFiles === b.subtitleFiles &&
+    a.mediaFiles === b.mediaFiles
+  )
+}
+
+export default memo(JobRow, sameRow)

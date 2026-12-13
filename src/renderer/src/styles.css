@@ -411,6 +411,10 @@ select {
 }
 
 .job {
+  /* A long history should not cost the same as a short one: a row outside the
+     viewport skips layout and paint until it scrolls in. */
+  content-visibility: auto;
+  contain-intrinsic-size: auto 66px;
   display: grid;
   grid-template-columns: 34px 1fr 130px 108px;
   gap: 12px;
