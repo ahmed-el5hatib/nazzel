@@ -147,8 +147,8 @@ function notifyQueued(link: DownloadLink): void {
   try {
     if (!Notification.isSupported()) return
     new Notification({
-      title: 'Added to Nazzel',
-      body: `${link.fileName}\nfrom ${link.host}`
+      title: bi('اتضاف لنزّل', 'Added to Nazzel'),
+      body: `${link.fileName}\n${bi('من', 'from')} ${link.host}`
     }).show()
   } catch {
     /* a missing notification service must never stop the download */

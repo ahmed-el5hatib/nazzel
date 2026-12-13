@@ -1,7 +1,26 @@
+/* Cairo is the face of the Arabic window: designed for interfaces, and it holds
+   together at the 11-13px the app actually uses. Noto Sans Arabic stays behind it
+   for any glyph Cairo does not carry. */
 @font-face {
   font-family: 'Nazzel Arabic';
+  src: url('/fonts/Cairo.ttf') format('truetype');
+  font-weight: 200 1000;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Nazzel Arabic Noto';
   src: url('/fonts/NotoSansArabic.ttf') format('truetype');
   font-weight: 100 900;
+  font-display: swap;
+}
+
+/* Ruqaa is calligraphy: it belongs on the wordmark and nowhere else, because it
+   turns to mush at body sizes. */
+@font-face {
+  font-family: 'Nazzel Wordmark';
+  src: url('/fonts/ArefRuqaa-Regular.ttf') format('truetype');
+  font-weight: 400;
   font-display: swap;
 }
 
@@ -112,7 +131,7 @@ select {
 /* Arabic is shaped right-to-left: give it a real face, its own direction and
    isolation so the neighbouring Latin text is not reordered around it. */
 .arabic {
-  font-family: 'Nazzel Arabic', 'Segoe UI', 'Noto Naskh Arabic', Tahoma, sans-serif;
+  font-family: 'Nazzel Arabic', 'Nazzel Arabic Noto', 'Segoe UI', 'Noto Naskh Arabic', Tahoma, sans-serif;
   direction: rtl;
   unicode-bidi: isolate;
   font-weight: 500;
@@ -491,7 +510,7 @@ select {
 }
 
 .pill-ar {
-  font-family: 'Nazzel Arabic', 'Segoe UI', 'Noto Naskh Arabic', Tahoma, sans-serif;
+  font-family: 'Nazzel Arabic', 'Nazzel Arabic Noto', 'Segoe UI', 'Noto Naskh Arabic', Tahoma, sans-serif;
   direction: rtl;
   unicode-bidi: isolate;
   font-size: 11.5px;
@@ -881,6 +900,29 @@ html[lang='ar'] .switch-hint,
 html[lang='ar'] .field-label,
 html[lang='ar'] .job-note,
 html[lang='ar'] .job-error,
+html[lang='ar'] .dialog-head h2,
+html[lang='ar'] .dialog-body > p,
+html[lang='ar'] .dialog-body .field-label,
+html[lang='ar'] .sniff-summary,
+html[lang='ar'] .sniff-group-head,
+html[lang='ar'] .inline-note,
+html[lang='ar'] .dialog-body [role='status'],
+html[lang='ar'] .dialog-body [role='alert'] {
+  direction: rtl;
+  unicode-bidi: isolate;
+  text-align: right;
+}
+
+/* The Arabic window reads in Cairo, the English window keeps the system face. */
+html[lang='ar'] body {
+  font-family: 'Nazzel Arabic', 'Nazzel Arabic Noto', 'Segoe UI', Tahoma, sans-serif;
+}
+
+html[lang='ar'] .brand-sub .arabic {
+  font-family: 'Nazzel Wordmark', 'Nazzel Arabic', serif;
+  font-weight: 400;
+}
+
 html[lang='ar'] .done-text {
   direction: rtl;
   text-align: right;

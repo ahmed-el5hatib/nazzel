@@ -369,7 +369,7 @@ export default function AddBar({ onAdd, onFetchFormats, onFetchPlaylist, onSniff
             className="ghost small sniff-open"
             onClick={() => onSniff(url.trim())}
             disabled={busy || !url.trim()}
-            title="List every file on this page before downloading anything"
+            title={t('اعرض كل ملفات الصفحة دي قبل ما تنزّل حاجة', 'List every file on this page before downloading anything')}
           >
             <SniffIcon />
             {t('صيّاد الميديا', 'Media sniffer')}

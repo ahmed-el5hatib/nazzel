@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.1.39 - 2026-12-13
+
+- The Arabic window is set in Cairo, bundled with the app rather than loaded from the internet.
+  Noto Sans Arabic stays behind it for any glyph Cairo does not carry, and the English window keeps
+  the system face.
+- The Arabic wordmark beside the logo is Aref Ruqaa, calligraphy used only there: it is the one
+  place in the app where a display face is legible.
+- The two dialogs that were still English - adding several links at once, and the media sniffer -
+  now speak Arabic, and so do the tooltips on the window and the rows, the notification, and the
+  folder picker's title.
+- The README no longer claims more than is true about the two languages: it says every screen,
+  dialog, button, tooltip and message is written in both, and that raw yt-dlp and ffmpeg output in
+  the log panel stays as the tools printed it.
+
 ## 0.1.38 - 2026-12-13
 
 - A message about a failed action used to arrive wrapped in the program's internal wording and
