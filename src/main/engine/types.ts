@@ -58,6 +58,8 @@ export interface Job {
   error: string | null
   /** The file was already in the folder, so this job downloaded nothing. */
   alreadyDownloaded: boolean
+  /** Something the row should say about this job that is not an error. */
+  note: string | null
   createdAt: number
   /** When the job may start. null means as soon as there is room. */
   startAt: number | null

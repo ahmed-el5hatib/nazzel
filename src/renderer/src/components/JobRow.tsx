@@ -137,6 +137,7 @@ export default function JobRow({ job, onPause, onResume, onCancel, onRemove, onR
           ) : null}
           {failed && job.error ? <span className="job-error">{localize(job.error, lang)}</span> : null}
         </div>
+        {job.note && !failed ? <div className="job-note">{localize(job.note, lang)}</div> : null}
 
         {(running || paused) && (
           <div className="bar-row">
