@@ -6,6 +6,8 @@
 }
 
 :root {
+  /* Native controls - number inputs, scrollbars - follow the theme too. */
+  color-scheme: dark;
   --bg: #0a0e13;
   --bg-soft: #0e141b;
   --panel: #121a23;
@@ -869,6 +871,7 @@ select {
 }
 
 .field input[type='text'],
+.field input[type='number'],
 .field input:not([type]),
 .field input[readonly] {
   flex: 1;
@@ -961,6 +964,7 @@ select {
    --------------------------------------------------------------- */
 
 [data-theme='light'] {
+  color-scheme: light;
   --bg: #f4f7fa;
   --bg-soft: #ffffff;
   --panel: #ffffff;
@@ -1175,6 +1179,7 @@ select {
 }
 
 [data-theme='light'] .field input[type='text'],
+[data-theme='light'] .field input[type='number'],
 [data-theme='light'] .field input:not([type]),
 [data-theme='light'] .field input[readonly],
 [data-theme='light'] .format-select,

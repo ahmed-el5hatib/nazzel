@@ -228,7 +228,7 @@ export default function SettingsDialog({
               <div className="tool-name">yt-dlp</div>
               <div className="tool-state">
                 {tools.ytdlp.available
-                  ? `${tools.ytdlp.version} · ${tools.ytdlp.how}`
+                  ? `${tools.ytdlp.version} · ${localize(tools.ytdlp.how ?? '', lang)}`
                   : t(
                       'مش مثبّت — محتاجينه ليوتيوب وباقي مواقع الفيديو',
                       'Not installed — needed for YouTube and other video sites'
@@ -297,7 +297,10 @@ export default function SettingsDialog({
             <div>
               <div className="tool-name">{t('الموديل', 'Model')}</div>
               <div className="tool-state">
-                {TRANSCRIBE_MODELS.find((model) => model.id === draft.transcribeModel)?.note}
+                {(() => {
+                  const note = TRANSCRIBE_MODELS.find((model) => model.id === draft.transcribeModel)?.note
+                  return note ? t(note[0], note[1]) : null
+                })()}
               </div>
             </div>
             <select

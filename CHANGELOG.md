@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.1.33 - 2026-12-13
+
+- Settings is fully in the window's language now. Three things were still English inside it: the
+  note under the model picker ("The default. Good on clear speech."), the line that says where
+  yt-dlp was found ("on PATH", "installed by Nazzel"), and that is all of them.
+- Number fields follow the dark theme. The global speed cap and the bridge port were drawn as white
+  boxes on the dark panel, with the value barely visible. The theme now also tells the system which
+  way round it is, so scrollbars and native controls match it.
+
 ## 0.1.32 - 2026-12-13
 
 - Settings speaks the window's language. It was the last window still English-only in an app that
