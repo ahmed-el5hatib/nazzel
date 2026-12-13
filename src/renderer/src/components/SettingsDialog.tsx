@@ -5,6 +5,14 @@ import { bytes } from '../lib/format'
 import { TRANSCRIBE_MODELS, type TranscribeModel } from '../../../shared/transcribe'
 import { localize, useI18n } from '../lib/i18n'
 
+/**
+ * A Latin run inside an Arabic sentence, kept as one piece.
+ *
+ * Without the isolate the bidi algorithm reorders a token like "1080p+" around
+ * the Arabic words on either side of it, and the line reads as nonsense.
+ */
+const L = (value: string | number): string => `\u2066${value}\u2069`
+
 interface Props {
   settings: Settings
   tools: ToolState
@@ -58,7 +66,7 @@ export default function SettingsDialog({
       if (!m || !host || host.length > 253 || cap < 1 || cap > 1_000_000 || host in hostsKiBps) {
         setCapError(
         t(
-          'كل سطر: اسم هوست واحد بالظبط وحدّه، زي cdn.example.com 512. ومفيش هوست متكرر.',
+          `كل سطر: اسم هوست واحد بالظبط وحدّه، زي ${L('cdn.example.com 512')}. ومفيش هوست متكرر.`,
           'Use one exact hostname and its limit per line, for example cdn.example.com 512. No duplicate hosts.'
         )
       ); return
@@ -90,19 +98,19 @@ export default function SettingsDialog({
             <h3>{t('حدود سرعة التنزيل', 'Download speed limits')}</h3>
             <span className="hint">
               {t(
-                'لملفات HTTP/HTTPS المباشرة بس. تنزيل الفيديو عن طريق yt-dlp مش بيتحدد.',
+                `لملفات ${L('HTTP/HTTPS')} المباشرة بس. الفيديو اللي بينزل بـ ${L('yt-dlp')} مش بيتحدد.`,
                 'Direct HTTP/HTTPS files only. Video downloads through yt-dlp are not capped.'
               )}
             </span>
           </div>
           <label className="field">
-            <span className="field-label">{t('الحد العام (KiB/ث، و0 معناها بلا حد)', 'Global cap (KiB/s, 0 is unlimited)')}</span>
+            <span className="field-label">{t(`الحد العام بـ ${L('KiB/s')}، و0 معناها بلا حد.`, 'Global cap (KiB/s, 0 is unlimited)')}</span>
             <input type="number" min={0} max={1_000_000} step={1} value={draft.rateLimits?.globalKiBps ?? 0}
               onChange={(event) => setDraft({ ...draft, rateLimits: { globalKiBps: Math.max(0, Math.min(1_000_000, Math.floor(Number(event.target.value) || 0))), hostsKiBps: draft.rateLimits?.hostsKiBps ?? {} } })} />
           </label>
           <label className="field">
             <span className="field-label">
-              {t('حدود الهوستات (اسم الهوست و KiB/ث، واحد في كل سطر)', 'Host caps (hostname and KiB/s, one per line)')}
+              {t(`حدود الهوستات: اسم الهوست و ${L('KiB/s')}، واحد في كل سطر.`, 'Host caps (hostname and KiB/s, one per line)')}
             </span>
             <textarea className="bulk-links" rows={3} placeholder="cdn.example.com 512" spellCheck={false} value={hostCaps} onChange={(event) => setHostCaps(event.target.value)} />
           </label>
@@ -228,7 +236,7 @@ export default function SettingsDialog({
               <div className="tool-name">yt-dlp</div>
               <div className="tool-state">
                 {tools.ytdlp.available
-                  ? `${tools.ytdlp.version} · ${localize(tools.ytdlp.how ?? '', lang)}`
+                  ? `${L(tools.ytdlp.version ?? '')} · ${localize(tools.ytdlp.how ?? '', lang)}`
                   : t(
                       'مش مثبّت — محتاجينه ليوتيوب وباقي مواقع الفيديو',
                       'Not installed — needed for YouTube and other video sites'
@@ -254,9 +262,9 @@ export default function SettingsDialog({
               <div className="tool-name">ffmpeg</div>
               <div className="tool-state">
                 {tools.ffmpeg.available
-                  ? t('متاح — محتاجينه لجودة 1080p+ و MP3', 'Available — needed for 1080p+ and MP3')
+                  ? t('متاح — محتاجينه لأعلى جودة و MP3', 'Available — needed for 1080p+ and MP3')
                   : t(
-                      'مش مثبّت — الفيديو محدود بملف واحد (غالباً 720p) ومفيش MP3',
+                      'مش مثبّت — الجودة محدودة ومفيش MP3',
                       'Not installed — video is limited to a single file (usually 720p) and no MP3'
                     )}
               </div>
@@ -288,7 +296,7 @@ export default function SettingsDialog({
           </label>
           <div className="hint">
             {t(
-              'بيشتغل على الجهاز نفسه بـ whisper.cpp. مفيش حاجة بتترفع في أي مكان، والملفات بتنزل جنب التنزيل باسم name.srt و name.txt.',
+              `بيشتغل على الجهاز نفسه بـ ${L('whisper.cpp')}. مفيش حاجة بتترفع في أي مكان، وبينزل جنب التنزيل ملف نص وملف ترجمة بامتداد ${L('srt')}.`,
               'Runs on this machine with whisper.cpp. Nothing is uploaded anywhere, and the files land beside the download as name.srt and name.txt.'
             )}
           </div>
@@ -325,7 +333,7 @@ export default function SettingsDialog({
               <div className="tool-name">whisper.cpp</div>
               <div className="tool-state">
                 {tools.whisper.available
-                  ? t(`مثبّت · موديل ${tools.whisper.model}`, `Installed · ${tools.whisper.model} model`)
+                  ? t(`مثبّت · موديل ${L(tools.whisper.model ?? '')}`, `Installed · ${tools.whisper.model} model`)
                   : t('مش مثبّت — محتاجينه لأي تفريغ', 'Not installed — needed for any transcript')}
               </div>
             </div>
@@ -351,11 +359,11 @@ export default function SettingsDialog({
               <div className="tool-state">
                 {bridge.running
                   ? t(
-                      `بيسمع على 127.0.0.1:${bridge.port} — الجهاز ده بس`,
+                      `بيسمع على ${L(`127.0.0.1:${bridge.port}`)} — الجهاز ده بس`,
                       `Listening on 127.0.0.1:${bridge.port} — this computer only`
                     )
                   : bridge.error
-                    ? t(`واقف: ${bridge.error}`, `Stopped: ${bridge.error}`)
+                    ? t(`واقف: ${L(bridge.error)}`, `Stopped: ${bridge.error}`)
                     : t('مقفول — الإضافة مش هتقدر تضيف تنزيلات', 'Off — the extension cannot add downloads')}
               </div>
             </div>
@@ -417,7 +425,7 @@ export default function SettingsDialog({
               <div className="tool-state">
                 {extension?.exists
                   ? t(
-                      `${extension.files} ملف، متثبّتة مع البرنامج`,
+                      `${L(extension.files)} ملف، متثبّتة مع البرنامج`,
                       `${extension.files} files, installed with the app`
                     )
                   : (extension?.error ?? t('مش موجود في النسخة دي', 'Not available in this build'))}
@@ -447,7 +455,7 @@ export default function SettingsDialog({
           <div className="install-steps">
             <span className="hint">
               {t(
-                '1. افتح صفحة الإضافات وشغّل Developer mode. 2. اختار Load unpacked والزق المسار اللي فوق.',
+                `1. افتح صفحة الإضافات وشغّل ${L('Developer mode')}. 2. اختار ${L('Load unpacked')} والزق المسار اللي فوق.`,
                 '1. Open the extensions page and turn on Developer mode. 2. Load unpacked, and paste the path above.'
               )}
             </span>
@@ -459,11 +467,11 @@ export default function SettingsDialog({
                   setOpenNote(
                     result.asked
                       ? t(
-                          `طلبنا من ويندوز يفتح ${result.url}. لو مفيش حاجة فتحت، اكتبه في شريط العنوان.`,
+                          `طلبنا من ويندوز يفتح ${L(result.url)}. لو مفيش حاجة فتحت، اكتبه في شريط العنوان.`,
                           `Asked Windows to open ${result.url}. If nothing opened, type it in the address bar.`
                         )
                       : t(
-                          `مقدرناش نفتح ${result.url}: ${result.error ?? 'خطأ مش معروف'}. اكتبه في شريط العنوان.`,
+                          `مقدرناش نفتح ${L(result.url)}: ${L(result.error ?? 'خطأ مش معروف')}. اكتبه في شريط العنوان.`,
                           `Could not open ${result.url}: ${result.error ?? 'unknown error'}. Type it in the address bar.`
                         )
                   )
@@ -520,20 +528,20 @@ function updateLabel(update: UpdateStatus | null, t: (ar: string, en: string) =>
       return t('مقفول — مش هيدوّر على نسخة جديدة', 'Off — it will not look for a new version')
     case 'idle':
       return t(
-        `إنت على ${update.currentVersion}. بيدوّر لوحده كل كام ساعة.`,
+        `إنت على ${L(update.currentVersion)}. بيدوّر لوحده كل كام ساعة.`,
         `You are on ${update.currentVersion}. It checks on its own every few hours.`
       )
     case 'checking':
       return t('بيدوّر على نسخة جديدة…', 'Looking for a new version…')
     case 'up-to-date':
-      return t(`إنت على أحدث نسخة (${update.currentVersion}).`, `You are up to date (${update.currentVersion}).`)
+      return t(`إنت على أحدث نسخة (${L(update.currentVersion)}).`, `You are up to date (${update.currentVersion}).`)
     case 'available':
-      return t(`لقينا نسخة ${update.version} — بننزّلها…`, `Version ${update.version} found — downloading…`)
+      return t(`لقينا نسخة ${L(update.version ?? '')} — بننزّلها…`, `Version ${update.version} found — downloading…`)
     case 'downloading':
-      return t(`بننزّل ${update.percent ?? 0}%`, `Downloading ${update.percent ?? 0}%`)
+      return t(`بننزّل ${L(`${update.percent ?? 0}%`)}`, `Downloading ${update.percent ?? 0}%`)
     case 'ready':
       return t(
-        `نسخة ${update.version} اتنزّلت وجاهزة. مش هيقفل البرنامج طول ما فيه تنزيل شغال.`,
+        `نسخة ${L(update.version ?? '')} اتنزّلت وجاهزة. مش هيقفل البرنامج طول ما فيه تنزيل شغال.`,
         `Version ${update.version} is downloaded and ready. It will not restart while a download is running.`
       )
     case 'error':

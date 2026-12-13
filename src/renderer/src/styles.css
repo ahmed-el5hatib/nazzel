@@ -865,6 +865,47 @@ select {
   font-size: 11.5px;
 }
 
+/*
+ * The window's boxes stay left to right, but an Arabic sentence still reads
+ * right to left. Without this, a Latin token inside the sentence ("MP3",
+ * "1080p+", a port) is laid out at the wrong end and the line reads backwards.
+ * Scoped to the Arabic window, so nothing moves when the window is in English.
+ */
+html[lang='ar'] .hint,
+html[lang='ar'] .tool-state,
+html[lang='ar'] .switch-hint,
+html[lang='ar'] .field-label,
+html[lang='ar'] .job-note,
+html[lang='ar'] .job-error,
+html[lang='ar'] .inline-error,
+html[lang='ar'] .empty,
+html[lang='ar'] .done-text {
+  direction: rtl;
+  text-align: right;
+}
+
+html[lang='ar'] .check,
+html[lang='ar'] .switch {
+  direction: rtl;
+}
+
+/* The cards and section heads read right to left as well, so a heading is not
+   left while the sentence under it is right. */
+/* A file path is a path: left to right, even inside an Arabic card. */
+html[lang='ar'] .path-line {
+  direction: ltr;
+  text-align: right;
+}
+
+html[lang='ar'] .section-head,
+html[lang='ar'] .tool-card,
+html[lang='ar'] .tool-name,
+html[lang='ar'] .dialog h2,
+html[lang='ar'] .dialog h3 {
+  direction: rtl;
+  text-align: right;
+}
+
 .field-row {
   display: flex;
   gap: 8px;
