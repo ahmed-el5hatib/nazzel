@@ -269,6 +269,25 @@ tags, poster images, social preview metadata and enclosure links. A page that bu
 with JavaScript has nothing in its markup to read, and the dialog says so rather than showing
 an empty list and leaving you to wonder.
 
+## Local transcription
+
+Tick **تفريغ** next to Add, or turn on *Transcribe every finished download* in Settings, and
+Nazzel writes a transcript beside the file when the download finishes: `name.srt` and
+`name.txt`, made on your own machine by whisper.cpp. Nothing is uploaded - there is no account,
+no key and no request.
+
+![A finished download with its transcript](docs/screenshots/light-transcribe.webp)
+
+Settings installs whisper.cpp and the model in one click: Base by default (about 141 MB), Tiny
+if you want it small and quick, Small when the audio is difficult. ffmpeg does the extraction
+step, so it is needed too. The audio is pulled out to a temporary 16 kHz mono wav, transcribed,
+and the temporary file is deleted; the download itself is never touched. If whisper fails, the
+file is still saved and the row says what went wrong.
+
+Whisper has one failure worth knowing about: on audio it cannot read, it sometimes locks onto a
+single phrase and repeats it for the whole recording. The app notices that and marks the row
+**تفريغ مش واضح** rather than handing you a page of nonsense as if it were a transcript.
+
 ## Speed limits
 
 In **Settings → Download speed limits**, set a shared global cap for direct HTTP/HTTPS

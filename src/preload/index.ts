@@ -32,6 +32,7 @@ const api = {
     subtitleLangs?: string[] | null
     subtitleAuto?: boolean
     startAt?: number | null
+    transcribe?: boolean
   }): Promise<Job> => ipcRenderer.invoke('nazzel:add', input),
   setStartAt: (id: string, startAt: number | null): Promise<Job | undefined> =>
     ipcRenderer.invoke('nazzel:set-start-at', id, startAt),
@@ -49,7 +50,7 @@ const api = {
   openFolder: (): Promise<{ ok: boolean; reason?: string }> => ipcRenderer.invoke('nazzel:open-folder'),
   chooseFolder: (): Promise<string> => ipcRenderer.invoke('nazzel:choose-folder'),
   updateSettings: (patch: Partial<Settings>): Promise<Settings> => ipcRenderer.invoke('nazzel:update-settings', patch),
-  installTool: (tool: 'ytdlp' | 'ffmpeg') => ipcRenderer.invoke('nazzel:install-tool', tool),
+  installTool: (tool: 'ytdlp' | 'ffmpeg' | 'whisper') => ipcRenderer.invoke('nazzel:install-tool', tool),
   newBridgeToken: (): Promise<Settings> => ipcRenderer.invoke('nazzel:new-bridge-token'),
   extensionFolder: (): Promise<{ path: string; exists: boolean; files: number; error: string | null }> =>
     ipcRenderer.invoke('nazzel:extension-folder'),

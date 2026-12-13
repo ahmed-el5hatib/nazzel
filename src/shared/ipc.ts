@@ -18,6 +18,7 @@ export interface SniffResult {
 export interface ToolState {
   ytdlp: { available: boolean; path: string | null; version: string | null; how: string | null }
   ffmpeg: { available: boolean; path: string | null }
+  whisper: { available: boolean; path: string | null; model: string | null }
 }
 
 export interface BridgeStatus {
@@ -58,6 +59,8 @@ export interface AddInput {
   playlistItems?: number[] | null
   subtitleLangs?: string[] | null
   subtitleAuto?: boolean
+  /** Produce an .srt and a .txt beside the file when the job finishes. */
+  transcribe?: boolean
 }
 
 export interface ToolProgress {

@@ -3,6 +3,14 @@ import * as fsp from 'node:fs/promises'
 import * as path from 'node:path'
 import * as zlib from 'node:zlib'
 import { httpRequest } from './http.js'
+import {
+  modelFile,
+  modelUrl,
+  whisperArchiveName,
+  whisperBinaryName,
+  WHISPER_RELEASE_BASE,
+  type TranscribeModel
+} from '../../shared/transcribe.js'
 
 export type InstallProgress = (received: number, total: number | null) => void
 
@@ -119,5 +127,94 @@ export function extractZipEntries(zipPath: string, predicate: (name: string) => 
     }
   }
 
+  return result
+}
+
+/**
+ * Install whisper.cpp and one model into the app's own tools directory.
+ *
+ * The build archive carries a pile of test binaries; only the command line tool
+ * and the shared libraries it loads are kept, which is what makes this a 10 MB
+ * download instead of a 100 MB one.
+ */
+export async function installWhisper(
+  toolsDir: string,
+  modelsDir: string,
+  model: TranscribeModel,
+  onProgress?: InstallProgress
+): Promise<{ whisperPath: string; modelPath: string }> {
+  const archive = whisperArchiveName(process.platform, process.arch)
+  const url = `${WHISPER_RELEASE_BASE}/${archive}`
+  const dir = path.join(toolsDir, 'whisper')
+  const download = path.join(toolsDir, archive)
+  await downloadFile(url, download, onProgress)
+
+  const keep = (name: string): boolean => {
+    const base = path.basename(name).toLowerCase()
+    if (!base) return false
+    if (base === whisperBinaryName(process.platform).toLowerCase()) return true
+    if (base.endsWith('.dll')) return true
+    return /^lib(whisper|ggml).*\.so/.test(base)
+  }
+  const entries = archive.endsWith('.zip')
+    ? extractZipEntries(download, keep)
+    : extractTarGz(download, keep)
+
+  await fsp.rm(dir, { recursive: true, force: true })
+  await fsp.mkdir(dir, { recursive: true })
+  for (const [name, data] of entries) {
+    // The archives wrap everything in one top folder; it is not wanted here.
+    const relative = name.split('/').slice(1).join('/')
+    if (!relative) continue
+    const target = path.join(dir, relative)
+    await fsp.mkdir(path.dirname(target), { recursive: true })
+    await fsp.writeFile(target, data)
+    if (!WINDOWS) await fsp.chmod(target, 0o755)
+  }
+  await fsp.rm(download, { force: true })
+
+  const whisperPath = path.join(dir, whisperBinaryName(process.platform))
+  if (!fs.existsSync(whisperPath)) {
+    throw new Error('whisper-cli was not found inside the downloaded archive')
+  }
+
+  await fsp.mkdir(modelsDir, { recursive: true })
+  const modelPath = path.join(modelsDir, modelFile(model))
+  if (!fs.existsSync(modelPath)) await downloadFile(modelUrl(model), modelPath, onProgress)
+  return { whisperPath, modelPath }
+}
+
+/**
+ * Minimal tar reader over a gzipped archive: 512-byte headers, names in the
+ * header, size in octal, data padded to the next block. Enough for a build
+ * archive of a few dozen files, without adding a dependency.
+ */
+export function extractTarGz(tarPath: string, predicate: (name: string) => boolean): Map<string, Buffer> {
+  const raw = zlib.gunzipSync(fs.readFileSync(tarPath))
+  const result = new Map<string, Buffer>()
+  // The build archive ships libwhisper.so -> libwhisper.so.1.9.6 as symlinks,
+  // and the binary asks the loader for the short name. A copy is enough.
+  const links: Array<{ name: string; target: string }> = []
+  let offset = 0
+  while (offset + 512 <= raw.length) {
+    const header = raw.subarray(offset, offset + 512)
+    if (header.every((byte) => byte === 0)) break
+    const name = header.toString('utf8', 0, 100).replace(/\0.*$/, '')
+    const sizeField = header.toString('utf8', 124, 136).replace(/\0.*$/, '').trim()
+    const size = Number.parseInt(sizeField, 8) || 0
+    const type = String.fromCharCode(header[156] || 48)
+    const dataStart = offset + 512
+    if (type === '0' && predicate(name)) {
+      result.set(name, Buffer.from(raw.subarray(dataStart, dataStart + size)))
+    } else if (type === '2' && predicate(name)) {
+      links.push({ name, target: header.toString('utf8', 157, 257).replace(/\0.*$/, '') })
+    }
+    offset = dataStart + Math.ceil(size / 512) * 512
+  }
+  for (const link of links) {
+    const sibling = path.posix.join(path.posix.dirname(link.name), link.target)
+    const data = result.get(link.target) ?? result.get(sibling)
+    if (data) result.set(link.name, data)
+  }
   return result
 }

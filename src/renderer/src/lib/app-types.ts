@@ -6,6 +6,7 @@ export type { Job, PlaylistSummary, Settings, VideoInfo }
 export interface ToolState {
   ytdlp: { available: boolean; path: string | null; version: string | null; how: string | null }
   ffmpeg: { available: boolean; path: string | null }
+  whisper: { available: boolean; path: string | null; model: string | null }
 }
 
 export interface ExtensionInfo {

@@ -4,6 +4,7 @@ import * as fs from 'node:fs'
 import * as os from 'node:os'
 import * as path from 'node:path'
 import type { Settings } from './types.js'
+import { DEFAULT_TRANSCRIBE_MODEL, isTranscribeModel } from '../../shared/transcribe.js'
 
 export const DEFAULT_BRIDGE_PORT = 47821
 
@@ -37,7 +38,10 @@ export function defaultSettings(): Settings {
     bridgeToken: newBridgeToken(),
     autoUpdate: true,
     clipboardWatch: false,
-    rateLimits: normalizeRateLimits(null)
+    rateLimits: normalizeRateLimits(null),
+    transcribeAfterDownload: false,
+    transcribeModel: DEFAULT_TRANSCRIBE_MODEL,
+    transcribeLanguage: null
   }
 }
 
@@ -66,7 +70,12 @@ export function normalizeSettings(input: Settings): Settings {
     bridgeToken: typeof input.bridgeToken === 'string' && input.bridgeToken.length >= 16 ? input.bridgeToken : newBridgeToken(),
     autoUpdate: input.autoUpdate !== false,
     clipboardWatch: input.clipboardWatch === true,
-    rateLimits: normalizeRateLimits(input.rateLimits)
+    rateLimits: normalizeRateLimits(input.rateLimits),
+    transcribeAfterDownload: input.transcribeAfterDownload === true,
+    transcribeModel: isTranscribeModel(input.transcribeModel) ? input.transcribeModel : DEFAULT_TRANSCRIBE_MODEL,
+    transcribeLanguage: typeof input.transcribeLanguage === 'string' && /^[a-z]{2,3}$/i.test(input.transcribeLanguage)
+      ? input.transcribeLanguage.toLowerCase()
+      : null
   }
 }
 

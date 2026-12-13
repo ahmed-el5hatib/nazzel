@@ -33,6 +33,8 @@ export interface AddPayload {
   subtitleAuto?: boolean
   /** Epoch ms; the queue holds the job until then. Absent means start now. */
   startAt?: number | null
+  /** Ask for a local .srt and text transcript after the download. */
+  transcribe?: boolean
 }
 
 interface Props {
@@ -78,6 +80,7 @@ export default function AddBar({ onAdd, onFetchFormats, onFetchPlaylist, onSniff
   const [playlistOpen, setPlaylistOpen] = useState(false)
   const [chosen, setChosen] = useState<number[]>([])
   const [playlistQuality, setPlaylistQuality] = useState<PlaylistQuality>('best')
+  const [transcribe, setTranscribe] = useState(false)
   const requestId = useRef(0)
 
   const shape = useMemo(() => classifyUrl(url), [url])
@@ -217,10 +220,11 @@ export default function AddBar({ onAdd, onFetchFormats, onFetchPlaylist, onSniff
           })
         }
       } else {
-        await submitAdd({ url: target, kind: 'file' })
+        await submitAdd({ url: target, kind: 'file', transcribe })
       }
       setUrl('')
       setStartAt('')
+      setTranscribe(false)
       setVideo(null)
       setPlaylist(null)
       setPlaylistOpen(false)
@@ -283,6 +287,10 @@ export default function AddBar({ onAdd, onFetchFormats, onFetchPlaylist, onSniff
         >
           {buttonLabel}
         </button>
+        <label className="check transcribe-box" title="بعد ما ينزّل، يعمل .srt ونص على الجهاز من غير ما يطلع حاجة على النت">
+          <input type="checkbox" checked={transcribe} onChange={(event) => setTranscribe(event.target.checked)} />
+          تفريغ
+        </label>
         {!isVideoPage && (
           <button
             type="button"
