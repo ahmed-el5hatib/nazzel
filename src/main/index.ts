@@ -329,6 +329,7 @@ function registerIpc(): void {
         startAt?: number | null
         transcribe?: boolean
         folder?: string | null
+        referer?: string | null
       }
     ) => {
       if (!manager) throw new Error('The download queue is not ready yet')
@@ -386,7 +387,8 @@ function registerIpc(): void {
         transcribe: input.transcribe === true || settings.transcribeAfterDownload,
         // Only a plain name ever reaches the disk: the renderer sends a course
         // name, and lectureFolder has already stripped it of separators.
-        folder: typeof input.folder === 'string' && input.folder.trim() ? lectureFolder(input.folder) : null
+        folder: typeof input.folder === 'string' && input.folder.trim() ? lectureFolder(input.folder) : null,
+        referer: typeof input.referer === 'string' ? input.referer : null
       })
     }
   )
@@ -430,6 +432,7 @@ function registerIpc(): void {
   ipcMain.handle('nazzel:retry', (_e, id: string) => manager?.resume(id))
   ipcMain.handle('nazzel:remove', (_e, id: string) => manager?.remove(id))
   ipcMain.handle('nazzel:clear-finished', () => manager?.clearFinished())
+  ipcMain.handle('nazzel:transcribe-again', (_e, id: string) => manager?.transcribeAgain(id))
 
   /**
    * Show a finished download in its folder. It used to do nothing at all when

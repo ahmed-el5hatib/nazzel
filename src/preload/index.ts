@@ -34,6 +34,7 @@ const api = {
     startAt?: number | null
     transcribe?: boolean
     folder?: string | null
+    referer?: string | null
   }): Promise<Job> => ipcRenderer.invoke('nazzel:add', input),
   setStartAt: (id: string, startAt: number | null): Promise<Job | undefined> =>
     ipcRenderer.invoke('nazzel:set-start-at', id, startAt),
@@ -46,6 +47,7 @@ const api = {
   retry: (id: string) => ipcRenderer.invoke('nazzel:retry', id),
   remove: (id: string) => ipcRenderer.invoke('nazzel:remove', id),
   clearFinished: () => ipcRenderer.invoke('nazzel:clear-finished'),
+  transcribeAgain: (id: string) => ipcRenderer.invoke('nazzel:transcribe-again', id),
   reveal: (id: string): Promise<{ ok: boolean; reason?: string }> => ipcRenderer.invoke('nazzel:reveal', id),
   openFile: (id: string): Promise<{ ok: boolean; reason?: string }> => ipcRenderer.invoke('nazzel:open-file', id),
   openFolder: (): Promise<{ ok: boolean; reason?: string }> => ipcRenderer.invoke('nazzel:open-folder'),

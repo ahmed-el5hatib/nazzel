@@ -39,6 +39,8 @@ export interface AddPayload {
   transcribe?: boolean
   /** Save into this folder under the download directory. */
   folder?: string | null
+  /** The page a sniffed link came from, sent as Referer. */
+  referer?: string | null
 }
 
 interface Props {

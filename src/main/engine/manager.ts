@@ -36,6 +36,8 @@ export interface AddInput {
   transcribe?: boolean
   /** A folder under the download directory, already sanitised by the caller. */
   folder?: string | null
+  /** The page the link was found on, sent as Referer. */
+  referer?: string | null
 }
 
 export interface ManagerTools {
@@ -137,6 +139,8 @@ export class DownloadManager extends EventEmitter {
       subtitleFiles: [],
       fileCount: 0,
       folder: input.folder && input.folder.trim() ? input.folder.trim() : null,
+      mediaFiles: [],
+      referer: input.referer && /^https?:\/\//i.test(input.referer) ? input.referer : null,
       transcribe: input.transcribe === true,
       transcriptFiles: [],
       transcriptWarning: null,
@@ -354,6 +358,7 @@ export class DownloadManager extends EventEmitter {
     const download = new HttpDownload({
       url: job.url,
       destDir: this.destination(job),
+      headers: job.referer ? { Referer: job.referer } : undefined,
       connections: this.settings.connections,
       rejectHtml: isVideoUrl(job.url),
       rateLimiter: this.rateLimiter,
@@ -379,6 +384,7 @@ export class DownloadManager extends EventEmitter {
     }
     job.status = 'completed'
     job.filePath = outcome.filePath
+    job.mediaFiles = [outcome.filePath]
     job.title = path.basename(outcome.filePath)
     job.totalBytes = outcome.totalBytes ?? job.downloadedBytes
     job.downloadedBytes = job.totalBytes ?? job.downloadedBytes
@@ -451,6 +457,7 @@ export class DownloadManager extends EventEmitter {
 
     job.status = 'completed'
     job.fileCount = mediaFiles.length
+    job.mediaFiles = [...mediaFiles]
     job.filePath = mediaFiles[mediaFiles.length - 1]
     job.subtitleFiles = result.subtitleFiles
     if (job.scope === 'playlist' && job.playlistTitle) {
@@ -477,12 +484,24 @@ export class DownloadManager extends EventEmitter {
    */
   private async maybeTranscribe(job: Job): Promise<void> {
     if (!job.transcribe) return
-    const media = job.filePath
-    if (!media) return
-    if (!canTranscribe(media)) {
+    const media = job.mediaFiles.length > 0 ? job.mediaFiles : job.filePath ? [job.filePath] : []
+    if (media.length === 0) return
+    if (!media.some(canTranscribe)) {
       job.transcriptWarning = bi('الملف ده مش صوت ولا فيديو، فمفيش تفريغ يتعمل.', 'This file is not audio or video, so there is nothing to transcribe.')
       this.emitJobs(true)
       return
+    }
+    const present = media.filter((file) => fs.existsSync(file))
+    if (present.length === 0) {
+      job.transcriptWarning = bi(
+        'الملف مش موجود في مكانه، فمفيش حاجة أفرّغها. يمكن اتنقل أو اتمسح.',
+        'The file is not where the queue says it is, so there is nothing to transcribe. It may have been moved or deleted.'
+      )
+      this.emitJobs(true)
+      return
+    }
+    if (present.length < media.length) {
+      this.log(job.id, `${media.length - present.length} of ${media.length} files are no longer on disk`)
     }
     const whisper = this.tools.whisper
     if (!whisper) {
@@ -493,30 +512,53 @@ export class DownloadManager extends EventEmitter {
     job.status = 'processing'
     this.emitJobs(true)
     this.log(job.id, 'transcribing locally, nothing leaves this machine')
+    const written: string[] = []
+    let unreadable = 0
     try {
-      const result = await transcribeMedia({
-        mediaPath: media,
-        ffmpegPath: this.tools.ffmpeg,
-        whisperPath: whisper.path,
-        modelPath: whisper.modelPath,
-        language: this.settings.transcribeLanguage,
-        onLog: (line) => this.log(job.id, line)
-      })
-      job.transcriptFiles = [result.srt, result.txt]
-      job.transcriptWarning = result.degenerate
-        ? bi(
-            'التفريغ طلع مكرر ومش مفهوم — الصوت مش واضح، والملفات اللي طلعت مش تنفع.',
-            'The transcript came back as one repeated phrase — the audio is not clear, and the files are not usable.'
-          )
-        : null
-      this.log(job.id, `transcript: ${path.basename(result.srt)}, ${path.basename(result.txt)}`)
+      for (const file of present.filter(canTranscribe)) {
+        this.log(job.id, `transcribing ${path.basename(file)}`)
+        const result = await transcribeMedia({
+          mediaPath: file,
+          ffmpegPath: this.tools.ffmpeg,
+          whisperPath: whisper.path,
+          modelPath: whisper.modelPath,
+          language: this.settings.transcribeLanguage,
+          onLog: (line) => this.log(job.id, line)
+        })
+        written.push(result.srt, result.txt)
+        if (result.degenerate) unreadable++
+      }
+      job.transcriptFiles = written
+      job.transcriptWarning =
+        unreadable > 0
+          ? bi(
+              `التفريغ طلع مكرر ومش مفهوم في ${unreadable} ملف — الصوت مش واضح، والملفات اللي طلعت مش تنفع.`,
+              `The transcript came back as one repeated phrase in ${unreadable} file${unreadable === 1 ? '' : 's'} — the audio is not clear, and those files are not usable.`
+            )
+          : null
+      this.log(job.id, `transcript: ${written.map((file) => path.basename(file)).join(', ')}`)
     } catch (err) {
       job.transcriptWarning = err instanceof Error ? err.message : String(err)
+      job.transcriptFiles = written
       this.log(job.id, `transcript failed: ${job.transcriptWarning}`)
     } finally {
       job.status = 'completed'
       this.emitJobs(true)
     }
+  }
+
+  /**
+   * Run the transcript again for a finished job whose transcript was cut short
+   * or came back unusable. The download is never repeated for this.
+   */
+  transcribeAgain(id: string): void {
+    const job = this.jobs.get(id)
+    if (!job || !job.filePath) return
+    if (job.status !== 'completed') return
+    job.transcribe = true
+    job.transcriptWarning = null
+    job.transcriptFiles = []
+    void this.maybeTranscribe(job)
   }
 
   private applyProgress(job: Job, update: ProgressUpdate): void {
@@ -597,13 +639,27 @@ export class DownloadManager extends EventEmitter {
           subtitleFiles: Array.isArray(job.subtitleFiles) ? job.subtitleFiles : [],
           fileCount: typeof job.fileCount === 'number' ? job.fileCount : 0,
           folder: typeof job.folder === 'string' ? job.folder : null,
+          mediaFiles: Array.isArray(job.mediaFiles) ? job.mediaFiles : [],
+          referer: typeof job.referer === 'string' ? job.referer : null,
           transcribe: job.transcribe === true,
           transcriptFiles: Array.isArray(job.transcriptFiles) ? job.transcriptFiles : [],
           transcriptWarning: typeof job.transcriptWarning === 'string' ? job.transcriptWarning : null,
           speed: 0,
           etaSeconds: null,
-          // Anything that was mid-flight when the app closed is resumable.
-          status: ['downloading', 'probing', 'processing'].includes(job.status) ? 'paused' : job.status
+          // Anything that was mid-flight when the app closed is resumable, except
+          // a job that was only transcribing: its download had already finished,
+          // and resuming would fetch the whole file a second time.
+          status: ['downloading', 'probing'].includes(job.status)
+            ? 'paused'
+            : job.status === 'processing'
+              ? 'completed'
+              : job.status
+        }
+        if (job.status === 'processing' && restored.filePath && restored.transcriptFiles.length === 0) {
+          restored.transcriptWarning = bi(
+            'التفريغ اتقطع لما البرنامج اتقفل. الملف نفسه سليم — تقدر تجرّب التفريغ تاني من الصف.',
+            'The transcript was interrupted when the app closed. The download itself is fine — you can run the transcript again from the row.'
+          )
         }
         // 0.1.8 could save a finished job with zero bytes against a real size;
         // repair it on load so an upgraded queue is not carrying a wrong number.

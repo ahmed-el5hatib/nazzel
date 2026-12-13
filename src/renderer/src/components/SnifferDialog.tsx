@@ -28,7 +28,7 @@ const KIND_ONE: Record<MediaKind, string> = {
 interface Props {
   /** Whatever was in the Add bar when the dialog was opened. */
   initialUrl: string
-  onQueue: (items: PageMediaItem[]) => Promise<void>
+  onQueue: (items: PageMediaItem[], pageUrl: string) => Promise<void>
   onClose: () => void
 }
 
@@ -93,7 +93,7 @@ export default function SnifferDialog({ initialUrl, onQueue, onClose }: Props) {
     setError(null)
     setNote(null)
     try {
-      await onQueue(selected)
+      await onQueue(selected, result?.finalUrl ?? target)
       setNote(`${selected.length} added to the queue`)
       setChosen([])
     } catch (err) {

@@ -27,6 +27,7 @@ interface Props {
   onCancel: (id: string) => void
   onRemove: (id: string) => void
   onReveal: (id: string) => void
+  onTranscribe: (id: string) => void
 }
 
 /**
@@ -48,7 +49,7 @@ const STATUS: Record<
   canceled: { label: ['اتوقف', 'Stopped'], tone: 'red', icon: <StopIcon /> }
 }
 
-export default function JobRow({ job, onPause, onResume, onCancel, onRemove, onReveal }: Props) {
+export default function JobRow({ job, onPause, onResume, onCancel, onRemove, onReveal, onTranscribe }: Props) {
   const { lang, t } = useI18n()
   const progress = percent(job)
   const running = job.status === 'downloading' || job.status === 'probing' || job.status === 'processing'
@@ -99,16 +100,26 @@ export default function JobRow({ job, onPause, onResume, onCancel, onRemove, onR
               {job.subtitleLangs?.length ? ` ${job.subtitleLangs.join('+')}` : ''}
             </span>
           ) : null}
-          {transcriptCount > 0 ? (
-            <span className={`job-tag ${job.transcriptWarning ? 'warn' : ''}`} title={job.transcriptWarning ? localize(job.transcriptWarning, lang) : t('نص وترجمة محليين', 'a local text and subtitle file')}>
+          {transcriptCount > 0 && !job.transcriptWarning ? (
+            <span className="job-tag">
               <CaptionsIcon />
-              {job.transcriptWarning ? t('تفريغ مش واضح', 'transcript unreadable') : t('نص + srt', 'text + srt')}
+              {t('نص + srt', 'text + srt')}
             </span>
           ) : null}
-          {transcriptCount === 0 && job.transcriptWarning ? (
-            <span className="job-tag warn" title={job.transcriptWarning}>
-              {t('تفريغ فشل', 'transcript failed')}
-            </span>
+          {/* A transcript that failed or came back unusable is a button, not a
+              dead label: the download is fine, and re-running it costs nothing. */}
+          {job.transcriptWarning ? (
+            <button
+              type="button"
+              className="job-tag warn retry-transcript"
+              title={localize(job.transcriptWarning, lang)}
+              onClick={() => onTranscribe(job.id)}
+            >
+              <CaptionsIcon />
+              {transcriptCount === 0
+                ? t('تفريغ فشل — جرّب تاني', 'transcript failed — retry')
+                : t('تفريغ مش واضح — جرّب تاني', 'transcript unreadable — retry')}
+            </button>
           ) : null}
           {job.totalBytes ? <span className="dot">·</span> : null}
           {job.totalBytes ? <span>{bytes(job.totalBytes)}</span> : null}

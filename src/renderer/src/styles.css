@@ -1828,3 +1828,13 @@ select {
 .lecture-row .opt-label {
   white-space: nowrap;
 }
+
+.retry-transcript {
+  cursor: pointer;
+  font: inherit;
+  background: none;
+}
+
+.retry-transcript:hover {
+  border-color: rgba(180, 35, 24, 0.6);
+}
