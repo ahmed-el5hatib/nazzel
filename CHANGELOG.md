@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.38 - 2026-12-13
+
+- A message about a failed action used to arrive wrapped in the program's internal wording and
+  with both languages in it at once: "Error invoking remote method ... Error: <Arabic><English>".
+  The window now shows only the sentence, in the language the window is in. This is the banner
+  that appears when adding a link fails, including the missing-folder message from 0.1.37.
+
 ## 0.1.37 - 2026-12-13
 
 - When the download folder is gone - an external drive unplugged, a folder renamed - adding a
