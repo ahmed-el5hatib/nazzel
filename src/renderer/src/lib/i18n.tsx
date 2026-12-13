@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
-import { splitBi, stripIpcPrefix } from '../../../shared/i18n-error'
+import { arForStored, splitBi, stripIpcPrefix } from '../../../shared/i18n-error'
 
 export type Lang = 'ar' | 'en'
 
@@ -62,6 +62,13 @@ export function useI18n(): I18n {
  */
 export function localize(message: string, lang: Lang): string {
   const halves = splitBi(message)
-  if (!halves) return stripIpcPrefix(message)
-  return stripIpcPrefix(lang === 'en' ? halves.en : halves.ar)
+  if (halves) return stripIpcPrefix(lang === 'en' ? halves.en : halves.ar)
+  const plain = stripIpcPrefix(message)
+  // A message stored before the engine wrote both halves is English only.
+  // Rows keep their text across versions, so an old failure would read English
+  // in an Arabic window for as long as it stays in the list.
+  if (lang === 'ar' && !ARABIC.test(plain)) return arForStored(plain) ?? plain
+  return plain
 }
+
+const ARABIC = /[\u0600-\u06FF]/

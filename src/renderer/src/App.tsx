@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { arForLog } from '../../shared/i18n-error'
 import type { AppState, BridgeStatus, ExtensionInfo, Job, Settings, ToolState, UpdateStatus, VideoInfo } from './lib/app-types'
 import { shouldShowBanner } from '../../shared/update-rules'
 import type { PlaylistSummary } from '../../shared/video-plan'
@@ -160,7 +161,7 @@ export default function App() {
             <span className="brand-name">Nazzel</span>
             <span className="brand-sub">
               <span className="arabic">نزّل</span>
-              <span>· download manager</span>
+              <span>{t('· مدير تحميلات', '· download manager')}</span>
             </span>
           </div>
         </div>
@@ -368,12 +369,12 @@ export default function App() {
       {showLogs && (
         <section className="logpanel">
           {logs.length === 0 ? (
-            <div className="logline muted">No activity yet.</div>
+            <div className="logline muted">{t('لسه مفيش نشاط.', 'No activity yet.')}</div>
           ) : (
             logs.slice(-40).map((entry, index) => (
               <div className="logline" key={`${entry.at}-${index}`}>
                 <span className="logtime">{new Date(entry.at).toLocaleTimeString()}</span>
-                {entry.line}
+                {lang === 'ar' ? (arForLog(entry.line) ?? entry.line) : entry.line}
               </div>
             ))
           )}

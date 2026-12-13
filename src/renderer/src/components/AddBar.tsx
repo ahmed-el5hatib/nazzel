@@ -312,15 +312,22 @@ export default function AddBar({ onAdd, onFetchFormats, onFetchPlaylist, onSniff
             <span className="tag">{playlistMode ? (shape.container === 'channel' ? 'channel' : 'playlist') : 'video'}</span>
           )}
         </div>
-        <label className="start-at-field" title="Local start time. Leave blank to add without a schedule.">
+        <label
+          className="start-at-field"
+          title={t(
+            'وقت البداية بالتوقيت المحلي. سيبها فاضية لو عايز ينزل على طول.',
+            'Local start time. Leave blank to add without a schedule.'
+          )}
+        >
           <ClockIcon />
           <input
             className="start-at"
             type="datetime-local"
             value={startAt}
             onChange={(event) => setStartAt(event.target.value)}
-            aria-label="Start at"
+            aria-label={t('وقت البداية', 'Start at')}
           />
+          {!startAt && <span className="start-at-hint">{t('وقت البداية', 'Start time')}</span>}
         </label>
         <button
           className="primary"
