@@ -90,9 +90,9 @@ export async function resolveYtDlp(options: ResolveOptions = {}): Promise<YtDlpT
       candidates.push({ command: candidate, args: [], how: bi('متثبّت مع نزّل', 'installed by Nazzel'), path: candidate })
     }
   }
-  candidates.push({ command: 'yt-dlp', args: [], how: bi('متلاقي على PATH', 'on PATH'), path: null })
+  candidates.push({ command: 'yt-dlp', args: [], how: bi('متلاقي على \u2066PATH\u2069', 'on PATH'), path: null })
   for (const python of WINDOWS ? ['python', 'py'] : ['python3', 'python']) {
-    candidates.push({ command: python, args: ['-m', 'yt_dlp'], how: bi(`موديول بايثون (${python})`, `Python module (${python})`), path: null })
+    candidates.push({ command: python, args: ['-m', 'yt_dlp'], how: bi(`موديول بايثون (\u2066${python}\u2069)`, `Python module (${python})`), path: null })
   }
 
   for (const candidate of candidates) {
