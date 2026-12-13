@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.32 - 2026-12-13
+
+- Settings speaks the window's language. It was the last window still English-only in an app that
+  is Arabic first: every section head, field label, hint, switch, tool state, button and the
+  update line now follows the language the window is set to. Brand and tool names stay as they are.
+
 ## 0.1.31 - 2026-12-13
 
 - The About window speaks the window's language. It was English whatever the window was set to,

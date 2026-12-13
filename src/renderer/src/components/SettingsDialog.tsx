@@ -3,7 +3,7 @@ import type { BridgeStatus, ExtensionInfo, Settings, UpdateStatus } from '../lib
 import type { ToolState } from '../lib/app-types'
 import { bytes } from '../lib/format'
 import { TRANSCRIBE_MODELS, type TranscribeModel } from '../../../shared/transcribe'
-import { localize } from '../lib/i18n'
+import { localize, useI18n } from '../lib/i18n'
 
 interface Props {
   settings: Settings
@@ -38,6 +38,7 @@ export default function SettingsDialog({
   onNewToken,
   onInstall
 }: Props) {
+  const { t, lang } = useI18n()
   const [draft, setDraft] = useState<Settings>(settings)
   const [saving, setSaving] = useState(false)
   const [copied, setCopied] = useState(false)
@@ -49,13 +50,18 @@ export default function SettingsDialog({
   async function save() {
     const hostsKiBps: Record<string, number> = Object.create(null)
     const lines = hostCaps.trim().split(/\r?\n/).filter((line) => line.trim())
-    if (lines.length > 100) { setCapError('Enter no more than 100 host limits.'); return }
+    if (lines.length > 100) { setCapError(t('اكتب 100 حد أقصى على الأكثر.', 'Enter no more than 100 host limits.')); return }
     for (const line of lines) {
       const m = line.trim().match(/^([a-z\d.-]+)\s+(\d+)$/i)
       const cap = m ? Number(m[2]) : 0
       const host = m?.[1].toLowerCase() ?? ''
       if (!m || !host || host.length > 253 || cap < 1 || cap > 1_000_000 || host in hostsKiBps) {
-        setCapError('Use one exact hostname and its limit per line, for example cdn.example.com 512. No duplicate hosts.'); return
+        setCapError(
+        t(
+          'كل سطر: اسم هوست واحد بالظبط وحدّه، زي cdn.example.com 512. ومفيش هوست متكرر.',
+          'Use one exact hostname and its limit per line, for example cdn.example.com 512. No duplicate hosts.'
+        )
+      ); return
       }
       hostsKiBps[host] = cap
     }
@@ -73,30 +79,37 @@ export default function SettingsDialog({
     <div className="overlay" onClick={onClose}>
       <div className="dialog" onClick={(event) => event.stopPropagation()}>
         <header className="dialog-head">
-          <h2>Settings</h2>
-          <button className="icon-btn" onClick={onClose} title="Close">
+          <h2>{t('الإعدادات', 'Settings')}</h2>
+          <button className="icon-btn" onClick={onClose} title={t('اقفل', 'Close')}>
             ✕
           </button>
         </header>
 
         <div className="dialog-body">
           <div className="section-head">
-            <h3>Download speed limits</h3>
-            <span className="hint">Direct HTTP/HTTPS files only. Video downloads through yt-dlp are not capped.</span>
+            <h3>{t('حدود سرعة التنزيل', 'Download speed limits')}</h3>
+            <span className="hint">
+              {t(
+                'لملفات HTTP/HTTPS المباشرة بس. تنزيل الفيديو عن طريق yt-dlp مش بيتحدد.',
+                'Direct HTTP/HTTPS files only. Video downloads through yt-dlp are not capped.'
+              )}
+            </span>
           </div>
           <label className="field">
-            <span className="field-label">Global cap (KiB/s, 0 is unlimited)</span>
+            <span className="field-label">{t('الحد العام (KiB/ث، و0 معناها بلا حد)', 'Global cap (KiB/s, 0 is unlimited)')}</span>
             <input type="number" min={0} max={1_000_000} step={1} value={draft.rateLimits?.globalKiBps ?? 0}
               onChange={(event) => setDraft({ ...draft, rateLimits: { globalKiBps: Math.max(0, Math.min(1_000_000, Math.floor(Number(event.target.value) || 0))), hostsKiBps: draft.rateLimits?.hostsKiBps ?? {} } })} />
           </label>
           <label className="field">
-            <span className="field-label">Host caps (hostname and KiB/s, one per line)</span>
+            <span className="field-label">
+              {t('حدود الهوستات (اسم الهوست و KiB/ث، واحد في كل سطر)', 'Host caps (hostname and KiB/s, one per line)')}
+            </span>
             <textarea className="bulk-links" rows={3} placeholder="cdn.example.com 512" spellCheck={false} value={hostCaps} onChange={(event) => setHostCaps(event.target.value)} />
           </label>
           {capError && <p className="inline-error" role="alert">{capError}</p>}
 
           <label className="field">
-            <span className="field-label">Save downloads to</span>
+            <span className="field-label">{t('مكان حفظ التنزيلات', 'Save downloads to')}</span>
             <div className="field-row">
               <input value={draft.downloadDir} readOnly />
               <button
@@ -106,14 +119,17 @@ export default function SettingsDialog({
                   setDraft({ ...draft, downloadDir: folder })
                 }}
               >
-                Browse…
+                {t('اختار…', 'Browse…')}
               </button>
             </div>
           </label>
 
           <label className="field">
             <span className="field-label">
-              Connections per download <span className="hint">{draft.connections} parallel ranges</span>
+              {t('الاتصالات لكل تنزيل', 'Connections per download')}{' '}
+              <span className="hint">
+                {t(`${draft.connections} نطاق في نفس الوقت`, `${draft.connections} parallel ranges`)}
+              </span>
             </span>
             <input
               type="range"
@@ -126,7 +142,8 @@ export default function SettingsDialog({
 
           <label className="field">
             <span className="field-label">
-              Downloads at the same time <span className="hint">{draft.maxConcurrent}</span>
+              {t('تنزيلات في نفس الوقت', 'Downloads at the same time')}{' '}
+              <span className="hint">{draft.maxConcurrent}</span>
             </span>
             <input
               type="range"
@@ -139,14 +156,19 @@ export default function SettingsDialog({
 
           <label className="field">
             <span className="field-label">
-              Use browser cookies for YouTube{' '}
-              <span className="hint">helps when YouTube asks you to confirm you are not a bot</span>
+              {t('استخدم كوكيز المتصفح ليوتيوب', 'Use browser cookies for YouTube')}{' '}
+              <span className="hint">
+                {t(
+                  'بتساعد لما يوتيوب يطلب تأكيد إنك مش بوت',
+                  'helps when YouTube asks you to confirm you are not a bot'
+                )}
+              </span>
             </span>
             <select
               value={draft.cookiesFromBrowser ?? ''}
               onChange={(event) => setDraft({ ...draft, cookiesFromBrowser: event.target.value || null })}
             >
-              <option value="">Off</option>
+              <option value="">{t('مقفول', 'Off')}</option>
               <option value="chrome">Chrome</option>
               <option value="edge">Edge</option>
               <option value="firefox">Firefox</option>
@@ -157,13 +179,13 @@ export default function SettingsDialog({
 
           <div className="tool-card">
             <div>
-              <div className="tool-name">Updates</div>
-              <div className="tool-state">{updateLabel(update)}</div>
+              <div className="tool-name">{t('التحديثات', 'Updates')}</div>
+              <div className="tool-state">{updateLabel(update, t, lang)}</div>
             </div>
             <div className="tool-actions">
               {update?.state === 'ready' ? (
                 <button className="primary" onClick={() => void onInstallUpdate()}>
-                  Restart and install
+                  {t('اقفل وثبّت', 'Restart and install')}
                 </button>
               ) : (
                 <button
@@ -171,7 +193,7 @@ export default function SettingsDialog({
                   onClick={() => void onCheckUpdate()}
                   disabled={!draft.autoUpdate || update?.state === 'checking'}
                 >
-                  {update?.state === 'checking' ? 'Checking…' : 'Check now'}
+                  {update?.state === 'checking' ? t('بيدوّر…', 'Checking…') : t('اتأكد من التحديث', 'Check now')}
                 </button>
               )}
             </div>
@@ -183,7 +205,7 @@ export default function SettingsDialog({
               checked={draft.autoUpdate}
               onChange={(event) => setDraft({ ...draft, autoUpdate: event.target.checked })}
             />
-            <span>Look for updates on its own</span>
+            <span>{t('يدوّر على تحديثات لوحده', 'Look for updates on its own')}</span>
           </label>
 
           <label className="switch">
@@ -192,12 +214,13 @@ export default function SettingsDialog({
               checked={draft.clipboardWatch}
               onChange={(event) => setDraft({ ...draft, clipboardWatch: event.target.checked })}
             />
-            <span>Watch the clipboard for copied download links</span>
+            <span>{t('يراقب الحافظة لروابط التنزيل المنسوخة', 'Watch the clipboard for copied download links')}</span>
           </label>
           <div className="switch-hint">
-            Off by default. Only an http or https link that ends in a file type Nazzel can fetch is
-            taken, and it goes straight into the queue. Nothing else on the clipboard is read,
-            kept or sent anywhere.
+            {t(
+              'مقفول في الأصل. بس رابط http أو https بينتهي بنوع ملف نزّل يقدر يجيبه هو اللي بياخده، وبيروح على الطابور على طول. مفيش حاجة تانية في الحافظة بتتقرا ولا بتتحفظ ولا بتتبعت في أي مكان.',
+              'Off by default. Only an http or https link that ends in a file type Nazzel can fetch is taken, and it goes straight into the queue. Nothing else on the clipboard is read, kept or sent anywhere.'
+            )}
           </div>
 
           <div className="tool-card">
@@ -206,18 +229,21 @@ export default function SettingsDialog({
               <div className="tool-state">
                 {tools.ytdlp.available
                   ? `${tools.ytdlp.version} · ${tools.ytdlp.how}`
-                  : 'Not installed — needed for YouTube and other video sites'}
+                  : t(
+                      'مش مثبّت — محتاجينه ليوتيوب وباقي مواقع الفيديو',
+                      'Not installed — needed for YouTube and other video sites'
+                    )}
               </div>
             </div>
             <div className="tool-actions">
               {tools.ytdlp.available && (
                 <button className="ghost" onClick={() => onInstall('ytdlp')} disabled={Boolean(installing)}>
-                  {installing?.tool === 'ytdlp' ? progressLabel(installing) : 'Update'}
+                  {installing?.tool === 'ytdlp' ? progressLabel(installing) : t('حدّث', 'Update')}
                 </button>
               )}
               {!tools.ytdlp.available && (
                 <button className="ghost" onClick={() => onInstall('ytdlp')} disabled={Boolean(installing)}>
-                  {installing?.tool === 'ytdlp' ? progressLabel(installing) : 'Install'}
+                  {installing?.tool === 'ytdlp' ? progressLabel(installing) : t('ثبّت', 'Install')}
                 </button>
               )}
             </div>
@@ -228,20 +254,25 @@ export default function SettingsDialog({
               <div className="tool-name">ffmpeg</div>
               <div className="tool-state">
                 {tools.ffmpeg.available
-                  ? 'Available — needed for 1080p+ and MP3'
-                  : 'Not installed — video is limited to a single file (usually 720p) and no MP3'}
+                  ? t('متاح — محتاجينه لجودة 1080p+ و MP3', 'Available — needed for 1080p+ and MP3')
+                  : t(
+                      'مش مثبّت — الفيديو محدود بملف واحد (غالباً 720p) ومفيش MP3',
+                      'Not installed — video is limited to a single file (usually 720p) and no MP3'
+                    )}
               </div>
             </div>
             {!tools.ffmpeg.available && (
               <button className="ghost" onClick={() => onInstall('ffmpeg')} disabled={Boolean(installing)}>
-                {installing?.tool === 'ffmpeg' ? progressLabel(installing) : 'Install'}
+                {installing?.tool === 'ffmpeg' ? progressLabel(installing) : t('ثبّت', 'Install')}
               </button>
             )}
           </div>
 
           <div className="section-head">
-            <h3>Local transcription</h3>
-            <span className="hint">A transcript and an .srt beside every finished download</span>
+            <h3>{t('التفريغ على الجهاز', 'Local transcription')}</h3>
+            <span className="hint">
+              {t('نص وملف .srt جنب كل تنزيل يخلص', 'A transcript and an .srt beside every finished download')}
+            </span>
           </div>
 
           <label className="check">
@@ -253,16 +284,18 @@ export default function SettingsDialog({
                 void onSave({ transcribeAfterDownload: event.target.checked })
               }}
             />
-            Transcribe every finished download
+            {t('فرّغ كل تنزيل يخلص', 'Transcribe every finished download')}
           </label>
           <div className="hint">
-            Runs on this machine with whisper.cpp. Nothing is uploaded anywhere, and the files land
-            beside the download as name.srt and name.txt.
+            {t(
+              'بيشتغل على الجهاز نفسه بـ whisper.cpp. مفيش حاجة بتترفع في أي مكان، والملفات بتنزل جنب التنزيل باسم name.srt و name.txt.',
+              'Runs on this machine with whisper.cpp. Nothing is uploaded anywhere, and the files land beside the download as name.srt and name.txt.'
+            )}
           </div>
 
           <div className="tool-card">
             <div>
-              <div className="tool-name">Model</div>
+              <div className="tool-name">{t('الموديل', 'Model')}</div>
               <div className="tool-state">
                 {TRANSCRIBE_MODELS.find((model) => model.id === draft.transcribeModel)?.note}
               </div>
@@ -289,29 +322,38 @@ export default function SettingsDialog({
               <div className="tool-name">whisper.cpp</div>
               <div className="tool-state">
                 {tools.whisper.available
-                  ? `Installed · ${tools.whisper.model} model`
-                  : 'Not installed — needed for any transcript'}
+                  ? t(`مثبّت · موديل ${tools.whisper.model}`, `Installed · ${tools.whisper.model} model`)
+                  : t('مش مثبّت — محتاجينه لأي تفريغ', 'Not installed — needed for any transcript')}
               </div>
             </div>
             <button className="ghost" onClick={() => onInstall('whisper')} disabled={Boolean(installing)}>
-              {installing?.tool === 'whisper' ? progressLabel(installing) : tools.whisper.available ? 'Update' : 'Install'}
+              {installing?.tool === 'whisper'
+                ? progressLabel(installing)
+                : tools.whisper.available
+                  ? t('حدّث', 'Update')
+                  : t('ثبّت', 'Install')}
             </button>
           </div>
 
           <div className="section-head">
-            <h3>Browser extension</h3>
-            <span className="hint">Send the page you are on straight to the queue</span>
+            <h3>{t('إضافة المتصفح', 'Browser extension')}</h3>
+            <span className="hint">
+              {t('ابعت الصفحة اللي إنت عليها على الطابور على طول', 'Send the page you are on straight to the queue')}
+            </span>
           </div>
 
           <div className="tool-card">
             <div>
-              <div className="tool-name">Connection</div>
+              <div className="tool-name">{t('الاتصال', 'Connection')}</div>
               <div className="tool-state">
                 {bridge.running
-                  ? `Listening on 127.0.0.1:${bridge.port} — this computer only`
+                  ? t(
+                      `بيسمع على 127.0.0.1:${bridge.port} — الجهاز ده بس`,
+                      `Listening on 127.0.0.1:${bridge.port} — this computer only`
+                    )
                   : bridge.error
-                    ? `Stopped: ${bridge.error}`
-                    : 'Off — the extension cannot add downloads'}
+                    ? t(`واقف: ${bridge.error}`, `Stopped: ${bridge.error}`)
+                    : t('مقفول — الإضافة مش هتقدر تضيف تنزيلات', 'Off — the extension cannot add downloads')}
               </div>
             </div>
             <label className="switch">
@@ -320,13 +362,16 @@ export default function SettingsDialog({
                 checked={draft.bridgeEnabled}
                 onChange={(event) => setDraft({ ...draft, bridgeEnabled: event.target.checked })}
               />
-              <span>Allow</span>
+              <span>{t('اسمح', 'Allow')}</span>
             </label>
           </div>
 
           <label className="field">
             <span className="field-label">
-              Port <span className="hint">must match the extension's settings</span>
+              {t('البورت', 'Port')}{' '}
+              <span className="hint">
+                {t('لازم يطابق إعدادات الإضافة', "must match the extension's settings")}
+              </span>
             </span>
             <input
               type="number"
@@ -339,7 +384,10 @@ export default function SettingsDialog({
 
           <label className="field">
             <span className="field-label">
-              Token <span className="hint">the extension must send this with every request</span>
+              {t('التوكن', 'Token')}{' '}
+              <span className="hint">
+                {t('الإضافة لازم تبعته مع كل طلب', 'the extension must send this with every request')}
+              </span>
             </span>
             <div className="field-row">
               <input className="token" value={draft.bridgeToken} readOnly />
@@ -355,18 +403,21 @@ export default function SettingsDialog({
                   }
                 }}
               >
-                {copied ? 'Copied' : 'Copy'}
+                {copied ? t('اتنسخ', 'Copied') : t('انسخ', 'Copy')}
               </button>
             </div>
           </label>
 
           <div className="tool-card">
             <div>
-              <div className="tool-name">Extension folder</div>
+              <div className="tool-name">{t('مجلد الإضافة', 'Extension folder')}</div>
               <div className="tool-state">
                 {extension?.exists
-                  ? `${extension.files} files, installed with the app`
-                  : extension?.error ?? 'Not available in this build'}
+                  ? t(
+                      `${extension.files} ملف، متثبّتة مع البرنامج`,
+                      `${extension.files} files, installed with the app`
+                    )
+                  : (extension?.error ?? t('مش موجود في النسخة دي', 'Not available in this build'))}
               </div>
               {extension?.exists && <div className="path-line">{extension.path}</div>}
             </div>
@@ -385,15 +436,17 @@ export default function SettingsDialog({
                   }
                 }}
               >
-                {copiedPath ? 'Copied' : 'Copy path'}
+                {copiedPath ? t('اتنسخ', 'Copied') : t('انسخ المسار', 'Copy path')}
               </button>
             </div>
           </div>
 
           <div className="install-steps">
             <span className="hint">
-              1. Open the extensions page and turn on Developer mode. 2. Load unpacked, and paste the
-              path above.
+              {t(
+                '1. افتح صفحة الإضافات وشغّل Developer mode. 2. اختار Load unpacked والزق المسار اللي فوق.',
+                '1. Open the extensions page and turn on Developer mode. 2. Load unpacked, and paste the path above.'
+              )}
             </span>
             <div className="step-actions">
               <button
@@ -402,8 +455,14 @@ export default function SettingsDialog({
                   const result = await onOpenExtensions('edge')
                   setOpenNote(
                     result.asked
-                      ? `Asked Windows to open ${result.url}. If nothing opened, type it in the address bar.`
-                      : `Could not open ${result.url}: ${result.error ?? 'unknown error'}. Type it in the address bar.`
+                      ? t(
+                          `طلبنا من ويندوز يفتح ${result.url}. لو مفيش حاجة فتحت، اكتبه في شريط العنوان.`,
+                          `Asked Windows to open ${result.url}. If nothing opened, type it in the address bar.`
+                        )
+                      : t(
+                          `مقدرناش نفتح ${result.url}: ${result.error ?? 'خطأ مش معروف'}. اكتبه في شريط العنوان.`,
+                          `Could not open ${result.url}: ${result.error ?? 'unknown error'}. Type it in the address bar.`
+                        )
                   )
                 }}
               >
@@ -415,15 +474,21 @@ export default function SettingsDialog({
                   const result = await onOpenExtensions('chrome')
                   setOpenNote(
                     result.asked
-                      ? `Asked Windows to open ${result.url}. If nothing opened, type it in the address bar.`
-                      : `Could not open ${result.url}: ${result.error ?? 'unknown error'}. Type it in the address bar.`
+                      ? t(
+                          `طلبنا من ويندوز يفتح ${result.url}. لو مفيش حاجة فتحت، اكتبه في شريط العنوان.`,
+                          `Asked Windows to open ${result.url}. If nothing opened, type it in the address bar.`
+                        )
+                      : t(
+                          `مقدرناش نفتح ${result.url}: ${result.error ?? 'خطأ مش معروف'}. اكتبه في شريط العنوان.`,
+                          `Could not open ${result.url}: ${result.error ?? 'unknown error'}. Type it in the address bar.`
+                        )
                   )
                 }}
               >
                 Chrome
               </button>
               <button className="ghost" onClick={() => void onNewToken()}>
-                New token
+                {t('توكن جديد', 'New token')}
               </button>
             </div>
           </div>
@@ -434,10 +499,10 @@ export default function SettingsDialog({
 
         <footer className="dialog-foot">
           <button className="ghost" onClick={onClose}>
-            Cancel
+            {t('إلغاء', 'Cancel')}
           </button>
           <button className="primary" onClick={save} disabled={saving}>
-            {saving ? 'Saving…' : 'Save'}
+            {saving ? t('بيتحفظ…', 'Saving…') : t('حفظ', 'Save')}
           </button>
         </footer>
       </div>
@@ -445,26 +510,34 @@ export default function SettingsDialog({
   )
 }
 
-function updateLabel(update: UpdateStatus | null): string {
-  if (!update) return 'Not checked yet'
+function updateLabel(update: UpdateStatus | null, t: (ar: string, en: string) => string, lang: 'ar' | 'en'): string {
+  if (!update) return t('لسه ما اتأكدش', 'Not checked yet')
   switch (update.state) {
     case 'disabled':
-      return 'Off — it will not look for a new version'
+      return t('مقفول — مش هيدوّر على نسخة جديدة', 'Off — it will not look for a new version')
     case 'idle':
-      return `You are on ${update.currentVersion}. It checks on its own every few hours.`
+      return t(
+        `إنت على ${update.currentVersion}. بيدوّر لوحده كل كام ساعة.`,
+        `You are on ${update.currentVersion}. It checks on its own every few hours.`
+      )
     case 'checking':
-      return 'Looking for a new version…'
+      return t('بيدوّر على نسخة جديدة…', 'Looking for a new version…')
     case 'up-to-date':
-      return `You are up to date (${update.currentVersion}).`
+      return t(`إنت على أحدث نسخة (${update.currentVersion}).`, `You are up to date (${update.currentVersion}).`)
     case 'available':
-      return `Version ${update.version} found — downloading…`
+      return t(`لقينا نسخة ${update.version} — بننزّلها…`, `Version ${update.version} found — downloading…`)
     case 'downloading':
-      return `Downloading ${update.percent ?? 0}%`
+      return t(`بننزّل ${update.percent ?? 0}%`, `Downloading ${update.percent ?? 0}%`)
     case 'ready':
-      return `Version ${update.version} is downloaded and ready. It will not restart while a download is running.`
+      return t(
+        `نسخة ${update.version} اتنزّلت وجاهزة. مش هيقفل البرنامج طول ما فيه تنزيل شغال.`,
+        `Version ${update.version} is downloaded and ready. It will not restart while a download is running.`
+      )
     case 'error':
-      // The card is English, and engine messages carry both languages.
-      return update.error ? localize(update.error, 'en') : 'Something went wrong while checking'
+      // Engine messages carry both languages; the window picks its half.
+      return update.error
+        ? localize(update.error, lang)
+        : t('حصل خطأ أثناء البحث عن تحديث', 'Something went wrong while checking')
     default:
       return ''
   }
