@@ -40,11 +40,18 @@ export function duration(seconds: number | null | undefined): string {
   return `${minutes}:${String(secs).padStart(2, '0')}`
 }
 
-export function relativeTime(timestamp: number | null): string {
+export function relativeTime(timestamp: number | null, lang: 'ar' | 'en' = 'ar'): string {
   if (!timestamp) return ''
   const diff = Date.now() - timestamp
-  if (diff < 60_000) return 'just now'
-  if (diff < 3_600_000) return `${Math.floor(diff / 60_000)} min ago`
-  if (diff < 86_400_000) return `${Math.floor(diff / 3_600_000)} h ago`
+  const ar = lang !== 'en'
+  if (diff < 60_000) return ar ? 'دلوقتي' : 'just now'
+  if (diff < 3_600_000) {
+    const n = Math.floor(diff / 60_000)
+    return ar ? `قبل ${n} دقايق` : `${n} min ago`
+  }
+  if (diff < 86_400_000) {
+    const n = Math.floor(diff / 3_600_000)
+    return ar ? `قبل ${n} ساعات` : `${n} h ago`
+  }
   return new Date(timestamp).toLocaleDateString()
 }

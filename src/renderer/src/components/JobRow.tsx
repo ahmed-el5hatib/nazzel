@@ -132,7 +132,7 @@ export default function JobRow({ job, onPause, onResume, onCancel, onRemove, onR
           {job.status === 'completed' && job.finishedAt ? (
             <>
               <span className="dot">·</span>
-              <span>{relativeTime(job.finishedAt)}</span>
+              <span>{relativeTime(job.finishedAt, lang)}</span>
             </>
           ) : null}
           {failed && job.error ? <span className="job-error">{localize(job.error, lang)}</span> : null}
@@ -174,7 +174,7 @@ export default function JobRow({ job, onPause, onResume, onCancel, onRemove, onR
           </span>
         )}
         {job.status === 'completed' && !job.alreadyDownloaded ? (
-          <span className="job-done">Saved</span>
+          <span className="job-done">{t('اتحفظ', 'Saved')}</span>
         ) : null}
         {/* The library found this file already in the folder and downloaded
             nothing, so the row must not claim a download happened. */}

@@ -1,4 +1,5 @@
 import type { DownloadRateLimiter } from './rate-limit.js'
+import { bi } from '../../shared/i18n-error.js'
 import * as fsp from 'node:fs/promises'
 import * as path from 'node:path'
 import type { FileHandle } from 'node:fs/promises'
@@ -254,7 +255,7 @@ export class HttpDownload {
 
     if (this.total !== null) {
       const stat = await fsp.stat(this.partPath).catch(() => null)
-      if (!stat) throw new Error('The downloaded file disappeared')
+      if (!stat) throw new Error(bi('الملف اللي نزّلناه اختفى', 'The downloaded file disappeared'))
       if (stat.size !== this.total) {
         throw new Error(`Incomplete download: ${stat.size} of ${this.total} bytes`)
       }
