@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.29 - 2026-12-13
+
+- A download that stopped because the app closed now says so. It came back as a paused row that
+  looked exactly like one the person had paused on purpose, with no hint that pressing play would
+  carry on from where it stopped. The row explains itself now, in both languages, and the
+  explanation goes away once it is running again.
+
 ## 0.1.28 - 2026-12-13
 
 - Adding a video that is already in the folder no longer claims a download happened. The library

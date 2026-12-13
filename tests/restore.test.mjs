@@ -1,0 +1,101 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import * as fs from 'node:fs/promises'
+import * as os from 'node:os'
+import * as path from 'node:path'
+import { DownloadManager } from '../src/main/engine/manager.ts'
+import { splitBi } from '../src/shared/i18n-error.ts'
+
+function settings(dir) {
+  return {
+    downloadDir: dir,
+    connections: 2,
+    maxConcurrent: 1,
+    ytdlpPath: null,
+    ffmpegPath: null,
+    cookiesFromBrowser: null,
+    bridgeEnabled: false,
+    bridgePort: 47827,
+    bridgeToken: 'x'.repeat(32),
+    autoUpdate: false,
+    clipboardWatch: false
+  }
+}
+
+async function queueWith(dir, job) {
+  await fs.writeFile(path.join(dir, 'queue.json'), JSON.stringify({ jobs: [job] }))
+}
+
+test('a download the app was closed on comes back paused, and says why', async () => {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'nazzel-restore-'))
+  await queueWith(dir, {
+    id: 'job-1',
+    url: 'http://example.com/lecture.mp4',
+    kind: 'file',
+    status: 'downloading',
+    title: 'lecture.mp4',
+    host: 'example.com',
+    downloadedBytes: 512,
+    totalBytes: 4096,
+    createdAt: Date.now() - 60_000
+  })
+  const manager = new DownloadManager(settings(dir), { ytdlp: null, ffmpeg: null, whisper: null }, dir)
+  try {
+    const job = manager.get('job-1')
+    assert.equal(job.status, 'paused', 'it must not claim to still be downloading')
+    const halves = splitBi(job.note)
+    assert.ok(halves, 'the row explains itself in both languages')
+    assert.match(halves.en, /app closed/)
+    assert.match(halves.ar, /اتقفل/)
+  } finally {
+    manager.shutdown()
+    await fs.rm(dir, { recursive: true, force: true })
+  }
+})
+
+test('pressing play clears the explanation', async () => {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'nazzel-restore2-'))
+  await queueWith(dir, {
+    id: 'job-2',
+    url: 'http://example.com/lecture.mp4',
+    kind: 'file',
+    status: 'downloading',
+    title: 'lecture.mp4',
+    host: 'example.com',
+    createdAt: Date.now() - 60_000
+  })
+  const manager = new DownloadManager(settings(dir), { ytdlp: null, ffmpeg: null, whisper: null }, dir)
+  try {
+    manager.resume('job-2')
+    const job = manager.get('job-2')
+    assert.equal(job.note, null, 'the explanation belongs to the interruption, not to the job')
+    assert.notEqual(job.status, 'paused')
+  } finally {
+    manager.shutdown()
+    await fs.rm(dir, { recursive: true, force: true })
+  }
+})
+
+test('a finished job read back from disk carries no explanation', async () => {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'nazzel-restore3-'))
+  await queueWith(dir, {
+    id: 'job-3',
+    url: 'http://example.com/lecture.mp4',
+    kind: 'file',
+    status: 'completed',
+    title: 'lecture.mp4',
+    host: 'example.com',
+    filePath: '/tmp/lecture.mp4',
+    createdAt: Date.now() - 60_000,
+    finishedAt: Date.now() - 30_000
+  })
+  const manager = new DownloadManager(settings(dir), { ytdlp: null, ffmpeg: null, whisper: null }, dir)
+  try {
+    const job = manager.get('job-3')
+    assert.equal(job.status, 'completed')
+    assert.equal(job.note, null)
+  } finally {
+    manager.shutdown()
+    await fs.rm(dir, { recursive: true, force: true })
+  }
+})

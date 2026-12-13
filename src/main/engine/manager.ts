@@ -149,6 +149,7 @@ export class DownloadManager extends EventEmitter {
       transcriptWarning: null,
       error: null,
       alreadyDownloaded: false,
+      note: null,
       createdAt: Date.now(),
       startAt: typeof input.startAt === 'number' && Number.isFinite(input.startAt) && input.startAt > Date.now() ? input.startAt : null,
       finishedAt: null,
@@ -179,6 +180,7 @@ export class DownloadManager extends EventEmitter {
     if (['paused', 'error', 'canceled'].includes(job.status)) {
       job.status = 'queued'
       job.error = null
+      job.note = null
       job.speed = 0
       this.emitJobs(true)
       this.schedule()
@@ -683,6 +685,7 @@ export class DownloadManager extends EventEmitter {
           mediaFiles: Array.isArray(job.mediaFiles) ? job.mediaFiles : [],
           referer: typeof job.referer === 'string' ? job.referer : null,
           alreadyDownloaded: job.alreadyDownloaded === true,
+          note: typeof job.note === 'string' ? job.note : null,
           transcribe: job.transcribe === true,
           transcriptFiles: Array.isArray(job.transcriptFiles) ? job.transcriptFiles : [],
           transcriptWarning: typeof job.transcriptWarning === 'string' ? job.transcriptWarning : null,
@@ -696,6 +699,13 @@ export class DownloadManager extends EventEmitter {
             : job.status === 'processing'
               ? 'completed'
               : job.status
+        }
+        if (restored.status === 'paused') {
+          // It stopped because the app closed, not because anyone asked it to.
+          restored.note = bi(
+            'التحميل اتوقف لما البرنامج اتقفل. اضغط تشغيل وهو يكمّل من المكان اللي وقف عنده.',
+            'The download stopped when the app closed. Press play and it carries on from where it stopped.'
+          )
         }
         if (job.status === 'processing' && restored.filePath && restored.transcriptFiles.length === 0) {
           restored.transcriptWarning = bi(
