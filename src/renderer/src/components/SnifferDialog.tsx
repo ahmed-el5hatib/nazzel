@@ -214,8 +214,8 @@ export default function SnifferDialog({ initialUrl, onQueue, onClose }: Props) {
           {result && items.length === 0 && !busy && (
             <p className="inline-note">
               {t(
-                'مفيش ملفات ظاهرة في الصفحة دي. يا إما مفيش حاجة تتنزّل فعلاً، يا إما الصفحة بتبني محتواها بالجافاسكريبت والروابط مش موجودة في الـHTML. جرّب لينك الملف نفسه لو معاك.',
-                'No files showed up on this page. Either there is nothing to download, or the page builds itself with JavaScript and the links never reach the HTML. If you have the file link itself, use that.'
+                'مفيش ملفات ظاهرة في الصفحة دي. يا إما مفيش حاجة تتنزّل فعلاً، يا إما الصفحة بتبني محتواها بالجافاسكريبت والروابط مش موجودة في الـHTML، يا إما محتاجة تسجيل دخول. جرّب لينك الملف نفسه لو معاك.',
+                'No files showed up on this page. Either there is nothing to download, the page builds itself with JavaScript so the links never reach the HTML, or it needs a login. If you have the file link itself, use that.'
               )}
             </p>
           )}

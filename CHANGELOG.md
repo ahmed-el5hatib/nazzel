@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.23 - 2026-12-13
+
+- A transcript that is running says so: the row shows a moving bar and "transcribing on this
+  machine", instead of a full bar at 100% that reads as finished.
+- The empty window and the sniffer's "nothing found" message now say what to try next,
+  including the case of a page that needs a login.
+
 ## 0.1.22 - 2026-12-13
 
 - A transcript that fails, or that the app closed in the middle of, can be run again from the
