@@ -5,10 +5,12 @@
 - Portable: the portable build keeps its settings, queue, tools and models in a Nazzel-data
   folder beside the exe, so a USB stick carries the whole app and the machine keeps nothing.
 
-## 0.1.20 - 2026-12-13
+## 0.1.20 - 2026-12-13 (never released)
 
 - The interface speaks English as well as Arabic: a button in the header switches, the choice
-  is remembered, and the messages the engine raises carry both languages.
+  is remembered, and the messages the engine raises carry both languages. The release build for
+  this version was cancelled when 0.1.21 was pushed while it was pending, so it was never
+  published; everything in it is in 0.1.21.
 
 ## 0.1.19 - 2026-12-13
 
