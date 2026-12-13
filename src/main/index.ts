@@ -15,6 +15,7 @@ import { isVideoUrl } from '../shared/video-hosts.js'
 import { clampIndexes, normalizeAudioChoice, normalizeSubtitleChoice } from '../shared/video-plan.js'
 import { modelFile, whisperBinaryName } from '../shared/transcribe.js'
 import { lectureFolder } from '../shared/lecture.js'
+import { portableDataDir } from '../shared/portable.js'
 import { bi } from '../shared/i18n-error.js'
 
 /** The only external links the app opens, both from About. */
@@ -300,6 +301,7 @@ function createWindow(): void {
 function registerIpc(): void {
   ipcMain.handle('nazzel:state', () => ({
     jobs: manager?.list() ?? [],
+    portableDataDir: portableDir,
     settings,
     tools: toolState(),
     bridge: bridgeStatus(),
@@ -579,6 +581,21 @@ function registerIpc(): void {
     broadcast('nazzel:tools', toolState())
     return toolState()
   })
+}
+
+/**
+ * A portable build keeps its settings, queue and downloaded tools beside the
+ * .exe, so a USB stick carries the whole app and the machine keeps nothing.
+ * This has to happen before anything reads a path.
+ */
+const portableDir = portableDataDir(process.env)
+if (portableDir) {
+  try {
+    fs.mkdirSync(portableDir, { recursive: true })
+    app.setPath('userData', portableDir)
+  } catch {
+    /* a read-only stick falls back to the normal per-user folder */
+  }
 }
 
 const gotLock = app.requestSingleInstanceLock()

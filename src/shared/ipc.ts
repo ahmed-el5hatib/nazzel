@@ -39,6 +39,8 @@ export interface UpdateStatus {
 
 export interface AppState {
   jobs: Job[]
+  /** Set when this copy runs from a folder and keeps its data there. */
+  portableDataDir: string | null
   settings: Settings
   tools: ToolState
   bridge: BridgeStatus

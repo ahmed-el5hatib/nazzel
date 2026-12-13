@@ -37,6 +37,7 @@ export default function App() {
   const [updatePopup, setUpdatePopup] = useState<{ version: string; state: string; percent: number | null } | null>(null)
   const updatePrompted = useRef(false)
   const [version, setVersion] = useState('0.1.0')
+  const [portable, setPortable] = useState<string | null>(null)
   const [filter, setFilter] = useState<Filter>('all')
   const [search, setSearch] = useState('')
   const [showBulk, setShowBulk] = useState(false)
@@ -68,6 +69,7 @@ export default function App() {
       setBridge(state.bridge)
       setUpdate(state.update)
       setVersion(state.version)
+      setPortable(state.portableDataDir ?? null)
       void window.nazzel.extensionFolder().then(setExtension)
     })
     const offJobs = window.nazzel.onJobs(setJobs)
@@ -360,6 +362,7 @@ export default function App() {
       <footer className="statusbar">
         <span>
           {settings ? `Saving to ${settings.downloadDir}` : 'Loading…'}
+          {portable ? ` · ${t('نسخة محمولة، بياناتها في', 'portable, data in')} ${portable}` : ''}
         </span>
         <span className="statusbar-right">
           {settings ? `${settings.connections} connections · ${settings.maxConcurrent} at a time` : ''}

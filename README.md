@@ -310,6 +310,13 @@ language you are reading.
 
 ![The English interface](docs/screenshots/light-english.webp)
 
+## Portable
+
+The portable Windows build needs no installation, and now it keeps everything beside itself:
+settings, the queue, the downloaded tools and the models all live in a `Nazzel-data` folder next
+to the `.exe`. Copy the folder to a USB stick, run it on another machine, and nothing of Nazzel
+is left behind when you unplug it - the status bar says which folder it is using.
+
 ## Speed limits
 
 In **Settings → Download speed limits**, set a shared global cap for direct HTTP/HTTPS

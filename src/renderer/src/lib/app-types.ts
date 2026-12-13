@@ -34,6 +34,7 @@ export interface UpdateStatus {
 
 export interface AppState {
   jobs: Job[]
+  portableDataDir: string | null
   settings: Settings
   tools: ToolState
   bridge: BridgeStatus
