@@ -1,4 +1,5 @@
 import type { ToolState } from '../lib/app-types'
+import { useI18n } from '../lib/i18n'
 import { ExternalIcon } from './Icons'
 
 interface Props {
@@ -17,12 +18,13 @@ const LINKS = [
 ]
 
 export default function AboutDialog({ version, tools, onClose }: Props) {
+  const { t } = useI18n()
   return (
     <div className="overlay" onClick={onClose}>
       <div className="dialog narrow" onClick={(event) => event.stopPropagation()}>
         <header className="dialog-head">
-          <h2>About Nazzel</h2>
-          <button className="icon-btn" onClick={onClose} title="Close">
+          <h2>{t('عن نزّل', 'About Nazzel')}</h2>
+          <button className="icon-btn" onClick={onClose} title={t('اقفل', 'Close')}>
             ✕
           </button>
         </header>
@@ -33,28 +35,34 @@ export default function AboutDialog({ version, tools, onClose }: Props) {
             <span className="arabic" lang="ar">نزّل</span>
           </div>
           <p>
-            A desktop download manager. Any file type over HTTP, split across several connections with
-            resume, plus YouTube and other video sites through yt-dlp.
+            {t(
+              'برنامج تنزيل للكمبيوتر. أي نوع ملفات عبر HTTP، مقسوم على أكتر من اتصال ويكمّل من المكان اللي وقف عنده، وكمان يوتيوب وباقي مواقع الفيديو عن طريق yt-dlp.',
+              'A desktop download manager. Any file type over HTTP, split across several connections with resume, plus YouTube and other video sites through yt-dlp.'
+            )}
           </p>
           <dl>
             <div>
-              <dt>Version</dt>
+              <dt>{t('الإصدار', 'Version')}</dt>
               <dd>{version}</dd>
             </div>
             <div>
-              <dt>License</dt>
+              <dt>{t('الرخصة', 'License')}</dt>
               <dd>MIT</dd>
             </div>
             <div>
-              <dt>Video engine</dt>
-              <dd>{tools.ytdlp.available ? `yt-dlp ${tools.ytdlp.version ?? ''}` : 'yt-dlp (not installed)'}</dd>
+              <dt>{t('محرك الفيديو', 'Video engine')}</dt>
+              <dd>
+                {tools.ytdlp.available
+                  ? `yt-dlp ${tools.ytdlp.version ?? ''}`
+                  : t('yt-dlp (مش مثبّت)', 'yt-dlp (not installed)')}
+              </dd>
             </div>
             <div>
-              <dt>Built with</dt>
+              <dt>{t('مبني بـ', 'Built with')}</dt>
               <dd>Electron, React, TypeScript</dd>
             </div>
             <div>
-              <dt>Built by</dt>
+              <dt>{t('عامله', 'Built by')}</dt>
               <dd>
                 Ahmed El-khatib <span className="arabic" lang="ar">أحمد الخطيب</span>
               </dd>
@@ -65,7 +73,7 @@ export default function AboutDialog({ version, tools, onClose }: Props) {
               <button
                 key={link.url}
                 className="link-btn"
-                title={`Open ${link.url} in your browser`}
+                title={t(`افتح ${link.url} في المتصفح`, `Open ${link.url} in your browser`)}
                 onClick={() => void window.nazzel.openUrl(link.url)}
               >
                 <ExternalIcon />

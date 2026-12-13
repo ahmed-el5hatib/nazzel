@@ -11,7 +11,7 @@ import JobRow from './components/JobRow'
 import SettingsDialog from './components/SettingsDialog'
 import AboutDialog from './components/AboutDialog'
 import { GearIcon, MoonIcon, SunIcon } from './components/Icons'
-import { useI18n } from './lib/i18n'
+import { localize, useI18n } from './lib/i18n'
 import { bytes, speed } from './lib/format'
 
 type Filter = 'all' | 'active' | 'done'
@@ -436,12 +436,13 @@ export default function App() {
           onCheckUpdate={async () => {
             const status = await window.nazzel.updateCheck()
             setUpdate(status as UpdateStatus)
-            if (status.state === 'up-to-date') flash('You are on the newest version')
-            else if (status.state === 'error') flash(status.error ?? 'Could not check for updates')
+            if (status.state === 'up-to-date') flash(t('إنت على أحدث نسخة', 'You are on the newest version'))
+            else if (status.state === 'error')
+              flash(status.error ? localize(status.error, lang) : t('مش قادر أتأكد من التحديث', 'Could not check for updates'))
           }}
           onInstallUpdate={async () => {
             const result = await window.nazzel.updateInstall()
-            if (!result.ok) flash(result.reason ?? 'The update cannot be installed right now')
+            if (!result.ok) flash(result.reason ?? t('مش قادر يثبّت التحديث دلوقتي', 'The update cannot be installed right now'))
           }}
           onOpenExtensions={(browser) => window.nazzel.openExtensionsPage(browser)}
           installing={installing}
@@ -457,13 +458,13 @@ export default function App() {
           onNewToken={async () => {
             const next = await window.nazzel.newBridgeToken()
             setSettings(next)
-            flash('New token — paste it into the extension again')
+            flash(t('توكن جديد — الزقه في الإضافة تاني', 'New token — paste it into the extension again'))
           }}
           onInstall={async (tool) => {
             setInstalling({ tool, received: 0, total: null })
             const result = await window.nazzel.installTool(tool)
             setInstalling(null)
-            if (!result.ok) flash(result.error ?? 'Install failed')
+            if (!result.ok) flash(result.error ?? t('التثبيت فشل', 'Install failed'))
             else setTools(result.tools)
           }}
         />
