@@ -14,7 +14,8 @@ import {
   type AudioFormat,
   type PlaylistSummary
 } from '../../../shared/video-plan'
-import { CaptionsIcon, ClockIcon, ListIcon, MusicIcon, SniffIcon, VideoIcon } from './Icons'
+import { CaptionsIcon, ClockIcon, FolderIcon, ListIcon, MusicIcon, SniffIcon, VideoIcon } from './Icons'
+import { lecturePreset } from '../../../shared/lecture'
 
 export const VIDEO_URL = { test: (value: string) => isVideoUrl(value) }
 
@@ -35,6 +36,8 @@ export interface AddPayload {
   startAt?: number | null
   /** Ask for a local .srt and text transcript after the download. */
   transcribe?: boolean
+  /** Save into this folder under the download directory. */
+  folder?: string | null
 }
 
 interface Props {
@@ -81,6 +84,8 @@ export default function AddBar({ onAdd, onFetchFormats, onFetchPlaylist, onSniff
   const [chosen, setChosen] = useState<number[]>([])
   const [playlistQuality, setPlaylistQuality] = useState<PlaylistQuality>('best')
   const [transcribe, setTranscribe] = useState(false)
+  const [lecture, setLecture] = useState(false)
+  const [course, setCourse] = useState('')
   const requestId = useRef(0)
 
   const shape = useMemo(() => classifyUrl(url), [url])
@@ -89,6 +94,10 @@ export default function AddBar({ onAdd, onFetchFormats, onFetchPlaylist, onSniff
   const playlistMode = listShape || playlistOpen
   const audioFormats = audioFormatsFor(ffmpegReady)
   const tracks = video?.subtitles ?? []
+  const lecturePlan = useMemo(
+    () => lecturePreset({ course, subtitleCodes: tracks.map((track) => (track.auto ? `${track.code}-auto` : track.code)) }),
+    [course, tracks]
+  )
   const manualTracks = tracks.filter((track) => !track.auto)
   const autoTracks = tracks.filter((track) => track.auto)
 
@@ -191,6 +200,18 @@ export default function AddBar({ onAdd, onFetchFormats, onFetchPlaylist, onSniff
           subtitleLangs: subs.langs,
           subtitleAuto: subs.includeAuto
         })
+      } else if (isVideoPage && video && lecture) {
+        await submitAdd({
+          url: target,
+          kind: 'video',
+          scope: 'single',
+          selector: lecturePlan.selector,
+          formatLabel: `محاضرة 1080p${lecturePlan.subtitleLangs?.length ? ` · ${lecturePlan.subtitleLangs.join('+')}` : ''}`,
+          subtitleLangs: lecturePlan.subtitleLangs,
+          subtitleAuto: lecturePlan.subtitleAuto,
+          transcribe: true,
+          folder: lecturePlan.folder
+        })
       } else if (isVideoPage && video) {
         const option = video.formats[selected] ?? video.formats[0]
         const subs = subtitleChoice()
@@ -220,11 +241,18 @@ export default function AddBar({ onAdd, onFetchFormats, onFetchPlaylist, onSniff
           })
         }
       } else {
-        await submitAdd({ url: target, kind: 'file', transcribe })
+        await submitAdd({
+          url: target,
+          kind: 'file',
+          transcribe: transcribe || lecture,
+          folder: lecture ? lecturePlan.folder : null
+        })
       }
       setUrl('')
       setStartAt('')
       setTranscribe(false)
+      setLecture(false)
+      setCourse('')
       setVideo(null)
       setPlaylist(null)
       setPlaylistOpen(false)
@@ -291,6 +319,15 @@ export default function AddBar({ onAdd, onFetchFormats, onFetchPlaylist, onSniff
           <input type="checkbox" checked={transcribe} onChange={(event) => setTranscribe(event.target.checked)} />
           تفريغ
         </label>
+        <button
+          type="button"
+          className={`ghost small lecture-toggle ${lecture ? 'on' : ''}`}
+          onClick={() => setLecture((value) => !value)}
+          title="إعداد جاهز للمحاضرات: 1080p، ترجمة، تفريغ، وفولدر باسم الكورس"
+        >
+          <FolderIcon />
+          بروفايل محاضرة
+        </button>
         {!isVideoPage && (
           <button
             type="button"
@@ -304,6 +341,26 @@ export default function AddBar({ onAdd, onFetchFormats, onFetchPlaylist, onSniff
           </button>
         )}
       </div>
+
+      {lecture && (
+        <div className="lecture-row">
+          <FolderIcon />
+          <label className="opt-label" htmlFor="nazzel-course">
+            اسم الكورس
+          </label>
+          <input
+            id="nazzel-course"
+            className="url-input course-input"
+            value={course}
+            onChange={(event) => setCourse(event.target.value)}
+            placeholder="مثال: مقدمة في الشبكات"
+            spellCheck={false}
+          />
+          <span className="muted">
+            هينزل في فولدر «{lecturePlan.folder}» بجودة 1080p، ومعاه الترجمة لو موجودة، وبعدها تفريغ .srt ونص.
+          </span>
+        </div>
+      )}
 
       {isVideoPage && video && !playlistMode && (
         <div className="opts">

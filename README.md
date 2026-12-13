@@ -288,6 +288,19 @@ Whisper has one failure worth knowing about: on audio it cannot read, it sometim
 single phrase and repeats it for the whole recording. The app notices that and marks the row
 **تفريغ مش واضح** rather than handing you a page of nonsense as if it were a transcript.
 
+## Lecture profile
+
+**بروفايل محاضرة** beside the Add bar is one switch for a course: type the course name and every
+download goes into a folder of that name under your download directory, at 1080p, with the
+subtitles the video actually has, and with a local transcript written beside it.
+
+![The lecture profile with a course name](docs/screenshots/light-lecture.webp)
+
+Arabic subtitles are taken first, then English; an automatic track is only used when the video
+has no real one. The folder name is cleaned for Windows (no separators, no reserved names), so a
+course called `CS 101: Intro/Networks` becomes `CS 101 Intro Networks`. A blank name still gets a
+folder, `محاضرات`, rather than dumping the files loose.
+
 ## Speed limits
 
 In **Settings → Download speed limits**, set a shared global cap for direct HTTP/HTTPS

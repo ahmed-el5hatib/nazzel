@@ -33,6 +33,7 @@ const api = {
     subtitleAuto?: boolean
     startAt?: number | null
     transcribe?: boolean
+    folder?: string | null
   }): Promise<Job> => ipcRenderer.invoke('nazzel:add', input),
   setStartAt: (id: string, startAt: number | null): Promise<Job | undefined> =>
     ipcRenderer.invoke('nazzel:set-start-at', id, startAt),

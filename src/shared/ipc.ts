@@ -61,6 +61,8 @@ export interface AddInput {
   subtitleAuto?: boolean
   /** Produce an .srt and a .txt beside the file when the job finishes. */
   transcribe?: boolean
+  /** A folder under the download directory, e.g. a course name. */
+  folder?: string | null
 }
 
 export interface ToolProgress {

@@ -14,6 +14,7 @@ import type { Settings } from './engine/types.js'
 import { isVideoUrl } from '../shared/video-hosts.js'
 import { clampIndexes, normalizeAudioChoice, normalizeSubtitleChoice } from '../shared/video-plan.js'
 import { modelFile, whisperBinaryName } from '../shared/transcribe.js'
+import { lectureFolder } from '../shared/lecture.js'
 
 /** The only external links the app opens, both from About. */
 const ABOUT_LINKS = new Set([
@@ -321,6 +322,7 @@ function registerIpc(): void {
         subtitleAuto?: boolean
         startAt?: number | null
         transcribe?: boolean
+        folder?: string | null
       }
     ) => {
       if (!manager) throw new Error('The download queue is not ready yet')
@@ -372,7 +374,10 @@ function registerIpc(): void {
         subtitleAuto: subtitles?.includeAuto ?? false,
         // The switch in Settings decides the default; the per-job box can ask
         // for one job on its own even when it is off.
-        transcribe: input.transcribe === true || settings.transcribeAfterDownload
+        transcribe: input.transcribe === true || settings.transcribeAfterDownload,
+        // Only a plain name ever reaches the disk: the renderer sends a course
+        // name, and lectureFolder has already stripped it of separators.
+        folder: typeof input.folder === 'string' && input.folder.trim() ? lectureFolder(input.folder) : null
       })
     }
   )

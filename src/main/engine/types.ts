@@ -43,6 +43,8 @@ export interface Job {
   subtitleFiles: string[]
   /** How many media files the job produced (a playlist produces several). */
   fileCount: number
+  /** A folder under the download directory, e.g. a course name. Null is the root. */
+  folder: string | null
   /** Produce an .srt and a .txt beside the file when this job finishes. */
   transcribe: boolean
   /** The transcript files that landed next to the media. */
