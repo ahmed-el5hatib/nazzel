@@ -216,3 +216,13 @@ export function ExternalIcon() {
     </svg>
   )
 }
+
+/** A magnifier: the sniffer looks inside a page instead of at its link. */
+export function SniffIcon() {
+  return (
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <circle cx="10.5" cy="10.5" r="6" stroke="currentColor" strokeWidth="1.6" />
+      <path d="m15 15 4.5 4.5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+    </svg>
+  )
+}

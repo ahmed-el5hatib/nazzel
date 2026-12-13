@@ -1,5 +1,19 @@
 import type { Job, Settings, VideoInfo } from '../main/engine/types.js'
+import type { PageMediaItem } from './page-media.js'
 import type { PlaylistSummary } from './video-plan.js'
+
+/** What the sniffer found on a page. */
+export interface SniffResult {
+  pageUrl: string
+  finalUrl: string
+  title: string | null
+  contentType: string | null
+  /** The link was one file rather than a page, so it is ready to queue as it is. */
+  direct: PageMediaItem | null
+  items: PageMediaItem[]
+  /** The page was larger than the read cap; the list may be short. */
+  truncated: boolean
+}
 
 export interface ToolState {
   ytdlp: { available: boolean; path: string | null; version: string | null; how: string | null }
@@ -52,4 +66,4 @@ export interface ToolProgress {
   total: number | null
 }
 
-export type { Job, PlaylistSummary, Settings, VideoInfo }
+export type { Job, PageMediaItem, PlaylistSummary, Settings, VideoInfo }

@@ -1672,3 +1672,125 @@ select {
 }
 .bulk-links { width: 100%; min-height: 130px; resize: vertical; box-sizing: border-box; }
 .history-search { width: clamp(120px, 16vw, 220px); }
+
+/* ------------------------------------------------------------ media sniffer */
+
+.dialog.wide {
+  width: 720px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+/* The list scrolls, the buttons do not: a long page must never hide Queue. */
+.dialog.wide .dialog-body {
+  overflow-y: auto;
+  min-height: 0;
+}
+
+.dialog-foot {
+  flex: 0 0 auto;
+}
+
+.sniff-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.sniff-row .url-input {
+  flex: 1;
+}
+
+.sniff-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.sniff-page-title {
+  font-size: 13.5px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sniff-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.sniff-list {
+  list-style: none;
+  margin: 0;
+  padding: 10px 0;
+  max-height: 260px;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  border-top: 1px solid var(--line-soft);
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.sniff-group > ul {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.sniff-group-head {
+  font-size: 11.5px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.sniff-item .check {
+  width: 100%;
+  gap: 9px;
+}
+
+.sniff-name {
+  font-size: 12.5px;
+  max-width: 320px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sniff-label {
+  font-size: 11.5px;
+  max-width: 260px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sniff-open {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.inline-note {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--line-soft);
+  background: var(--panel-2);
+  color: var(--muted);
+  font-size: 12.5px;
+  line-height: 1.75;
+}
+
+[data-theme='light'] .inline-note {
+  background: #f8fafc;
+  border-color: #e2e8f0;
+  color: #475569;
+}

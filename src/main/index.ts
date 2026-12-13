@@ -7,6 +7,7 @@ import { installFfmpeg, installYtDlp } from './engine/install-tools.js'
 import { loadSettings, newBridgeToken, normalizeSettings, saveSettings } from './engine/settings.js'
 import { startBridge, type BridgeHandle, type BridgeRequest } from './engine/bridge.js'
 import { materializeExtension, type ExtensionFolder } from './engine/extension-bundle.js'
+import { sniffPage } from './engine/sniffer.js'
 import { Updater } from './engine/updater.js'
 import { ClipboardWatcher, type DownloadLink } from './engine/clipboard-watch.js'
 import type { Settings } from './engine/types.js'
@@ -367,6 +368,22 @@ function registerIpc(): void {
       cookiesFromBrowser: settings.cookiesFromBrowser,
       previewLimit: 25
     })
+  })
+
+  /**
+   * The media sniffer: what a page has on it that can be downloaded. A video
+   * page is refused here on purpose - yt-dlp owns those, and its format list is
+   * a better answer than whatever the markup happens to contain.
+   */
+  ipcMain.handle('nazzel:sniff', async (_e, url: string) => {
+    const target = String(url ?? '').trim()
+    if (!/^https?:\/\//i.test(target)) {
+      throw new Error('That does not look like a link (it should start with http or https)')
+    }
+    if (isVideoUrl(target)) {
+      throw new Error('الرابط ده صفحة فيديو — استخدم زرار Add video، مش صيّاد الميديا.')
+    }
+    return sniffPage(target, { limit: 200 })
   })
 
   ipcMain.handle('nazzel:set-start-at', (_e, id: string, startAt: number | null) =>
