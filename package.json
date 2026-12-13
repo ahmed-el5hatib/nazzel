@@ -1,6 +1,6 @@
 {
   "name": "nazzel",
-  "version": "0.1.18",
+  "version": "0.1.19",
   "description": "Nazzel (\u0646\u0632\u0651\u0644) - a desktop download manager for any file type, with first-class video/YouTube support.",
   "main": "./out/main/index.js",
   "author": {
@@ -13,7 +13,7 @@
     "build": "electron-vite build",
     "start": "electron-vite preview",
     "typecheck": "tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.web.json",
-    "test": "node --experimental-strip-types --import ./tests/ts-register.mjs --test tests/engine.test.mjs tests/video-urls.test.mjs tests/video-plan.test.mjs tests/page-media.test.mjs tests/transcribe.test.mjs tests/bridge.test.mjs tests/extension-bundle.test.mjs tests/update-rules.test.mjs tests/clipboard.test.mjs tests/schedule.test.mjs tests/bulk-links.test.mjs tests/rate-limit.test.mjs",
+    "test": "node --experimental-strip-types --import ./tests/ts-register.mjs --test tests/engine.test.mjs tests/video-urls.test.mjs tests/video-plan.test.mjs tests/page-media.test.mjs tests/transcribe.test.mjs tests/lecture.test.mjs tests/bridge.test.mjs tests/extension-bundle.test.mjs tests/update-rules.test.mjs tests/clipboard.test.mjs tests/schedule.test.mjs tests/bulk-links.test.mjs tests/rate-limit.test.mjs",
     "package:win": "npm run build && electron-builder --win"
   },
   "dependencies": {

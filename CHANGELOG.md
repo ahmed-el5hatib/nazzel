@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.19 - 2026-12-13
+
+- Lecture profile: one switch takes a course name and saves every download into a folder of
+  that name, at 1080p, with the subtitles the video has and a local transcript beside it.
+
 ## 0.1.18 - 2026-12-13
 
 - Local transcription: a تفريغ box on any download, or a switch in Settings, writes name.srt

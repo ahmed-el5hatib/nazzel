@@ -33,6 +33,8 @@ export interface AddInput {
   startAt?: number | null
   /** Produce an .srt and a .txt beside the file when this job finishes. */
   transcribe?: boolean
+  /** A folder under the download directory, already sanitised by the caller. */
+  folder?: string | null
 }
 
 export interface ManagerTools {
@@ -133,6 +135,7 @@ export class DownloadManager extends EventEmitter {
       subtitleAuto: Boolean(input.subtitleAuto),
       subtitleFiles: [],
       fileCount: 0,
+      folder: input.folder && input.folder.trim() ? input.folder.trim() : null,
       transcribe: input.transcribe === true,
       transcriptFiles: [],
       transcriptWarning: null,
@@ -341,10 +344,15 @@ export class DownloadManager extends EventEmitter {
     }
   }
 
+  /** Where this job saves: the download folder, or a named folder inside it. */
+  private destination(job: Job): string {
+    return job.folder ? path.join(this.settings.downloadDir, job.folder) : this.settings.downloadDir
+  }
+
   private async runFile(job: Job, control: Control): Promise<void> {
     const download = new HttpDownload({
       url: job.url,
-      destDir: this.settings.downloadDir,
+      destDir: this.destination(job),
       connections: this.settings.connections,
       rejectHtml: isVideoUrl(job.url),
       rateLimiter: this.rateLimiter,
@@ -400,7 +408,7 @@ export class DownloadManager extends EventEmitter {
 
     const result = await downloadVideo({
       url: job.url,
-      destDir: this.settings.downloadDir,
+      destDir: this.destination(job),
       selector:
         job.formatId ??
         (job.extractAudioTo
@@ -579,6 +587,7 @@ export class DownloadManager extends EventEmitter {
           subtitleAuto: Boolean(job.subtitleAuto),
           subtitleFiles: Array.isArray(job.subtitleFiles) ? job.subtitleFiles : [],
           fileCount: typeof job.fileCount === 'number' ? job.fileCount : 0,
+          folder: typeof job.folder === 'string' ? job.folder : null,
           transcribe: job.transcribe === true,
           transcriptFiles: Array.isArray(job.transcriptFiles) ? job.transcriptFiles : [],
           transcriptWarning: typeof job.transcriptWarning === 'string' ? job.transcriptWarning : null,
