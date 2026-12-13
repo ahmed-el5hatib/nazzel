@@ -406,7 +406,9 @@ export default function App() {
           ) : (
             logs.slice(-40).map((entry, index) => (
               <div className="logline" key={`${entry.at}-${index}`}>
-                <span className="logtime">{new Date(entry.at).toLocaleTimeString()}</span>
+                <span className="logtime">
+                  {new Date(entry.at).toLocaleTimeString(lang === 'ar' ? 'ar-EG-u-nu-latn' : undefined)}
+                </span>
                 {lang === 'ar' ? (arForLog(entry.line) ?? entry.line) : entry.line}
               </div>
             ))
