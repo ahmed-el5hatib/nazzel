@@ -365,6 +365,17 @@ function registerIpc(): void {
           )
         )
       }
+      // The download folder can be on a drive that is no longer plugged in. Say so
+      // here, in the words of the person adding the link, instead of letting the
+      // download start and fail deep inside the engine.
+      if (!fs.existsSync(settings.downloadDir)) {
+        throw new Error(
+          bi(
+            'فولدر التحميلات مش موجود — يمكن يكون على درايف مش موصول. اختار مكان تاني من الإعدادات.',
+            'The download folder is not there — it may be on a drive that is not connected. Pick another place in Settings.'
+          )
+        )
+      }
       if (isVideoUrl(url) && input.kind !== 'video') {
         throw new Error(bi('الرابط ده فيديو، لازم يتحوّل لوضع الفيديو الأول — اضغط Add video.', 'This is a video page. Switch it to video mode — press Add video.'))
       }
@@ -496,7 +507,7 @@ function registerIpc(): void {
   ipcMain.handle('nazzel:open-folder', async () => {
     // The folder can be gone if it was on a drive that is no longer there.
     if (!fs.existsSync(settings.downloadDir)) {
-      return { ok: false, reason: 'فولدر التحميلات مش موجود' }
+      return { ok: false, reason: bi('فولدر التحميلات مش موجود — يمكن يكون على درايف مش موصول.', 'The download folder is not there — it may be on a drive that is not connected.') }
     }
     const error = await shell.openPath(settings.downloadDir)
     return error ? { ok: false, reason: error } : { ok: true }
@@ -504,7 +515,7 @@ function registerIpc(): void {
 
   ipcMain.handle('nazzel:choose-folder', async () => {
     const result = await dialog.showOpenDialog({
-      title: 'Choose where Nazzel saves downloads',
+      title: bi('اختار مكان حفظ التحميلات', 'Choose where Nazzel saves downloads'),
       defaultPath: settings.downloadDir,
       properties: ['openDirectory', 'createDirectory']
     })
