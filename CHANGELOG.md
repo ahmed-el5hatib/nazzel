@@ -1,19 +1,5 @@
 # Changelog
 
-## 0.1.35 - 2026-12-13
-
-- The main window's job rows read Arabic: the status pills, the size and host and time line, the
-  tabs with their counts, the buttons, the search box, the done strip and the footer. Sizes, hosts
-  and file names stay left to right inside the sentence, and the window's layout did not move.
-- A failure that was stored as English before this release shows its Arabic sentence now. The
-  translation happens when the row is drawn, so a history that predates the bilingual engine reads
-  Arabic without being rewritten; a message with no translation is left exactly as it was.
-- The log panel speaks the app's language for the lines the app writes itself. Raw yt-dlp and ffmpeg
-  output stays as the tools printed it, because that is what makes a log worth reading.
-- The start-time field no longer shows an English date pattern in the Arabic window: the native
-  control cannot be told the language, so its placeholder is covered with an Arabic label.
-- "download manager" beside the logo is "مدير تحميلات" in Arabic.
-
 ## 0.1.34 - 2026-12-13
 
 - Arabic sentences inside Settings read right to left. The window's boxes stay left to right, as
