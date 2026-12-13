@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.28 - 2026-12-13
+
+- Adding a video that is already in the folder no longer claims a download happened. The library
+  finds the file, writes nothing, and the row used to say "Saved" for a second copy that does not
+  exist. The row now says the file was already there, in both languages.
+
 ## 0.1.27 - 2026-12-13
 
 - Every failure message the window can show now carries both languages. The file-save messages

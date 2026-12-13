@@ -148,6 +148,7 @@ export class DownloadManager extends EventEmitter {
       transcriptFiles: [],
       transcriptWarning: null,
       error: null,
+      alreadyDownloaded: false,
       createdAt: Date.now(),
       startAt: typeof input.startAt === 'number' && Number.isFinite(input.startAt) && input.startAt > Date.now() ? input.startAt : null,
       finishedAt: null,
@@ -357,6 +358,26 @@ export class DownloadManager extends EventEmitter {
     }
   }
 
+  /** Every file in a folder with its modification time, for comparing after a run. */
+  private async snapshotMtimes(dir: string): Promise<Map<string, number>> {
+    const map = new Map<string, number>()
+    let entries: string[] = []
+    try {
+      entries = await fsp.readdir(dir)
+    } catch {
+      return map
+    }
+    for (const entry of entries) {
+      const full = path.join(dir, entry)
+      try {
+        map.set(full, (await fsp.stat(full)).mtimeMs)
+      } catch {
+        /* a file that vanished between listing and reading is simply not there */
+      }
+    }
+    return map
+  }
+
   /** Where this job saves: the download folder, or a named folder inside it. */
   private destination(job: Job): string {
     return job.folder ? path.join(this.settings.downloadDir, job.folder) : this.settings.downloadDir
@@ -414,6 +435,12 @@ export class DownloadManager extends EventEmitter {
     job.status = 'downloading'
     this.emitJobs(true)
 
+    // What was already in the folder, and when. The library skips a file it
+    // finds on disk without always saying so, so this is how the row can tell
+    // "downloaded" from "was already there".
+    const startedAt = Date.now()
+    const before = await this.snapshotMtimes(this.destination(job))
+
     const plan: DownloadPlan = {
       scope: job.scope,
       items: job.scope === 'playlist' ? job.playlistItems : null,
@@ -464,6 +491,12 @@ export class DownloadManager extends EventEmitter {
     }
 
     job.status = 'completed'
+    job.alreadyDownloaded =
+      result.alreadyPresent ||
+      mediaFiles.every((file) => {
+        const was = before.get(file)
+        return was !== undefined && was <= startedAt
+      })
     job.fileCount = mediaFiles.length
     job.mediaFiles = [...mediaFiles]
     job.filePath = mediaFiles[mediaFiles.length - 1]
@@ -649,6 +682,7 @@ export class DownloadManager extends EventEmitter {
           folder: typeof job.folder === 'string' ? job.folder : null,
           mediaFiles: Array.isArray(job.mediaFiles) ? job.mediaFiles : [],
           referer: typeof job.referer === 'string' ? job.referer : null,
+          alreadyDownloaded: job.alreadyDownloaded === true,
           transcribe: job.transcribe === true,
           transcriptFiles: Array.isArray(job.transcriptFiles) ? job.transcriptFiles : [],
           transcriptWarning: typeof job.transcriptWarning === 'string' ? job.transcriptWarning : null,

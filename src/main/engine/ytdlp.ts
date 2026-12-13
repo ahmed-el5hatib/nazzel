@@ -404,6 +404,16 @@ export interface VideoDownloadResult {
   filePaths: string[]
   subtitleFiles: string[]
   stopped: boolean
+  /** True when the library found the file already on disk and downloaded nothing. */
+  alreadyPresent: boolean
+}
+
+/**
+ * yt-dlp says this when the file it would write is already there. The job still
+ * completes, but nothing was downloaded, and the row should not pretend otherwise.
+ */
+export function saysAlreadyDownloaded(line: string): boolean {
+  return /has already been downloaded/i.test(line)
 }
 
 /** `[info] Writing video subtitles to: /path/x.en.srt` */
@@ -453,6 +463,7 @@ export function downloadVideo(options: VideoDownloadOptions): Promise<VideoDownl
     const filePaths: string[] = []
     const subtitleFiles: string[] = []
     let stopped = false
+    let alreadyPresent = false
     let stderr = ''
     let stdoutBuffer = ''
 
@@ -495,6 +506,10 @@ export function downloadVideo(options: VideoDownloadOptions): Promise<VideoDownl
       }
       if (line.startsWith('nazzel:')) {
         handleProgress(line)
+        return
+      }
+      if (saysAlreadyDownloaded(line)) {
+        alreadyPresent = true
         return
       }
       if (line.startsWith('NAZZEL_FILE:')) {
@@ -547,7 +562,7 @@ export function downloadVideo(options: VideoDownloadOptions): Promise<VideoDownl
       clearInterval(stopPoll)
       if (stdoutBuffer) handleLine(stdoutBuffer)
       if (stopped) {
-        resolve({ filePath: filePaths[filePaths.length - 1] ?? null, filePaths, subtitleFiles, stopped: true })
+        resolve({ filePath: filePaths[filePaths.length - 1] ?? null, filePaths, subtitleFiles, stopped: true, alreadyPresent })
         return
       }
       if (code !== 0) {
@@ -580,7 +595,8 @@ export function downloadVideo(options: VideoDownloadOptions): Promise<VideoDownl
         filePath: filePaths[filePaths.length - 1] ?? null,
         filePaths,
         subtitleFiles,
-        stopped: false
+        stopped: false,
+        alreadyPresent
       })
     })
   })

@@ -56,6 +56,8 @@ export interface Job {
   /** Set when whisper looped on one phrase: the files exist but are not usable. */
   transcriptWarning: string | null
   error: string | null
+  /** The file was already in the folder, so this job downloaded nothing. */
+  alreadyDownloaded: boolean
   createdAt: number
   /** When the job may start. null means as soon as there is room. */
   startAt: number | null
