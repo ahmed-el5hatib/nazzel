@@ -1,6 +1,7 @@
 import { httpRequest } from './http.js'
 import { kindOfMime, kindOfUrl, pageTitleOf, sniffPageMedia } from '../../shared/page-media.js'
 import type { SniffResult } from '../../shared/ipc.js'
+import { bi } from '../../shared/i18n-error.js'
 
 export interface SniffOptions {
   limit?: number
@@ -32,7 +33,7 @@ export async function sniffPage(rawUrl: string, options: SniffOptions = {}): Pro
 
   if (status >= 400) {
     response.resume()
-    throw new Error(`الصفحة ردّت بـ${status} — مفيش حاجة أطلّعها من هنا`)
+    throw new Error(bi(`الصفحة ردّت بـ${status} — مفيش حاجة أطلّعها من هنا`, `The page answered ${status}, so there is nothing to list here`))
   }
 
   const mime = contentType?.split(';')[0].trim().toLowerCase() ?? ''
@@ -43,7 +44,7 @@ export async function sniffPage(rawUrl: string, options: SniffOptions = {}): Pro
     const kind = kindOfUrl(finalUrl) ?? kindOfMime(mime)
     response.resume()
     if (!kind) {
-      throw new Error('الرابط ده مش صفحة HTML ولا ملف نعرف نحفظه')
+      throw new Error(bi('الرابط ده مش صفحة HTML ولا ملف نعرف نحفظه', 'That link is neither an HTML page nor a file Nazzel knows how to save'))
     }
     return {
       pageUrl: rawUrl,

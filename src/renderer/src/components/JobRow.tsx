@@ -1,6 +1,7 @@
 import type { ReactElement } from 'react'
 import type { Job } from '../../../main/engine/types'
 import { bytes, eta, percent, relativeTime, speed } from '../lib/format'
+import { localize, useI18n } from '../lib/i18n'
 import {
   AlertIcon,
   CheckIcon,
@@ -35,19 +36,20 @@ interface Props {
  */
 const STATUS: Record<
   Job['status'],
-  { label: string; tone: 'amber' | 'blue' | 'green' | 'red' | 'grey'; icon: ReactElement }
+  { label: [string, string]; tone: 'amber' | 'blue' | 'green' | 'red' | 'grey'; icon: ReactElement }
 > = {
-  queued: { label: 'في الانتظار', tone: 'amber', icon: <ClockIcon /> },
-  probing: { label: 'بيتصل', tone: 'blue', icon: <ClockIcon /> },
-  downloading: { label: 'بيتحمّل', tone: 'blue', icon: <DownIcon /> },
-  paused: { label: 'متوقف مؤقتًا', tone: 'grey', icon: <PauseIcon /> },
-  processing: { label: 'بيجهّز', tone: 'blue', icon: <ClockIcon /> },
-  completed: { label: 'خلص', tone: 'green', icon: <CheckIcon /> },
-  error: { label: 'فشل', tone: 'red', icon: <AlertIcon /> },
-  canceled: { label: 'اتوقف', tone: 'red', icon: <StopIcon /> }
+  queued: { label: ['في الانتظار', 'Waiting'], tone: 'amber', icon: <ClockIcon /> },
+  probing: { label: ['بيتصل', 'Connecting'], tone: 'blue', icon: <ClockIcon /> },
+  downloading: { label: ['بيتحمّل', 'Downloading'], tone: 'blue', icon: <DownIcon /> },
+  paused: { label: ['متوقف مؤقتًا', 'Paused'], tone: 'grey', icon: <PauseIcon /> },
+  processing: { label: ['بيجهّز', 'Processing'], tone: 'blue', icon: <ClockIcon /> },
+  completed: { label: ['خلص', 'Finished'], tone: 'green', icon: <CheckIcon /> },
+  error: { label: ['فشل', 'Failed'], tone: 'red', icon: <AlertIcon /> },
+  canceled: { label: ['اتوقف', 'Stopped'], tone: 'red', icon: <StopIcon /> }
 }
 
 export default function JobRow({ job, onPause, onResume, onCancel, onRemove, onReveal }: Props) {
+  const { lang, t } = useI18n()
   const progress = percent(job)
   const running = job.status === 'downloading' || job.status === 'probing' || job.status === 'processing'
   const paused = job.status === 'paused'
@@ -68,7 +70,7 @@ export default function JobRow({ job, onPause, onResume, onCancel, onRemove, onR
           </span>
           <span className={`pill ${STATUS[job.status].tone}`} title={job.status}>
             <span className="pill-icon">{STATUS[job.status].icon}</span>
-            <span className="pill-ar">{STATUS[job.status].label}</span>
+            <span className="pill-ar">{t(...STATUS[job.status].label)}</span>
           </span>
         </div>
         <div className="job-sub">
@@ -85,25 +87,27 @@ export default function JobRow({ job, onPause, onResume, onCancel, onRemove, onR
           {job.scope === 'playlist' ? (
             <span className="job-tag">
               <ListIcon />
-              {job.fileCount ? `${job.fileCount} ملف` : `${job.playlistCount ?? 0} فيديو`}
+              {job.fileCount
+                ? t(`${job.fileCount} ملف`, `${job.fileCount} files`)
+                : t(`${job.playlistCount ?? 0} فيديو`, `${job.playlistCount ?? 0} videos`)}
             </span>
           ) : null}
           {subtitleCount > 0 ? (
             <span className="job-tag">
               <CaptionsIcon />
-              {subtitleCount === 1 ? 'ترجمة' : `${subtitleCount} ترجمة`}
+              {subtitleCount === 1 ? t('ترجمة', 'subtitle') : t(`${subtitleCount} ترجمة`, `${subtitleCount} subtitles`)}
               {job.subtitleLangs?.length ? ` ${job.subtitleLangs.join('+')}` : ''}
             </span>
           ) : null}
           {transcriptCount > 0 ? (
-            <span className={`job-tag ${job.transcriptWarning ? 'warn' : ''}`} title={job.transcriptWarning ?? 'نص وترجمة محليين'}>
+            <span className={`job-tag ${job.transcriptWarning ? 'warn' : ''}`} title={job.transcriptWarning ? localize(job.transcriptWarning, lang) : t('نص وترجمة محليين', 'a local text and subtitle file')}>
               <CaptionsIcon />
-              {job.transcriptWarning ? 'تفريغ مش واضح' : 'نص + srt'}
+              {job.transcriptWarning ? t('تفريغ مش واضح', 'transcript unreadable') : t('نص + srt', 'text + srt')}
             </span>
           ) : null}
           {transcriptCount === 0 && job.transcriptWarning ? (
             <span className="job-tag warn" title={job.transcriptWarning}>
-              تفريغ فشل
+              {t('تفريغ فشل', 'transcript failed')}
             </span>
           ) : null}
           {job.totalBytes ? <span className="dot">·</span> : null}
@@ -120,7 +124,7 @@ export default function JobRow({ job, onPause, onResume, onCancel, onRemove, onR
               <span>{relativeTime(job.finishedAt)}</span>
             </>
           ) : null}
-          {failed && job.error ? <span className="job-error">{job.error}</span> : null}
+          {failed && job.error ? <span className="job-error">{localize(job.error, lang)}</span> : null}
         </div>
 
         {(running || paused) && (
@@ -134,7 +138,7 @@ export default function JobRow({ job, onPause, onResume, onCancel, onRemove, onR
             <span className="bar-label">
               {job.totalBytes
                 ? `${bytes(job.downloadedBytes)} / ${bytes(job.totalBytes)} · ${progress.toFixed(0)}%`
-                : `${bytes(job.downloadedBytes)} · الحجم مش معروف`}
+                : t(`${bytes(job.downloadedBytes)} · الحجم مش معروف`, `${bytes(job.downloadedBytes)} · size unknown`)}
             </span>
           </div>
         )}

@@ -1,6 +1,7 @@
 import React from 'react'
 import { createRoot } from 'react-dom/client'
 import App from './App'
+import { LanguageProvider } from './lib/i18n'
 import './styles.css'
 
 // Applied before the first render so a stored dark choice never flashes light first.
@@ -10,6 +11,8 @@ document.documentElement.dataset.theme =
 
 createRoot(document.getElementById('root') as HTMLElement).render(
   <React.StrictMode>
-    <App />
+    <LanguageProvider>
+      <App />
+    </LanguageProvider>
   </React.StrictMode>
 )

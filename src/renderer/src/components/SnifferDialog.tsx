@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { PageMediaItem, SniffResult } from '../../../shared/ipc'
 import { countByKind, type MediaKind } from '../../../shared/page-media'
 import { SniffIcon } from './Icons'
+import { localize, useI18n } from '../lib/i18n'
 
 const KIND_ORDER: MediaKind[] = ['video', 'audio', 'image', 'pdf', 'document', 'archive']
 
@@ -38,6 +39,7 @@ interface Props {
  * site never blocks the Add bar and nothing is fetched without being asked for.
  */
 export default function SnifferDialog({ initialUrl, onQueue, onClose }: Props) {
+  const { lang, t } = useI18n()
   const [target, setTarget] = useState(initialUrl)
   const [result, setResult] = useState<SniffResult | null>(null)
   const [chosen, setChosen] = useState<string[]>([])
@@ -61,7 +63,7 @@ export default function SnifferDialog({ initialUrl, onQueue, onClose }: Props) {
       // what is on it, and unticking two rows is less work than ticking ten.
       setChosen(found.items.map((item) => item.url))
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err))
+      setError(localize(err instanceof Error ? err.message : String(err), lang))
     } finally {
       setBusy(false)
     }
@@ -95,7 +97,7 @@ export default function SnifferDialog({ initialUrl, onQueue, onClose }: Props) {
       setNote(`${selected.length} added to the queue`)
       setChosen([])
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err))
+      setError(localize(err instanceof Error ? err.message : String(err), lang))
     } finally {
       setQueuing(false)
     }
@@ -211,8 +213,10 @@ export default function SnifferDialog({ initialUrl, onQueue, onClose }: Props) {
 
           {result && items.length === 0 && !busy && (
             <p className="inline-note">
-              مفيش ملفات ظاهرة في الصفحة دي. يا إما مفيش حاجة تتنزّل فعلاً، يا إما الصفحة بتبني محتواها
-              بالجافاسكريبت والروابط مش موجودة في الـHTML. جرّب لينك الملف نفسه لو معاك.
+              {t(
+                'مفيش ملفات ظاهرة في الصفحة دي. يا إما مفيش حاجة تتنزّل فعلاً، يا إما الصفحة بتبني محتواها بالجافاسكريبت والروابط مش موجودة في الـHTML. جرّب لينك الملف نفسه لو معاك.',
+                'No files showed up on this page. Either there is nothing to download, or the page builds itself with JavaScript and the links never reach the HTML. If you have the file link itself, use that.'
+              )}
             </p>
           )}
 

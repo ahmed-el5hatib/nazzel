@@ -15,6 +15,7 @@ import { isVideoUrl } from '../shared/video-hosts.js'
 import { clampIndexes, normalizeAudioChoice, normalizeSubtitleChoice } from '../shared/video-plan.js'
 import { modelFile, whisperBinaryName } from '../shared/transcribe.js'
 import { lectureFolder } from '../shared/lecture.js'
+import { bi } from '../shared/i18n-error.js'
 
 /** The only external links the app opens, both from About. */
 const ABOUT_LINKS = new Set([
@@ -201,10 +202,13 @@ function applyClipboardSetting(): void {
 async function queueFromBridge(request: BridgeRequest): Promise<{ id: string; title: string }> {
   if (!manager) throw new Error('The download queue is not ready yet')
   if (request.kind === 'video' && !ytDlp) {
-    throw new Error('yt-dlp مش موجود، والرابط ده صفحة فيديو مش ملف. ثبّته من Settings وبعدين جرّب تاني.')
+    throw new Error(bi(
+      'yt-dlp مش موجود، والرابط ده صفحة فيديو مش ملف. ثبّته من Settings وبعدين جرّب تاني.',
+      'yt-dlp is not installed, and this link is a video page rather than a file. Install it in Settings and try again.'
+    ))
   }
   if (isVideoUrl(request.url) && request.kind !== 'video') {
-    throw new Error('الرابط ده فيديو، محتاج وضع الفيديو')
+    throw new Error(bi('الرابط ده فيديو، محتاج وضع الفيديو', 'This link is a video and needs video mode'))
   }
   // The clipboard watcher may have taken the same link a moment ago.
   const already = recentQueueId(request.url)
@@ -330,11 +334,14 @@ function registerIpc(): void {
       if (!/^https?:\/\//i.test(url)) throw new Error('That does not look like a link (it should start with http or https)')
       if (input.kind === 'video' && !ytDlp) {
         throw new Error(
-          'yt-dlp مش موجود، والرابط ده صفحة فيديو مش ملف. ثبّته من Settings وبعدين جرّب تاني.'
+          bi(
+            'yt-dlp مش موجود، والرابط ده صفحة فيديو مش ملف. ثبّته من Settings وبعدين جرّب تاني.',
+            'yt-dlp is not installed, and this link is a video page rather than a file. Install it in Settings and try again.'
+          )
         )
       }
       if (isVideoUrl(url) && input.kind !== 'video') {
-        throw new Error('الرابط ده فيديو، لازم يتحوّل لوضع الفيديو الأول — اضغط Add video.')
+        throw new Error(bi('الرابط ده فيديو، لازم يتحوّل لوضع الفيديو الأول — اضغط Add video.', 'This is a video page. Switch it to video mode — press Add video.'))
       }
 
       if (input.startAt != null && (!Number.isFinite(input.startAt) || input.startAt <= Date.now())) {
@@ -355,7 +362,7 @@ function registerIpc(): void {
             )
           : null
       if (scope === 'playlist' && Array.isArray(input.playlistItems) && items && items.length === 0) {
-        throw new Error('اختار فيديو واحد على الأقل من القائمة، أو سيبها كلها.')
+        throw new Error(bi('اختار فيديو واحد على الأقل من القائمة، أو سيبها كلها.', 'Pick at least one video from the playlist, or leave it as the whole list.'))
       }
 
       return manager.add({
@@ -407,7 +414,7 @@ function registerIpc(): void {
       throw new Error('That does not look like a link (it should start with http or https)')
     }
     if (isVideoUrl(target)) {
-      throw new Error('الرابط ده صفحة فيديو — استخدم زرار Add video، مش صيّاد الميديا.')
+      throw new Error(bi('الرابط ده صفحة فيديو — استخدم زرار Add video، مش صيّاد الميديا.', 'This is a video page — use the Add video button, not the media sniffer.'))
     }
     return sniffPage(target, { limit: 200 })
   })
