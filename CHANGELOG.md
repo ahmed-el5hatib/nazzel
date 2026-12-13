@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.40 - 2026-12-13
+
+- Cairo's line box was generous, so Arabic text blocks sat further apart than the old face and
+  the dialogs grew by about forty pixels. The Arabic window now uses one notch tighter line
+  height: the dialogs come back down to 471 pixels from 497, and a job row is 71 pixels, which is
+  shorter than the 86 it was before Cairo rather than taller. Nothing overlaps or clips.
+
 ## 0.1.39 - 2026-12-13
 
 - The Arabic window is set in Cairo, bundled with the app rather than loaded from the internet.
