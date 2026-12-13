@@ -226,23 +226,28 @@ export class DownloadManager extends EventEmitter {
     const stem = path.basename(job.title || '').replace(/[\\/:*?"<>|]/g, '_').trim()
     if (!stem) return
     const suffixes = ['.nzlpart', '.nzlpart.json', '.part', '.ytdl', '.temp']
-    let entries: string[] = []
-    try {
-      entries = await fsp.readdir(this.settings.downloadDir)
-    } catch {
-      return
-    }
-    for (const entry of entries) {
-      if (!entry.startsWith(stem)) continue
-      const rest = entry.slice(stem.length)
-      const isPartial =
-        suffixes.some((suffix) => rest.endsWith(suffix)) || /\.part-Frag\d+/.test(rest)
-      if (!isPartial) continue
+    // A job saved into a course folder leaves its partial files in that folder,
+    // not in the download directory, so both are swept.
+    const dirs = [...new Set([this.destination(job), this.settings.downloadDir])]
+    for (const dir of dirs) {
+      let entries: string[] = []
       try {
-        await fsp.rm(path.join(this.settings.downloadDir, entry), { force: true })
-        this.emit('log', { id: job.id, line: `removed partial ${entry}` })
+        entries = await fsp.readdir(dir)
       } catch {
-        /* a locked file is not worth failing the removal over */
+        continue
+      }
+      for (const entry of entries) {
+        if (!entry.startsWith(stem)) continue
+        const rest = entry.slice(stem.length)
+        const isPartial =
+          suffixes.some((suffix) => rest.endsWith(suffix)) || /\.part-Frag\d+/.test(rest)
+        if (!isPartial) continue
+        try {
+          await fsp.rm(path.join(dir, entry), { force: true })
+          this.emit('log', { id: job.id, line: `removed partial ${entry}` })
+        } catch {
+          /* a locked file is not worth failing the removal over */
+        }
       }
     }
   }

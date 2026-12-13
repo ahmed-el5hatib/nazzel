@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.1.25 - 2026-12-13
+
+- The update check can no longer sit on "checking" for ever. A check that the updater library
+  finishes without a word now settles instead of pretending to still be looking, a late word from
+  a check already given up on cannot pull the window back to "checking", and a check that times
+  out says so in Arabic like the rest of the window.
+- Removing a job now cleans its partial files out of the folder it was saved into, not only out of
+  the download folder, so a cancelled lecture leaves nothing behind in its course folder.
+- The updater has tests of its own for the first time: eight cases over a stand-in for the library.
+
 ## 0.1.24 - 2026-12-13
 
 - "Transcribe every finished download" now covers every download: a link taken from the
