@@ -4,6 +4,9 @@ import * as fs from 'node:fs/promises'
 import * as os from 'node:os'
 import * as path from 'node:path'
 import { friendlyFileError } from '../src/main/engine/util.ts'
+import { friendlyUpdateError } from '../src/shared/update-rules.ts'
+import { friendlyVideoError } from '../src/main/engine/ytdlp.ts'
+import { splitBi } from '../src/shared/i18n-error.ts'
 import { DownloadManager } from '../src/main/engine/manager.ts'
 import { startServer } from './test-server.mjs'
 
@@ -82,4 +85,36 @@ test('a job whose folder cannot be made ends with a message the user can act on'
     await server.close()
     await fs.rm(dir, { recursive: true, force: true })
   }
+})
+
+test('every failure message the window can show carries both languages', () => {
+  const messages = [
+    friendlyFileError('ENOENT: no such file or directory, open'),
+    friendlyFileError('ENOTDIR: not a directory, mkdir'),
+    friendlyFileError('EACCES: permission denied, open'),
+    friendlyFileError('EPERM: operation not permitted, open'),
+    friendlyFileError('ENOSPC: no space left on device, write'),
+    friendlyFileError('ENAMETOOLONG: name too long, open'),
+    friendlyFileError('EBUSY: resource busy or locked, open'),
+    friendlyFileError('EROFS: read-only file system, open'),
+    friendlyUpdateError('The update check timed out'),
+    friendlyUpdateError('net::ERR_INTERNET_DISCONNECTED'),
+    friendlyUpdateError('404 Not Found latest.yml'),
+    friendlyUpdateError('APPIMAGE env is not defined'),
+    friendlyUpdateError(''),
+    friendlyVideoError('ERROR: Sign in to confirm you are not a bot'),
+    friendlyVideoError('ERROR: This video is unavailable'),
+    friendlyVideoError('ERROR: ffmpeg not found')
+  ]
+  for (const message of messages) {
+    const halves = splitBi(message)
+    assert.ok(halves, `no English half in: ${message}`)
+    assert.ok(halves.ar.length > 0 && halves.en.length > 0, `an empty half in: ${message}`)
+    assert.ok(!/[\u0600-\u06FF]/.test(halves.en), `Arabic left in the English half: ${halves.en}`)
+  }
+})
+
+test('a message that is not one of ours is passed through untouched', () => {
+  assert.equal(friendlyFileError('The server answered 404'), 'The server answered 404')
+  assert.equal(splitBi(friendlyFileError('The server answered 404')), null)
 })
