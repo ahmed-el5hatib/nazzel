@@ -81,18 +81,18 @@ export async function resolveYtDlp(options: ResolveOptions = {}): Promise<YtDlpT
   const candidates: Array<{ command: string; args: string[]; how: string; path: string | null }> = []
 
   if (options.configuredPath) {
-    candidates.push({ command: options.configuredPath, args: [], how: 'set in settings', path: options.configuredPath })
+    candidates.push({ command: options.configuredPath, args: [], how: bi('محدّد في الإعدادات', 'set in settings'), path: options.configuredPath })
   }
   for (const dir of [options.toolsDir, options.bundledDir]) {
     if (!dir) continue
     const candidate = path.join(dir, exeName)
     if (isExecutableFile(candidate)) {
-      candidates.push({ command: candidate, args: [], how: 'installed by Nazzel', path: candidate })
+      candidates.push({ command: candidate, args: [], how: bi('متثبّت مع نزّل', 'installed by Nazzel'), path: candidate })
     }
   }
-  candidates.push({ command: 'yt-dlp', args: [], how: 'on PATH', path: null })
+  candidates.push({ command: 'yt-dlp', args: [], how: bi('متلاقي على PATH', 'on PATH'), path: null })
   for (const python of WINDOWS ? ['python', 'py'] : ['python3', 'python']) {
-    candidates.push({ command: python, args: ['-m', 'yt_dlp'], how: `Python module (${python})`, path: null })
+    candidates.push({ command: python, args: ['-m', 'yt_dlp'], how: bi(`موديول بايثون (${python})`, `Python module (${python})`), path: null })
   }
 
   for (const candidate of candidates) {

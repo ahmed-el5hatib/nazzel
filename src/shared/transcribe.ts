@@ -13,14 +13,32 @@ export interface TranscribeModelInfo {
   label: string
   /** Download size of the ggml weights, for the settings card. */
   bytes: number
-  /** Rough quality note, shown in the picker. */
-  note: string
+  /** Rough quality note, shown in the picker: Arabic first, then English. */
+  note: [string, string]
 }
 
 export const TRANSCRIBE_MODELS: TranscribeModelInfo[] = [
-  { id: 'tiny', label: 'Tiny', bytes: 77_691_713, note: 'Fastest, roughest. Fine for a quick look.' },
-  { id: 'base', label: 'Base', bytes: 147_951_465, note: 'The default. Good on clear speech.' },
-  { id: 'small', label: 'Small', bytes: 487_601_967, note: 'Better on accents and quiet recordings, about three times slower.' }
+  {
+    id: 'tiny',
+    label: 'Tiny',
+    bytes: 77_691_713,
+    note: ['أسرع وأقل دقة. كويس لو عايز نظرة سريعة.', 'Fastest, roughest. Fine for a quick look.']
+  },
+  {
+    id: 'base',
+    label: 'Base',
+    bytes: 147_951_465,
+    note: ['الافتراضي. كويس مع الكلام الواضح.', 'The default. Good on clear speech.']
+  },
+  {
+    id: 'small',
+    label: 'Small',
+    bytes: 487_601_967,
+    note: [
+      'أحسن مع اللهجات والتسجيلات الهادية، بس أبطأ حوالي تلات مرات.',
+      'Better on accents and quiet recordings, about three times slower.'
+    ]
+  }
 ]
 
 export const DEFAULT_TRANSCRIBE_MODEL: TranscribeModel = 'base'
