@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.1.31 - 2026-12-13
+
+- The About window speaks the window's language. It was English whatever the window was set to,
+  in an app that is Arabic first.
+- The messages the app flashes after an action follow the same rule: "you are on the newest
+  version", "new token", "install failed" and the reason an update could not be installed used to
+  arrive in English in an Arabic window. A failure that carries both languages now shows the half
+  the window is in, instead of both halves and the separator between them.
+
 ## 0.1.30 - 2026-12-13
 
 - An update check that finishes without an answer now says so. It used to leave the card quiet, so
