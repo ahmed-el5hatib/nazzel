@@ -149,16 +149,9 @@ export async function installWhisper(
   const download = path.join(toolsDir, archive)
   await downloadFile(url, download, onProgress)
 
-  const keep = (name: string): boolean => {
-    const base = path.basename(name).toLowerCase()
-    if (!base) return false
-    if (base === whisperBinaryName(process.platform).toLowerCase()) return true
-    if (base.endsWith('.dll')) return true
-    return /^lib(whisper|ggml).*\.so/.test(base)
-  }
   const entries = archive.endsWith('.zip')
-    ? extractZipEntries(download, keep)
-    : extractTarGz(download, keep)
+    ? extractZipEntries(download, whisperEntryFilter(process.platform))
+    : extractTarGz(download, whisperEntryFilter(process.platform))
 
   await fsp.rm(dir, { recursive: true, force: true })
   await fsp.mkdir(dir, { recursive: true })
@@ -182,6 +175,23 @@ export async function installWhisper(
   const modelPath = path.join(modelsDir, modelFile(model))
   if (!fs.existsSync(modelPath)) await downloadFile(modelUrl(model), modelPath, onProgress)
   return { whisperPath, modelPath }
+}
+
+/**
+ * Which files out of a whisper.cpp build archive are worth keeping: the command
+ * line tool, the shared libraries it loads, and nothing else. The Windows
+ * archive carries its files under `Release/` and its libraries as `.dll`; the
+ * Linux one carries them under a folder named after the build and uses `.so`.
+ */
+export function whisperEntryFilter(platform: NodeJS.Platform): (name: string) => boolean {
+  const binary = whisperBinaryName(platform).toLowerCase()
+  return (name: string): boolean => {
+    const base = path.basename(name).toLowerCase()
+    if (!base) return false
+    if (base === binary) return true
+    if (base.endsWith('.dll')) return true
+    return /^lib(whisper|ggml).*\.so/.test(base)
+  }
 }
 
 /**

@@ -141,7 +141,10 @@ export class DownloadManager extends EventEmitter {
       folder: input.folder && input.folder.trim() ? input.folder.trim() : null,
       mediaFiles: [],
       referer: input.referer && /^https?:\/\//i.test(input.referer) ? input.referer : null,
-      transcribe: input.transcribe === true,
+      // A caller that says nothing - the clipboard watcher, the browser
+      // extension - follows the Settings switch, so "transcribe every finished
+      // download" means every download and not only the ones added by hand.
+      transcribe: input.transcribe === undefined ? this.settings.transcribeAfterDownload : input.transcribe,
       transcriptFiles: [],
       transcriptWarning: null,
       error: null,

@@ -80,3 +80,24 @@ test('a scheduled job can be released to start now', async () => {
     await fs.rm(dir, { recursive: true, force: true })
   }
 })
+
+test('a job that does not say either way follows the transcription switch', async () => {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'nazzel-sched3-'))
+  const manager = new DownloadManager(
+    { ...settings(dir), transcribeAfterDownload: true },
+    { ytdlp: null, ffmpeg: null, whisper: null },
+    dir
+  )
+  try {
+    // A future start time keeps both jobs in the queue: this is about the
+    // decision made when a job is created, not about downloading anything.
+    const later = Date.now() + 60_000
+    const follows = manager.add({ url: 'https://example.com/a.mp3', kind: 'file', startAt: later })
+    assert.equal(follows.transcribe, true, 'the switch covers a job that did not say otherwise')
+    const refused = manager.add({ url: 'https://example.com/b.mp3', kind: 'file', transcribe: false, startAt: later })
+    assert.equal(refused.transcribe, false, 'an explicit no wins over the switch')
+  } finally {
+    manager.shutdown()
+    await fs.rm(dir, { recursive: true, force: true })
+  }
+})
