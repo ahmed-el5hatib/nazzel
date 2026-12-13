@@ -376,6 +376,16 @@ function registerIpc(): void {
           )
         )
       }
+      try {
+        fs.accessSync(settings.downloadDir, fs.constants.W_OK)
+      } catch {
+        throw new Error(
+          bi(
+            'البرنامج مش مسموح له يكتب في فولدر التحميلات. اختار مجلد تاني من الإعدادات.',
+            'Nazzel is not allowed to write in the download folder. Pick another folder in Settings.'
+          )
+        )
+      }
       if (isVideoUrl(url) && input.kind !== 'video') {
         throw new Error(bi('الرابط ده فيديو، لازم يتحوّل لوضع الفيديو الأول — اضغط Add video.', 'This is a video page. Switch it to video mode — press Add video.'))
       }

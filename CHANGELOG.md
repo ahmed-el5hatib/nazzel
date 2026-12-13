@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.42 - 2026-12-13
+
+- A download folder that exists but cannot be written to - a permissions change, a folder owned by
+  another account, a drive mounted read-only - is now named before the download starts, in the
+  same way as a folder that is missing, instead of failing inside the engine after the job was
+  already in the list.
+
 ## 0.1.41 - 2026-12-13
 
 - A download whose stored status is one this version does not know - a queue file written by an
