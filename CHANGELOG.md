@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.43 - 2026-12-13
+
+- The time column in the log panel follows the window now instead of the operating system's
+  language, so the Arabic window reads its own way while the numbers stay Latin, the same digits
+  the rest of the interface uses.
+
 ## 0.1.42 - 2026-12-13
 
 - A download folder that exists but cannot be written to - a permissions change, a folder owned by
