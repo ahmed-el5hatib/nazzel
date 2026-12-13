@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.1.34 - 2026-12-13
+
+- Arabic sentences inside Settings read right to left. The window's boxes stay left to right, as
+  decided, but an Arabic sentence laid out as a left-to-right paragraph put any Latin token in it at
+  the wrong end of the line: "MP3" arrived before the sentence that introduced it, and a hint with
+  two file names in it came out jumbled. Text blocks and cards now carry their own direction, in the
+  Arabic window only.
+- Two lines were reworded so no Arabic sentence carries two Latin tokens: the ffmpeg line and the
+  hint under the transcription switch.
+
 ## 0.1.33 - 2026-12-13
 
 - Settings is fully in the window's language now. Three things were still English inside it: the
