@@ -11,7 +11,7 @@ import { canTranscribe } from '../../shared/transcribe.js'
 import { isVideoUrl } from '../../shared/video-hosts.js'
 import type { DownloadPlan } from '../../shared/video-plan.js'
 import type { Job, JobKind, ProgressUpdate, Settings } from './types.js'
-import { hostOf } from './util.js'
+import { friendlyFileError, hostOf } from './util.js'
 import { bi } from '../../shared/i18n-error.js'
 
 export interface AddInput {
@@ -344,7 +344,7 @@ export class DownloadManager extends EventEmitter {
         job.finishedAt = Date.now()
       } else {
         job.status = 'error'
-        job.error = job.kind === 'video' ? friendlyVideoError(message) : message
+        job.error = friendlyFileError(job.kind === 'video' ? friendlyVideoError(message) : message)
         job.finishedAt = Date.now()
         this.log(job.id, `error: ${message}`)
       }
