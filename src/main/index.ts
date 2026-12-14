@@ -351,6 +351,7 @@ function registerIpc(): void {
         startAt?: number | null
         transcribe?: boolean
         folder?: string | null
+        archive?: boolean
         referer?: string | null
       }
     ) => {
@@ -394,6 +395,7 @@ function registerIpc(): void {
         throw new Error('Choose a future start time, or clear it to start without a schedule.')
       }
       const isVideo = input.kind === 'video'
+      const archive = input.archive === undefined ? settings.playlistArchive : input.archive === true
       const audio = isVideo ? normalizeAudioChoice(input.extractAudioTo ? { format: input.extractAudioTo, bitrateKbps: input.audioBitrateKbps } : null, Boolean(ffmpegPath)) : null
       const subtitles = isVideo
         ? normalizeSubtitleChoice({ langs: input.subtitleLangs, includeAuto: input.subtitleAuto })
@@ -431,6 +433,9 @@ function registerIpc(): void {
         // Only a plain name ever reaches the disk: the renderer sends a course
         // name, and lectureFolder has already stripped it of separators.
         folder: typeof input.folder === 'string' && input.folder.trim() ? lectureFolder(input.folder) : null,
+        // The Settings switch decides for every playlist; a caller may still ask
+        // for one job on its own.
+        archive,
         referer: typeof input.referer === 'string' ? input.referer : null
       })
     }

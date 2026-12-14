@@ -45,6 +45,8 @@ export interface Job {
   fileCount: number
   /** A folder under the download directory, e.g. a course name. Null is the root. */
   folder: string | null
+  /** A playlist that finishes as one archive named after it. */
+  archive?: boolean
   /** Every media file the job produced, so each can be transcribed. */
   mediaFiles: string[]
   /** The page a sniffed link came from, sent as Referer; many hosts refuse without it. */
@@ -136,6 +138,8 @@ export interface Settings {
   autoUpdate: boolean
   /** Watch the clipboard for a copied download link. Off unless asked for. */
   clipboardWatch: boolean
+  /** A finished playlist becomes one archive named after it, instead of a folder. */
+  playlistArchive: boolean
   rateLimits: RateLimits
   /** Transcribe every finished download on this machine, with whisper.cpp. */
   transcribeAfterDownload: boolean

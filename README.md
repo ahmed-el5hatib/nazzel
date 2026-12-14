@@ -213,6 +213,16 @@ actually want.
 
 ![The playlist panel with its quality picker](docs/screenshots/playlist-quality.webp)
 
+**A playlist arrives as one thing.** It downloads into a folder named after the playlist, with
+the files inside, so you can open it and watch without extracting anything. If you would rather
+have a single file to send someone, turn on **Save a whole playlist as one archive** in Settings
+and the same folder is packed into one zip named after the playlist, then removed once the
+archive is written. Either way the name comes from the playlist title with the characters a
+filesystem refuses taken out, and it comes out the same every time, so an interrupted download
+resumes into the folder it started instead of opening a second one beside it.
+
+![The playlist archive switch in Settings](docs/screenshots/playlist-archive-setting.webp)
+
 *Five videos, three ticked, and the button counts them.*
 
 A watch link that happens to carry `&list=` downloads that one video. The list is offered as

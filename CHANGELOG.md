@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.1.45 - 2026-12-14
+
+- A playlist now arrives as one thing. It downloads into a folder named after the playlist, with
+  the files inside, so it opens and plays without extracting anything.
+- A new switch in Settings, "Save a whole playlist as one archive", packs that folder into a single
+  zip named after the playlist instead, for sending to someone or archiving. The folder is removed
+  only after the archive is written and holds at least as many files as the download reported.
+- The name comes from the playlist title with the characters a filesystem refuses removed, cut to a
+  length a path can hold, and it is the same name every time, so a resumed download fills the folder
+  it started rather than opening a second one beside it.
+
 ## 0.1.44 - 2026-12-13
 
 - A queue file that names a state this build does not have now keeps its job and shows it as

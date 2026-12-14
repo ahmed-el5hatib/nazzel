@@ -219,6 +219,21 @@ export default function SettingsDialog({
           <label className="switch">
             <input
               type="checkbox"
+              checked={draft.playlistArchive}
+              onChange={(event) => setDraft({ ...draft, playlistArchive: event.target.checked })}
+            />
+            <span>{t('قوائم التشغيل تتنزّل كأرشيف واحد', 'Save a whole playlist as one archive')}</span>
+          </label>
+          <div className="switch-hint">
+            {t(
+              'مقفول: كل قائمة بتتنزّل في فولدر باسمها والملفات جواه، تفتحها وتتفرج من غير ما تفك حاجة. مفتوح: نفس الملفات بتتلم في ملف zip واحد بنفس الاسم، والفولدر بيتشال بعد ما الأرشيف يتكتب.',
+              'Off: a playlist downloads into a folder named after it with the files inside, ready to open and watch. On: the same files are packed into one zip named after the playlist, and the folder is removed once the archive is written.'
+            )}
+          </div>
+
+          <label className="switch">
+            <input
+              type="checkbox"
               checked={draft.clipboardWatch}
               onChange={(event) => setDraft({ ...draft, clipboardWatch: event.target.checked })}
             />

@@ -13,6 +13,8 @@ import type { DownloadPlan } from '../../shared/video-plan.js'
 import type { Job, JobKind, ProgressUpdate, Settings } from './types.js'
 import { friendlyFileError, hostOf } from './util.js'
 import { bi } from '../../shared/i18n-error.js'
+import { archiveNameFor, sanitizeFolderName } from '../../shared/names.js'
+import { zipFolder } from './zip.js'
 
 export interface AddInput {
   url: string
@@ -36,6 +38,8 @@ export interface AddInput {
   transcribe?: boolean
   /** A folder under the download directory, already sanitised by the caller. */
   folder?: string | null
+  /** A playlist that should end as one archive beside its folder instead of a folder. */
+  archive?: boolean
   /** The page the link was found on, sent as Referer. */
   referer?: string | null
 }
@@ -150,7 +154,16 @@ export class DownloadManager extends EventEmitter {
       subtitleAuto: Boolean(input.subtitleAuto),
       subtitleFiles: [],
       fileCount: 0,
-      folder: input.folder && input.folder.trim() ? input.folder.trim() : null,
+      // A playlist gets a folder named after itself unless the caller named one:
+      // the folder is what makes a playlist feel like one thing on disk, and the
+      // name is derived from the title so a resumed run lands in the same place.
+      folder:
+        input.folder && input.folder.trim()
+          ? sanitizeFolderName(input.folder.trim(), 'playlist')
+          : input.scope === 'playlist' && input.playlistTitle
+            ? sanitizeFolderName(input.playlistTitle)
+            : null,
+      archive: input.scope === 'playlist' && input.archive === true,
       mediaFiles: [],
       referer: input.referer && /^https?:\/\//i.test(input.referer) ? input.referer : null,
       // A caller that says nothing - the clipboard watcher, the browser
@@ -393,6 +406,39 @@ export class DownloadManager extends EventEmitter {
   }
 
   /** Where this job saves: the download folder, or a named folder inside it. */
+  /**
+   * Fold a finished playlist folder into one archive named after it.
+   *
+   * The folder is only removed once the archive is written and holds at least
+   * as many entries as the download reported, so a failed or short archive
+   * leaves the files where they are instead of replacing them with nothing.
+   */
+  private async archivePlaylist(job: Job, folderPath: string): Promise<void> {
+    const target = path.join(this.settings.downloadDir, archiveNameFor(job.folder ?? path.basename(folderPath)))
+    try {
+      const result = zipFolder(folderPath, target)
+      const expected = Math.max(job.fileCount, 1)
+      if (result.entries < expected) {
+        this.log(job.id, `archive kept the folder: ${result.entries} of ${expected} files`)
+        return
+      }
+      await fs.promises.rm(folderPath, { recursive: true, force: true })
+      job.folder = null
+      job.filePath = target
+      job.mediaFiles = [target]
+      job.title = path.basename(target)
+      this.log(job.id, `archived to ${target}`)
+    } catch (err) {
+      // The download itself succeeded; a folder that could not be archived is
+      // still a finished download, so say so and leave the files alone.
+      job.transcriptWarning = bi(
+        'التنزيل خلص بس ماقدرناش نعمل الأرشيف. الملفات موجودة في الفولدر زي ما هي.',
+        'The download finished but the archive could not be made. The files are in the folder as they are.'
+      )
+      this.log(job.id, `archive failed: ${err instanceof Error ? err.message : String(err)}`)
+    }
+  }
+
   private destination(job: Job): string {
     return job.folder ? path.join(this.settings.downloadDir, job.folder) : this.settings.downloadDir
   }
@@ -453,7 +499,9 @@ export class DownloadManager extends EventEmitter {
     // finds on disk without always saying so, so this is how the row can tell
     // "downloaded" from "was already there".
     const startedAt = Date.now()
-    const before = await this.snapshotMtimes(this.destination(job))
+    const destDir = this.destination(job)
+    await fs.promises.mkdir(destDir, { recursive: true })
+    const before = await this.snapshotMtimes(destDir)
 
     const plan: DownloadPlan = {
       scope: job.scope,
@@ -525,6 +573,9 @@ export class DownloadManager extends EventEmitter {
     // completed row that reads 0 of 220 MB is a lie about what happened.
     if (job.totalBytes) job.downloadedBytes = job.totalBytes
     job.finishedAt = Date.now()
+    if (job.archive && job.folder) {
+      await this.archivePlaylist(job, destDir)
+    }
     this.log(job.id, `saved to ${job.filePath}`)
     if (result.subtitleFiles.length > 0) {
       this.log(job.id, `subtitles: ${result.subtitleFiles.map((file) => path.basename(file)).join(', ')}`)
@@ -694,6 +745,7 @@ export class DownloadManager extends EventEmitter {
           subtitleFiles: Array.isArray(job.subtitleFiles) ? job.subtitleFiles : [],
           fileCount: typeof job.fileCount === 'number' ? job.fileCount : 0,
           folder: typeof job.folder === 'string' ? job.folder : null,
+          archive: job.archive === true,
           mediaFiles: Array.isArray(job.mediaFiles) ? job.mediaFiles : [],
           referer: typeof job.referer === 'string' ? job.referer : null,
           alreadyDownloaded: job.alreadyDownloaded === true,
