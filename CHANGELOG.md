@@ -19,6 +19,7 @@
   is not executed: Settings shows that its copy failed its integrity check and offers to
   install it again. The copy shipped inside the app is used when no verified download is
   present.
+- Assets: Setup 196,948,963 bytes, portable 182,187,497 bytes, AppImage 240,630,218 bytes, deb 201,920,964 bytes
 
 ## 0.1.47 - 2026-12-15
 
