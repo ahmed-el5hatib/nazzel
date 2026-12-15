@@ -10,6 +10,7 @@
   working untouched.
 - The pinned build is still what a fresh install gets. The newest release is one deliberate
   click, never a background update.
+- Assets: Setup 196,949,301 bytes, portable 182,188,712 bytes, AppImage 240,634,511 bytes, deb 201,735,288 bytes
 
 ## 0.1.48 - 2026-12-15
 
