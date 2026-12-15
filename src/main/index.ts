@@ -19,9 +19,13 @@ import { portableDataDir } from '../shared/portable.js'
 import { bi } from '../shared/i18n-error.js'
 
 /** The only external links the app opens, both from About. */
+const ANDROID_DOWNLOAD =
+  'https://github.com/ahmed-el5hatib/nazzel-android/releases/latest/download/nazzel-android.apk'
+
 const ABOUT_LINKS = new Set([
   'https://github.com/ahmed-el5hatib',
-  'https://www.linkedin.com/in/el5hatib'
+  'https://www.linkedin.com/in/el5hatib',
+  ANDROID_DOWNLOAD
 ])
 
 const isDev = !app.isPackaged

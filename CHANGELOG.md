@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.1.46 - 2026-12-15
+
+- The queue file is written beside itself and renamed into place. A save that is cut off - the
+  process killed, the disk full, the machine losing power - used to leave a truncated file and no
+  queue on the next launch; now the file on disk is either the old queue or the new one, never half
+  of either. A test proves the previous queue survives a save that cannot complete.
+- The Android build is linked from the README and from About, with a QR code beside the link. The
+  address is the one that always points at the newest Android release, so it does not need updating
+  when a new build ships.
+
 ## 0.1.45 - 2026-12-14
 
 - A playlist now arrives as one thing. It downloads into a folder named after the playlist, with

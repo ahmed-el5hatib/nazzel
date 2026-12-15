@@ -50,6 +50,21 @@ waiting (amber), downloading (blue), failed (red, a real HTTP 404), finished (gr
 Light and dark are both built in; the switch is in the header, and the choice is remembered.
 The same screens in dark are in `docs/screenshots/dark-*.webp`.
 
+## Nazzel on Android
+
+<img src="assets/brand/nazzel-android-qr.png" alt="QR code for the Android build" width="132" height="132" align="right">
+
+The same download manager on a phone, distributed as an APK rather than through a store.
+
+**https://github.com/ahmed-el5hatib/nazzel-android/releases/latest/download/nazzel-android.apk**
+
+That address always downloads the newest Android build, so it never needs updating. Scan the code
+with a phone camera, or open the link on the phone and install from the browser: Android will ask
+once to allow installs from that source, because the build is not signed by a certificate
+authority. The Android repository is
+[ahmed-el5hatib/nazzel-android](https://github.com/ahmed-el5hatib/nazzel-android), and it is the
+place to read what the phone build does and does not do yet.
+
 ## Install
 
 **Windows** (the primary build): download `Nazzel-Setup-<version>.exe` and run it. SmartScreen

@@ -17,6 +17,16 @@ const LINKS = [
   { label: 'linkedin.com/in/el5hatib', url: 'https://www.linkedin.com/in/el5hatib' }
 ]
 
+/**
+ * The Android build, on the phone beside the desktop.
+ *
+ * One address, always the newest release, so neither the code nor the QR needs
+ * touching when a new build ships. The image is the same QR as the README, and
+ * the address is written out under it for anyone who would rather type it.
+ */
+const ANDROID_DOWNLOAD =
+  'https://github.com/ahmed-el5hatib/nazzel-android/releases/latest/download/nazzel-android.apk'
+
 export default function AboutDialog({ version, tools, onClose }: Props) {
   const { t } = useI18n()
   return (
@@ -68,6 +78,33 @@ export default function AboutDialog({ version, tools, onClose }: Props) {
               </dd>
             </div>
           </dl>
+          <div className="about-android">
+            <div className="about-android-text">
+              <strong>{t('نزّل على أندرويد', 'Nazzel on Android')}</strong>
+              <p>
+                {t(
+                  'صوّر الكود بالموبايل، أو افتح الرابط — بينزّل آخر نسخة من التطبيق على طول.',
+                  'Scan the code with your phone, or open the link — it always downloads the newest build.'
+                )}
+              </p>
+              <button
+                className="link-btn"
+                title={t('افتح رابط أندرويد في المتصفح', 'Open the Android link in your browser')}
+                onClick={() => void window.nazzel.openUrl(ANDROID_DOWNLOAD)}
+              >
+                <ExternalIcon />
+                {t('نزّل نسخة أندرويد', 'Download the Android build')}
+              </button>
+              <code className="about-android-url">{ANDROID_DOWNLOAD}</code>
+            </div>
+            <img
+              src="./assets/nazzel-android-qr.png"
+              alt={t('كود QR لتحميل نسخة أندرويد', 'QR code for the Android build')}
+              width={132}
+              height={132}
+            />
+          </div>
+
           <div className="about-links">
             {LINKS.map((link) => (
               <button

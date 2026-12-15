@@ -710,13 +710,28 @@ export class DownloadManager extends EventEmitter {
     }, PERSIST_INTERVAL_MS)
   }
 
+  /**
+   * Write the queue beside itself and rename it into place.
+   *
+   * A plain write that is cut off - the process killed, the disk full, the
+   * machine losing power - leaves a truncated file, and the next launch has no
+   * queue at all. Writing a temporary file and renaming it means the queue on
+   * disk is either the old one or the new one, never half of either.
+   */
   private persistNow(): void {
+    const temporary = `${this.statePath}.tmp`
     try {
       const payload = { version: 1, jobs: this.list().map(sanitizeJob) }
       fs.mkdirSync(path.dirname(this.statePath), { recursive: true })
-      fs.writeFileSync(this.statePath, JSON.stringify(payload, null, 2), 'utf8')
+      fs.writeFileSync(temporary, JSON.stringify(payload, null, 2), 'utf8')
+      fs.renameSync(temporary, this.statePath)
     } catch {
       /* the queue file is a convenience */
+      try {
+        fs.unlinkSync(temporary)
+      } catch {
+        /* nothing was written */
+      }
     }
   }
 

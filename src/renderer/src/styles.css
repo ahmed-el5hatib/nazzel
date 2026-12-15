@@ -1983,3 +1983,49 @@ html[lang='ar'] .dialog h3 {
 .retry-transcript:hover {
   border-color: rgba(180, 35, 24, 0.6);
 }
+
+/* The Android download in About: the QR beside the words, never instead of them. */
+.about-android {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-top: 16px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel-2);
+}
+
+.about-android-text {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.about-android-text strong {
+  color: var(--text);
+  font-size: 13.5px;
+}
+
+.about-android-text p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12.5px;
+  line-height: 1.55;
+}
+
+.about-android-url {
+  color: var(--muted-2);
+  font-size: 10.5px;
+  word-break: break-all;
+  direction: ltr;
+  text-align: left;
+}
+
+.about-android img {
+  border-radius: 8px;
+  background: #ffffff;
+  padding: 6px;
+  flex: 0 0 auto;
+}
