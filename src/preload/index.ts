@@ -53,7 +53,8 @@ const api = {
   openFolder: (): Promise<{ ok: boolean; reason?: string }> => ipcRenderer.invoke('nazzel:open-folder'),
   chooseFolder: (): Promise<string> => ipcRenderer.invoke('nazzel:choose-folder'),
   updateSettings: (patch: Partial<Settings>): Promise<Settings> => ipcRenderer.invoke('nazzel:update-settings', patch),
-  installTool: (tool: 'ytdlp' | 'ffmpeg' | 'whisper') => ipcRenderer.invoke('nazzel:install-tool', tool),
+  installTool: (tool: 'ytdlp' | 'ytdlp-newest' | 'ffmpeg' | 'whisper') =>
+    ipcRenderer.invoke('nazzel:install-tool', tool),
   newBridgeToken: (): Promise<Settings> => ipcRenderer.invoke('nazzel:new-bridge-token'),
   extensionFolder: (): Promise<{ path: string; exists: boolean; files: number; error: string | null }> =>
     ipcRenderer.invoke('nazzel:extension-folder'),

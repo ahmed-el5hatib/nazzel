@@ -5,8 +5,8 @@ import * as fs from 'node:fs/promises'
 import * as http from 'node:http'
 import * as os from 'node:os'
 import * as path from 'node:path'
-import { downloadFile } from '../src/main/engine/install-tools.ts'
-import { isVerifiedTool, recordVerifiedTool, toolTrust } from '../src/main/engine/tool-integrity.ts'
+import { downloadFile, installYtDlpNewest } from '../src/main/engine/install-tools.ts'
+import { isVerifiedTool, readVerifiedTools, recordVerifiedTool, toolTrust } from '../src/main/engine/tool-integrity.ts'
 import {
   FFMPEG_BTBN_ASSET,
   FFMPEG_BTBN_BUILD,
@@ -17,6 +17,8 @@ import {
   YTDLP_VERSION,
   assertDownloadUrl,
   checksumEntry,
+  ytdlpAssetName,
+  ytdlpTagFromLocation,
   checksumFor,
   hostAllowed,
   singleChecksum
@@ -120,7 +122,9 @@ async function serve(routes) {
       res.writeHead(302, { location: route.redirect }).end()
       return
     }
-    res.writeHead(200, { 'content-type': 'application/octet-stream' }).end(route.body)
+    res.writeHead(200, { 'content-type': 'application/octet-stream' })
+    if (req.method === 'HEAD') res.end()
+    else res.end(route.body)
   })
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))
   const { port } = server.address()
@@ -216,6 +220,80 @@ test('a tool file is only trusted while it still matches the digest that was ver
   assert.equal(await isVerifiedTool(dir, 'yt-dlp.exe'), false)
 
   assert.equal(await toolTrust(dir, 'ffmpeg.exe'), 'missing')
+})
+
+test('the newest-release redirect is read for its tag, and nothing else', () => {
+  assert.equal(
+    ytdlpTagFromLocation('https://github.com/yt-dlp/yt-dlp/releases/tag/2026.12.12'),
+    '2026.12.12'
+  )
+  assert.equal(
+    ytdlpTagFromLocation(['https://github.com/yt-dlp/yt-dlp/releases/tag/2026.12.15.213000']),
+    '2026.12.15.213000'
+  )
+  // Anything that is not a dated release tag is refused rather than used as a URL part.
+  assert.equal(ytdlpTagFromLocation('https://github.com/yt-dlp/yt-dlp/releases/latest'), null)
+  assert.equal(ytdlpTagFromLocation('https://github.com/yt-dlp/yt-dlp/releases/tag/nightly'), null)
+  assert.equal(ytdlpTagFromLocation('https://github.com/yt-dlp/yt-dlp/releases/tag/../../etc'), null)
+  assert.equal(ytdlpTagFromLocation(undefined), null)
+})
+
+/** A stand-in for GitHub's release host, serving one release tag end to end. */
+async function releaseServer(tag, assetBody, checksumOverride) {
+  const asset = ytdlpAssetName(process.platform)
+  const digest = checksumOverride ?? sha256(assetBody)
+  const served = await serve({
+    '/releases/latest': { redirect: `/releases/tag/${tag}` },
+    [`/releases/download/${tag}/SHA2-256SUMS`]: {
+      body: Buffer.from(`${digest}  ${asset}\n`)
+    },
+    [`/releases/download/${tag}/${asset}`]: { body: Buffer.from(assetBody) }
+  })
+  return {
+    ...served,
+    source: {
+      latestUrl: `${served.base}/releases/latest`,
+      releaseRoot: `${served.base}/releases/download`,
+      policy: LOCAL
+    }
+  }
+}
+
+test('the newest release installs when it matches its own checksum list', async () => {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'nazzel-newest-'))
+  const { server, source } = await releaseServer('2026.12.15', 'the newest build')
+  try {
+    const result = await installYtDlpNewest(dir, undefined, source)
+    assert.equal(result.version, '2026.12.15')
+    assert.equal(await fs.readFile(result.path, 'utf8'), 'the newest build')
+    assert.equal(readVerifiedTools(dir)[ytdlpAssetName(process.platform)].version, '2026.12.15')
+    assert.equal(await toolTrust(dir, ytdlpAssetName(process.platform)), 'verified')
+  } finally {
+    server.close()
+  }
+})
+
+test('a newest release that does not match leaves the working copy exactly as it was', async () => {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'nazzel-newest-'))
+  const asset = ytdlpAssetName(process.platform)
+  const before = 'the pinned build, still working'
+  await fs.writeFile(path.join(dir, asset), before)
+  await recordVerifiedTool(dir, asset, sha256(before), YTDLP_VERSION)
+
+  // The release answers with bytes that are not what its checksum list claims.
+  const { server, source } = await releaseServer('2026.12.15', 'a swapped build', sha256('what it should be'))
+  try {
+    await assert.rejects(installYtDlpNewest(dir, undefined, source), /did not match its published checksum/)
+    assert.equal(await fs.readFile(path.join(dir, asset), 'utf8'), before, 'the working copy is untouched')
+    assert.equal(await toolTrust(dir, asset), 'verified', 'and it is still the one that runs')
+    assert.equal(
+      readVerifiedTools(dir)[asset].version,
+      YTDLP_VERSION,
+      'the recorded version is still the one that was verified before'
+    )
+  } finally {
+    server.close()
+  }
 })
 
 test('the installers never reach for a moving target', async () => {

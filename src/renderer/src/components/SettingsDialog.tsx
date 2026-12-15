@@ -27,7 +27,7 @@ interface Props {
   onSave: (patch: Partial<Settings>) => Promise<void>
   onChooseFolder: () => Promise<string>
   onNewToken: () => Promise<void>
-  onInstall: (tool: 'ytdlp' | 'ffmpeg' | 'whisper') => Promise<void>
+  onInstall: (tool: 'ytdlp' | 'ytdlp-newest' | 'ffmpeg' | 'whisper') => Promise<void>
 }
 
 export default function SettingsDialog({
@@ -268,8 +268,16 @@ export default function SettingsDialog({
             </div>
             <div className="tool-actions">
               {tools.ytdlp.available && (
-                <button className="ghost" onClick={() => onInstall('ytdlp')} disabled={Boolean(installing)}>
-                  {installing?.tool === 'ytdlp' ? progressLabel(installing) : t('حدّث', 'Update')}
+                <button
+                  className="ghost"
+                  onClick={() => onInstall('ytdlp-newest')}
+                  disabled={Boolean(installing)}
+                  title={t(
+                    'بينزّل أحدث إصدار من yt-dlp ويتأكد من البصمة اللي ناشرها. لو فشل، النسخة اللي متثبتة بتفضل زي ما هي.',
+                    'Downloads the newest yt-dlp release and checks it against the checksum that release publishes. If it fails, the copy already installed stays as it is.'
+                  )}
+                >
+                  {installing?.tool === 'ytdlp-newest' ? progressLabel(installing) : t('أحدث نسخة', 'Newest')}
                 </button>
               )}
               {!tools.ytdlp.available && (

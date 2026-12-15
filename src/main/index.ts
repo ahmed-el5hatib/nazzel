@@ -3,7 +3,7 @@ import * as path from 'node:path'
 import * as fs from 'node:fs'
 import { DownloadManager } from './engine/manager.js'
 import { listPlaylistInfo, listVideoInfo, resolveFfmpeg, resolveYtDlp, type YtDlpTool } from './engine/ytdlp.js'
-import { installFfmpeg, installWhisper, installYtDlp } from './engine/install-tools.js'
+import { installFfmpeg, installWhisper, installYtDlp, installYtDlpNewest } from './engine/install-tools.js'
 import { toolTrust } from './engine/tool-integrity.js'
 import { ffmpegAssetName, ytdlpAssetName } from '../shared/tool-sources.js'
 import { loadSettings, newBridgeToken, normalizeSettings, saveSettings } from './engine/settings.js'
@@ -64,6 +64,9 @@ function toolsDir(): string {
 function modelsDir(): string {
   return userData('models')
 }
+
+/** The helper binaries the Settings window can install. */
+type InstallableTool = 'ytdlp' | 'ytdlp-newest' | 'ffmpeg' | 'whisper'
 
 /** whisper.cpp and the model it loads, once both are actually on disk. */
 function whisperPaths(): { path: string; modelPath: string } | null {
@@ -624,11 +627,12 @@ function registerIpc(): void {
     return settings
   })
 
-  ipcMain.handle('nazzel:install-tool', async (_e, tool: 'ytdlp' | 'ffmpeg' | 'whisper') => {
+  ipcMain.handle('nazzel:install-tool', async (_e, tool: InstallableTool) => {
     const progress = (received: number, total: number | null) =>
       broadcast('nazzel:tool-progress', { tool, received, total })
     try {
       if (tool === 'ytdlp') await installYtDlp(toolsDir(), progress)
+      else if (tool === 'ytdlp-newest') await installYtDlpNewest(toolsDir(), progress)
       else if (tool === 'whisper') await installWhisper(toolsDir(), modelsDir(), settings.transcribeModel, progress)
       else await installFfmpeg(toolsDir(), progress)
       await refreshTools()

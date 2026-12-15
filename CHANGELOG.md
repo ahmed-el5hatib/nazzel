@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.1.49 - 2026-12-15
+
+- yt-dlp can be brought up to the newest release from Settings: the yt-dlp card now has a
+  "Newest" button beside the version it is running. It asks GitHub which release is newest,
+  takes only the tag out of that answer, builds the download address from the tag, and
+  compares the binary with the checksum list published for that same release. A release
+  that does not match is refused with the reason, and the copy already installed keeps
+  working untouched.
+- The pinned build is still what a fresh install gets. The newest release is one deliberate
+  click, never a background update.
+
 ## 0.1.48 - 2026-12-15
 
 - The tool installer no longer fetches from a moving target. yt-dlp is pinned to its

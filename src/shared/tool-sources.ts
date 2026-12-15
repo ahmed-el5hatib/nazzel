@@ -51,6 +51,29 @@ export const TOOL_DOWNLOAD_POLICY: DownloadPolicy = {
   ]
 }
 
+/**
+ * Where the newest release is asked for. The address itself is a moving target,
+ * which is why only the tag is taken from it: everything after that is built
+ * from the tag, so the checksum list and the binary always come from the same
+ * release even if a newer one lands in between.
+ */
+export const YTDLP_LATEST_URL = 'https://github.com/yt-dlp/yt-dlp/releases/latest'
+export const YTDLP_RELEASE_ROOT = 'https://github.com/yt-dlp/yt-dlp/releases/download'
+
+/**
+ * The release tag out of a `releases/latest` redirect, or null when the answer
+ * is not a tag address. Only the shape yt-dlp uses is accepted: a date,
+ * optionally followed by a build time.
+ */
+export function ytdlpTagFromLocation(location: string | string[] | undefined): string | null {
+  const value = Array.isArray(location) ? location[0] : location
+  if (!value) return null
+  const match = /\/releases\/tag\/([^/?#]+)\/?$/.exec(value)
+  if (!match) return null
+  const tag = decodeURIComponent(match[1])
+  return /^\d{4}\.\d{2}\.\d{2}(\.\d+)?$/.test(tag) ? tag : null
+}
+
 export function ytdlpAssetName(platform: NodeJS.Platform): string {
   return platform === 'win32' ? 'yt-dlp.exe' : 'yt-dlp'
 }

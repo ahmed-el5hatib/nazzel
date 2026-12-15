@@ -14,13 +14,16 @@ import {
   FFMPEG_GYAN_URL,
   TOOL_DOWNLOAD_POLICY,
   YTDLP_CHECKSUMS_URL,
+  YTDLP_LATEST_URL,
   YTDLP_RELEASE_BASE,
+  YTDLP_RELEASE_ROOT,
   YTDLP_VERSION,
   assertDownloadUrl,
   checksumEntry,
   checksumFor,
   singleChecksum,
   ytdlpAssetName,
+  ytdlpTagFromLocation,
   type DownloadPolicy
 } from '../../shared/tool-sources.js'
 import {
@@ -146,6 +149,64 @@ export async function installYtDlp(toolsDir: string, onProgress?: InstallProgres
   if (!WINDOWS) await fsp.chmod(target, 0o755)
   await recordVerifiedTool(toolsDir, asset, expected, YTDLP_VERSION)
   return target
+}
+
+export interface YtDlpReleaseSource {
+  /** Where the newest release resolves from; the redirect carries the tag. */
+  latestUrl: string
+  /** Base for one exact tag: `${releaseRoot}/${tag}`. */
+  releaseRoot: string
+  policy?: DownloadPolicy
+}
+
+const YTDLP_SOURCE: YtDlpReleaseSource = {
+  latestUrl: YTDLP_LATEST_URL,
+  releaseRoot: YTDLP_RELEASE_ROOT
+}
+
+/** Which yt-dlp release is newest right now, read off the redirect it answers. */
+export async function newestYtDlpTag(source: YtDlpReleaseSource = YTDLP_SOURCE): Promise<string> {
+  const res = await httpRequest(source.latestUrl, {
+    method: 'HEAD',
+    maxRedirects: 0,
+    timeoutMs: 30_000,
+    policy: source.policy ?? TOOL_DOWNLOAD_POLICY
+  })
+  res.resume()
+  const tag = ytdlpTagFromLocation(res.headers.location)
+  if (!tag) {
+    throw new Error('GitHub did not say which yt-dlp release is the newest one. Nothing was installed.')
+  }
+  return tag
+}
+
+/**
+ * Install the newest yt-dlp release, verified against that release's own
+ * checksum list.
+ *
+ * The pinned build stays the default; this runs only when it is asked for. The
+ * bytes only take the tool's name after the digest matched, so a release that
+ * does not answer with what it published leaves the copy already installed
+ * exactly as it was.
+ */
+export async function installYtDlpNewest(
+  toolsDir: string,
+  onProgress?: InstallProgress,
+  source: YtDlpReleaseSource = YTDLP_SOURCE
+): Promise<{ path: string; version: string }> {
+  const policy = source.policy ?? TOOL_DOWNLOAD_POLICY
+  const tag = await newestYtDlpTag(source)
+  const asset = ytdlpAssetName(process.platform)
+  const base = `${source.releaseRoot}/${encodeURIComponent(tag)}`
+  const expected = checksumFor(await fetchText(`${base}/SHA2-256SUMS`, policy), asset)
+  if (!expected) {
+    throw new Error(`yt-dlp ${tag} does not publish a checksum for ${asset}. Nothing was installed.`)
+  }
+  const target = path.join(toolsDir, asset)
+  await downloadFile(`${base}/${asset}`, target, { onProgress, expectedSha256: expected, policy })
+  if (!WINDOWS) await fsp.chmod(target, 0o755)
+  await recordVerifiedTool(toolsDir, asset, expected, tag)
+  return { path: target, version: tag }
 }
 
 interface FfmpegSource {
