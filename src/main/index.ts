@@ -25,7 +25,8 @@ const ANDROID_DOWNLOAD =
 const ABOUT_LINKS = new Set([
   'https://github.com/ahmed-el5hatib',
   'https://www.linkedin.com/in/el5hatib',
-  ANDROID_DOWNLOAD
+  ANDROID_DOWNLOAD,
+  'tel:+201094929531'
 ])
 
 const isDev = !app.isPackaged

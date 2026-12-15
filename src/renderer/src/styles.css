@@ -2029,3 +2029,13 @@ html[lang='ar'] .dialog h3 {
   padding: 6px;
   flex: 0 0 auto;
 }
+
+/* The phone number in About: a link, not a label, because a dialer can take it. */
+.phone-link {
+  padding: 0;
+  background: none;
+  border: none;
+  color: var(--accent);
+  font-size: 12.5px;
+  direction: ltr;
+}

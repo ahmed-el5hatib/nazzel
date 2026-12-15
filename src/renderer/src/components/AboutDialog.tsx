@@ -24,6 +24,8 @@ const LINKS = [
  * touching when a new build ships. The image is the same QR as the README, and
  * the address is written out under it for anyone who would rather type it.
  */
+const PHONE = '+201094929531'
+
 const ANDROID_DOWNLOAD =
   'https://github.com/ahmed-el5hatib/nazzel-android/releases/latest/download/nazzel-android.apk'
 
@@ -75,6 +77,18 @@ export default function AboutDialog({ version, tools, onClose }: Props) {
               <dt>{t('عامله', 'Built by')}</dt>
               <dd>
                 Ahmed El-khatib <span className="arabic" lang="ar">أحمد الخطيب</span>
+              </dd>
+            </div>
+            <div>
+              <dt>{t('الهاتف', 'Phone')}</dt>
+              <dd>
+                <button
+                  className="link-btn phone-link"
+                  title={t('افتح لوحة الاتصال', 'Open the dialer')}
+                  onClick={() => void window.nazzel.openUrl(`tel:${PHONE}`)}
+                >
+                  {PHONE}
+                </button>
               </dd>
             </div>
           </dl>
