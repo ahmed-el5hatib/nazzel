@@ -3,6 +3,26 @@ import * as fsp from 'node:fs/promises'
 import * as path from 'node:path'
 import * as zlib from 'node:zlib'
 import { httpRequest } from './http.js'
+import { recordVerifiedTool, sha256File } from './tool-integrity.js'
+import {
+  FFMPEG_BTBN_ASSET,
+  FFMPEG_BTBN_BASE,
+  FFMPEG_BTBN_BUILD,
+  FFMPEG_BTBN_CHECKSUMS_URL,
+  FFMPEG_GYAN_PACKAGE,
+  FFMPEG_GYAN_SHA_URL,
+  FFMPEG_GYAN_URL,
+  TOOL_DOWNLOAD_POLICY,
+  YTDLP_CHECKSUMS_URL,
+  YTDLP_RELEASE_BASE,
+  YTDLP_VERSION,
+  assertDownloadUrl,
+  checksumEntry,
+  checksumFor,
+  singleChecksum,
+  ytdlpAssetName,
+  type DownloadPolicy
+} from '../../shared/tool-sources.js'
 import {
   modelFile,
   modelUrl,
@@ -16,12 +36,33 @@ export type InstallProgress = (received: number, total: number | null) => void
 
 const WINDOWS = process.platform === 'win32'
 
+export interface DownloadOptions {
+  onProgress?: InstallProgress
+  /**
+   * The digest the file has to have before it is put in place. A download that
+   * does not match is deleted and nothing is installed.
+   */
+  expectedSha256?: string
+  /** https and host rules. Tool downloads always use the shared policy. */
+  policy?: DownloadPolicy
+}
+
+/**
+ * Download one file into place, over a checked address, with the digest checked
+ * before it is allowed to exist under its real name.
+ *
+ * The bytes land in `<destination>.part`; only a file that matched its published
+ * checksum is renamed. A mismatch removes the partial file and throws, so a
+ * failed install leaves the previous copy alone instead of half of a new one.
+ */
 export async function downloadFile(
   url: string,
   destination: string,
-  onProgress?: InstallProgress
+  options: DownloadOptions = {}
 ): Promise<void> {
-  const res = await httpRequest(url, { timeoutMs: 60_000 })
+  const policy = options.policy ?? TOOL_DOWNLOAD_POLICY
+  assertDownloadUrl(url, policy)
+  const res = await httpRequest(url, { timeoutMs: 60_000, policy })
   const status = res.statusCode ?? 0
   if (status >= 400) {
     res.resume()
@@ -38,46 +79,149 @@ export async function downloadFile(
       if (!out.write(chunk)) {
         await new Promise((resolve) => out.once('drain', resolve))
       }
-      onProgress?.(received, total)
+      options.onProgress?.(received, total)
     }
+  } catch (err) {
+    out.destroy()
+    await fsp.rm(tmp, { force: true })
+    throw err
   } finally {
     await new Promise((resolve) => out.end(resolve))
+  }
+
+  const expected = options.expectedSha256?.toLowerCase()
+  if (expected) {
+    const actual = await sha256File(tmp)
+    if (actual !== expected) {
+      await fsp.rm(tmp, { force: true })
+      throw new Error(
+        `The download from ${new URL(url).host} did not match its published checksum ` +
+          `(expected ${expected}, got ${actual}). It was deleted and nothing was installed.`
+      )
+    }
   }
   await fsp.rename(tmp, destination)
 }
 
-/** Install yt-dlp into the app's tools directory. */
+/** Fetch a small text file (a checksum list) over the same checked address. */
+async function fetchText(url: string, policy: DownloadPolicy, limit = 256 * 1024): Promise<string> {
+  assertDownloadUrl(url, policy)
+  const res = await httpRequest(url, { timeoutMs: 30_000, policy })
+  const status = res.statusCode ?? 0
+  if (status >= 400) {
+    res.resume()
+    throw new Error(`HTTP ${status} while fetching ${url}`)
+  }
+  const chunks: Buffer[] = []
+  let size = 0
+  for await (const chunk of res) {
+    size += chunk.length
+    if (size > limit) {
+      res.destroy()
+      throw new Error(`The file at ${url} was larger than a checksum list should be`)
+    }
+    chunks.push(Buffer.from(chunk))
+  }
+  return Buffer.concat(chunks).toString('utf8')
+}
+
+/**
+ * Install yt-dlp into the app's tools directory.
+ *
+ * The version is pinned and the URL is built from that tag, so the address is
+ * the same every time. The digest comes from the release's own SHA2-256SUMS and
+ * is checked before the file is allowed to take its name.
+ */
 export async function installYtDlp(toolsDir: string, onProgress?: InstallProgress): Promise<string> {
-  const name = WINDOWS ? 'yt-dlp.exe' : 'yt-dlp'
-  const url = `https://github.com/yt-dlp/yt-dlp/releases/latest/download/${name}`
-  const target = path.join(toolsDir, name)
-  await downloadFile(url, target, onProgress)
+  const asset = ytdlpAssetName(process.platform)
+  const url = `${YTDLP_RELEASE_BASE}/${asset}`
+  const expected = checksumFor(await fetchText(YTDLP_CHECKSUMS_URL, TOOL_DOWNLOAD_POLICY), asset)
+  if (!expected) {
+    throw new Error(
+      `yt-dlp ${YTDLP_VERSION} does not publish a checksum for ${asset}. Nothing was installed.`
+    )
+  }
+  const target = path.join(toolsDir, asset)
+  await downloadFile(url, target, { onProgress, expectedSha256: expected })
   if (!WINDOWS) await fsp.chmod(target, 0o755)
+  await recordVerifiedTool(toolsDir, asset, expected, YTDLP_VERSION)
   return target
 }
 
-/** Install ffmpeg (and ffprobe) into the app's tools directory. */
+interface FfmpegSource {
+  name: string
+  version: string
+  resolve: () => Promise<{ url: string; sha256: string }>
+}
+
+/**
+ * The pinned archives, smallest first: gyan's essentials build is about 119 MB
+ * against BtbN's 206 MB, and both carry the same two executables.
+ */
+const FFMPEG_SOURCES: FfmpegSource[] = [
+  {
+    name: 'gyan',
+    version: FFMPEG_GYAN_PACKAGE,
+    resolve: async () => {
+      const sha256 = singleChecksum(await fetchText(FFMPEG_GYAN_SHA_URL, TOOL_DOWNLOAD_POLICY))
+      if (!sha256) throw new Error(`no usable digest beside ${FFMPEG_GYAN_PACKAGE}`)
+      return { url: FFMPEG_GYAN_URL, sha256 }
+    }
+  },
+  {
+    name: 'btbn',
+    version: FFMPEG_BTBN_BUILD,
+    resolve: async () => {
+      const text = await fetchText(FFMPEG_BTBN_CHECKSUMS_URL, TOOL_DOWNLOAD_POLICY)
+      // The build number is part of the file name, so the name comes from the
+      // checksum list rather than being spelled out twice.
+      const entry = checksumEntry(text, FFMPEG_BTBN_ASSET)
+      if (!entry) throw new Error(`the ${FFMPEG_BTBN_BUILD} checksums do not list a ${FFMPEG_BTBN_ASSET}`)
+      return { url: `${FFMPEG_BTBN_BASE}/${entry.name}`, sha256: entry.sha256 }
+    }
+  }
+]
+
+/**
+ * Install ffmpeg (and ffprobe) into the app's tools directory.
+ *
+ * Both archives are pinned builds. The digest is checked against the archive
+ * before a single byte is extracted from it, so a substituted archive never
+ * reaches the disk as an executable.
+ */
 export async function installFfmpeg(toolsDir: string, onProgress?: InstallProgress): Promise<string> {
   if (!WINDOWS) {
-    throw new Error('Automatic ffmpeg install is only wired up for Windows; install it with your package manager.')
+    throw new Error(
+      'Automatic ffmpeg install is only wired up for Windows; install it with your package manager.'
+    )
   }
-  const zipUrl = 'https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip'
   const zipPath = path.join(toolsDir, 'ffmpeg-download.zip')
-  await downloadFile(zipUrl, zipPath, onProgress)
-  const wanted = new Set(['ffmpeg.exe', 'ffprobe.exe'])
-  const extracted = extractZipEntries(zipPath, (entry) => {
-    const base = path.basename(entry).toLowerCase()
-    return wanted.has(base) && entry.toLowerCase().includes('/bin/')
-  })
-  await fsp.mkdir(toolsDir, { recursive: true })
-  for (const [entryName, data] of extracted) {
-    const target = path.join(toolsDir, path.basename(entryName))
-    await fsp.writeFile(target, data)
+  const failures: string[] = []
+  for (const source of FFMPEG_SOURCES) {
+    try {
+      const { url, sha256 } = await source.resolve()
+      await downloadFile(url, zipPath, { onProgress, expectedSha256: sha256 })
+      const wanted = new Set(['ffmpeg.exe', 'ffprobe.exe'])
+      const extracted = extractZipEntries(zipPath, (entry) => {
+        const base = path.basename(entry).toLowerCase()
+        return wanted.has(base) && entry.toLowerCase().includes('/bin/')
+      })
+      await fsp.mkdir(toolsDir, { recursive: true })
+      for (const [entryName, data] of extracted) {
+        const target = path.join(toolsDir, path.basename(entryName))
+        await fsp.writeFile(target, data)
+      }
+      const ffmpegPath = path.join(toolsDir, 'ffmpeg.exe')
+      if (!fs.existsSync(ffmpegPath)) throw new Error('ffmpeg was not found inside the downloaded archive')
+      await recordVerifiedTool(toolsDir, 'ffmpeg.exe', await sha256File(ffmpegPath), source.version)
+      return ffmpegPath
+    } catch (err) {
+      failures.push(`${source.name}: ${err instanceof Error ? err.message : String(err)}`)
+    } finally {
+      await fsp.rm(zipPath, { force: true })
+    }
   }
-  await fsp.rm(zipPath, { force: true })
-  const ffmpegPath = path.join(toolsDir, 'ffmpeg.exe')
-  if (!fs.existsSync(ffmpegPath)) throw new Error('ffmpeg was not found inside the downloaded archive')
-  return ffmpegPath
+  throw new Error(`ffmpeg could not be fetched and verified. ${failures.join(' | ')}`)
 }
 
 /**
@@ -136,6 +280,11 @@ export function extractZipEntries(zipPath: string, predicate: (name: string) => 
  * The build archive carries a pile of test binaries; only the command line tool
  * and the shared libraries it loads are kept, which is what makes this a 10 MB
  * download instead of a 100 MB one.
+ *
+ * The build is pinned to one release tag (WHISPER_BUILD). whisper.cpp does not
+ * publish a digest for its archives, so this path is checked for address and
+ * transport (https, known hosts) but not for content; the recorded gap is in
+ * docs/releasing.md.
  */
 export async function installWhisper(
   toolsDir: string,
@@ -147,7 +296,7 @@ export async function installWhisper(
   const url = `${WHISPER_RELEASE_BASE}/${archive}`
   const dir = path.join(toolsDir, 'whisper')
   const download = path.join(toolsDir, archive)
-  await downloadFile(url, download, onProgress)
+  await downloadFile(url, download, { onProgress })
 
   const entries = archive.endsWith('.zip')
     ? extractZipEntries(download, whisperEntryFilter(process.platform))
@@ -173,7 +322,7 @@ export async function installWhisper(
 
   await fsp.mkdir(modelsDir, { recursive: true })
   const modelPath = path.join(modelsDir, modelFile(model))
-  if (!fs.existsSync(modelPath)) await downloadFile(modelUrl(model), modelPath, onProgress)
+  if (!fs.existsSync(modelPath)) await downloadFile(modelUrl(model), modelPath, { onProgress })
   return { whisperPath, modelPath }
 }
 

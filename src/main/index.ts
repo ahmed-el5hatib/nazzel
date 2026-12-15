@@ -2,8 +2,10 @@ import { app, BrowserWindow, clipboard, ipcMain, nativeTheme, Notification, shel
 import * as path from 'node:path'
 import * as fs from 'node:fs'
 import { DownloadManager } from './engine/manager.js'
-import { findFfmpeg, listPlaylistInfo, listVideoInfo, resolveYtDlp, type YtDlpTool } from './engine/ytdlp.js'
+import { listPlaylistInfo, listVideoInfo, resolveFfmpeg, resolveYtDlp, type YtDlpTool } from './engine/ytdlp.js'
 import { installFfmpeg, installWhisper, installYtDlp } from './engine/install-tools.js'
+import { toolTrust } from './engine/tool-integrity.js'
+import { ffmpegAssetName, ytdlpAssetName } from '../shared/tool-sources.js'
 import { loadSettings, newBridgeToken, normalizeSettings, saveSettings } from './engine/settings.js'
 import { startBridge, type BridgeHandle, type BridgeRequest } from './engine/bridge.js'
 import { materializeExtension, type ExtensionFolder } from './engine/extension-bundle.js'
@@ -92,13 +94,24 @@ function bundledToolsDir(): string {
   return path.join(process.resourcesPath ?? __dirname, 'bin')
 }
 
+/**
+ * Tool files sitting in the tools directory that the app will not run because
+ * their digest was never verified, or no longer matches. The Settings card says
+ * so instead of leaving the user with a silent "not installed".
+ */
+let unverifiedTools = { ytdlp: false, ffmpeg: false }
+
 async function refreshTools(): Promise<void> {
   ytDlp = await resolveYtDlp({
     configuredPath: settings.ytdlpPath,
     toolsDir: toolsDir(),
     bundledDir: bundledToolsDir()
   })
-  ffmpegPath = findFfmpeg(settings.ffmpegPath, toolsDir(), bundledToolsDir())
+  ffmpegPath = await resolveFfmpeg(settings.ffmpegPath, toolsDir(), bundledToolsDir())
+  unverifiedTools = {
+    ytdlp: (await toolTrust(toolsDir(), ytdlpAssetName(process.platform))) === 'unverified',
+    ffmpeg: (await toolTrust(toolsDir(), ffmpegAssetName(process.platform))) === 'unverified'
+  }
   manager?.setTools({ ytdlp: ytDlp, ffmpeg: ffmpegPath, whisper: whisperPaths() })
 }
 
@@ -108,9 +121,10 @@ function toolState(): unknown {
       available: Boolean(ytDlp),
       path: ytDlp?.path ?? null,
       version: ytDlp?.version ?? null,
-      how: ytDlp?.how ?? null
+      how: ytDlp?.how ?? null,
+      unverified: unverifiedTools.ytdlp
     },
-    ffmpeg: { available: Boolean(ffmpegPath), path: ffmpegPath },
+    ffmpeg: { available: Boolean(ffmpegPath), path: ffmpegPath, unverified: unverifiedTools.ffmpeg },
     whisper: {
       available: Boolean(whisperPaths()),
       path: whisperPaths()?.path ?? null,
@@ -447,7 +461,11 @@ function registerIpc(): void {
 
   ipcMain.handle('nazzel:list-formats', async (_event, url: string) => {
     if (!ytDlp) throw new Error('yt-dlp is not installed yet. Open Settings and install it first.')
-    return listVideoInfo(url, { tool: ytDlp, cookiesFromBrowser: settings.cookiesFromBrowser })
+    return listVideoInfo(url, {
+      tool: ytDlp,
+      cookiesFromBrowser: settings.cookiesFromBrowser,
+      ffmpegAvailable: Boolean(ffmpegPath)
+    })
   })
 
   ipcMain.handle('nazzel:list-playlist', async (_event, url: string) => {
@@ -455,7 +473,8 @@ function registerIpc(): void {
     return listPlaylistInfo(url, {
       tool: ytDlp,
       cookiesFromBrowser: settings.cookiesFromBrowser,
-      previewLimit: 25
+      previewLimit: 25,
+      ffmpegAvailable: Boolean(ffmpegPath)
     })
   })
 

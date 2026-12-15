@@ -4,8 +4,8 @@ import type { PlaylistSummary } from '../../../shared/video-plan'
 export type { Job, PlaylistSummary, Settings, VideoInfo }
 
 export interface ToolState {
-  ytdlp: { available: boolean; path: string | null; version: string | null; how: string | null }
-  ffmpeg: { available: boolean; path: string | null }
+  ytdlp: { available: boolean; path: string | null; version: string | null; how: string | null; unverified?: boolean }
+  ffmpeg: { available: boolean; path: string | null; unverified?: boolean }
   whisper: { available: boolean; path: string | null; model: string | null }
 }
 

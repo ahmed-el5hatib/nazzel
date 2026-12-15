@@ -1022,6 +1022,15 @@ html[lang='ar'] .dialog h3 {
   line-height: 1.4;
 }
 
+/* A tool file the app refuses to run: the bytes are there, the digest is not
+   the one that was verified. It has to read as a problem, not as a hint. */
+.tool-warn {
+  font-size: 12px;
+  line-height: 1.45;
+  margin-top: 4px;
+  color: #ffc9c9;
+}
+
 .about p {
   color: var(--muted);
   line-height: 1.55;
@@ -1158,6 +1167,10 @@ html[lang='ar'] .dialog h3 {
   color: #92400e;
   background: #fffbeb;
   border-color: #fde68a;
+}
+
+[data-theme='light'] .tool-warn {
+  color: #b42318;
 }
 
 [data-theme='light'] .banner.error,

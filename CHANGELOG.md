@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.1.48 - 2026-12-15
+
+- The tool installer no longer fetches from a moving target. yt-dlp is pinned to its
+  2026.12.06 release and the address is built from that tag, instead of following
+  `releases/latest`; ffmpeg comes from the pinned 2026-12-11 BtbN build or gyan's 9.1
+  essentials package, instead of the rolling essentials archive.
+- Every helper download is checked against the publisher's own SHA-256 list before it is
+  allowed to take its name: yt-dlp's `SHA2-256SUMS`, BtbN's `checksums.sha256`, gyan's
+  `.sha256` sidecar. A file that does not match is deleted and the install fails with the
+  reason, leaving whatever was installed before untouched.
+- A helper download only follows https, and only to the hosts those downloads come from
+  (github.com, its release-asset hosts, gyan.dev, huggingface.co). The rule is checked on
+  every redirect, so a chain cannot walk an https link down to http or across to a host
+  nobody approved.
+- A downloaded tool is run only while its digest still matches the one the installer
+  verified. A file in the tools folder that was never verified, or that changed since,
+  is not executed: Settings shows that its copy failed its integrity check and offers to
+  install it again. The copy shipped inside the app is used when no verified download is
+  present.
+
 ## 0.1.47 - 2026-12-15
 
 - The queue file is written beside itself and renamed into place. A save that is cut off - the

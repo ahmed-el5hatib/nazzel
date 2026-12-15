@@ -1,6 +1,7 @@
 import http from 'node:http'
 import https from 'node:https'
 import type { IncomingMessage } from 'node:http'
+import { assertDownloadUrl, type DownloadPolicy } from '../../shared/tool-sources.js'
 
 /** A response that also knows the address it finally came from, after redirects. */
 export interface HttpResponse extends IncomingMessage {
@@ -16,6 +17,12 @@ export interface RequestOptions {
   timeoutMs?: number
   method?: string
   maxRedirects?: number
+  /**
+   * Rules a download address has to satisfy. When set, they are checked on the
+   * first URL and again on every redirect, so a chain cannot walk an https
+   * download down to http or across to a host the app does not trust.
+   */
+  policy?: DownloadPolicy
 }
 
 /**
@@ -41,6 +48,14 @@ export function httpRequest(
     if (url.protocol !== 'http:' && url.protocol !== 'https:') {
       reject(new Error(`Unsupported protocol ${url.protocol} (http and https only)`))
       return
+    }
+    if (options.policy) {
+      try {
+        assertDownloadUrl(url.toString(), options.policy)
+      } catch (err) {
+        reject(err instanceof Error ? err : new Error(String(err)))
+        return
+      }
     }
 
     const lib = url.protocol === 'https:' ? https : http

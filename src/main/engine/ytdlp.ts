@@ -10,6 +10,7 @@ import {
   type PlaylistSummary
 } from '../../shared/video-plan.js'
 import { bi } from '../../shared/i18n-error.js'
+import { isVerifiedTool } from './tool-integrity.js'
 
 export interface YtDlpTool {
   /** Executable to spawn, e.g. "yt-dlp" or "python3" */
@@ -83,9 +84,19 @@ export async function resolveYtDlp(options: ResolveOptions = {}): Promise<YtDlpT
   if (options.configuredPath) {
     candidates.push({ command: options.configuredPath, args: [], how: bi('محدّد في الإعدادات', 'set in settings'), path: options.configuredPath })
   }
-  for (const dir of [options.toolsDir, options.bundledDir]) {
-    if (!dir) continue
-    const candidate = path.join(dir, exeName)
+  // A copy the installer downloaded is only run while it still matches the
+  // digest that was verified against the publisher's checksum. Anything else
+  // sitting in that folder is left alone: it is bytes with a promising name.
+  if (options.toolsDir) {
+    const candidate = path.join(options.toolsDir, exeName)
+    if (isExecutableFile(candidate) && (await isVerifiedTool(options.toolsDir, exeName))) {
+      candidates.push({ command: candidate, args: [], how: bi('متثبّت مع نزّل', 'installed by Nazzel'), path: candidate })
+    }
+  }
+  // The copy that shipped inside the app, already covered by the build's own
+  // checksums and the installer's signature.
+  if (options.bundledDir) {
+    const candidate = path.join(options.bundledDir, exeName)
     if (isExecutableFile(candidate)) {
       candidates.push({ command: candidate, args: [], how: bi('متثبّت مع نزّل', 'installed by Nazzel'), path: candidate })
     }
@@ -110,16 +121,21 @@ export async function resolveYtDlp(options: ResolveOptions = {}): Promise<YtDlpT
   return null
 }
 
-export function findFfmpeg(
+export async function resolveFfmpeg(
   configuredPath?: string | null,
   toolsDir?: string | null,
   bundledDir?: string | null
-): string | null {
+): Promise<string | null> {
   const exe = WINDOWS ? 'ffmpeg.exe' : 'ffmpeg'
   if (configuredPath && isExecutableFile(configuredPath)) return configuredPath
-  for (const dir of [toolsDir, bundledDir]) {
-    if (!dir) continue
-    const candidate = path.join(dir, exe)
+  // Same rule as yt-dlp: a downloaded ffmpeg is used only while its digest still
+  // matches what the installer verified, and the bundled one is the fallback.
+  if (toolsDir) {
+    const candidate = path.join(toolsDir, exe)
+    if (isExecutableFile(candidate) && (await isVerifiedTool(toolsDir, exe))) return candidate
+  }
+  if (bundledDir) {
+    const candidate = path.join(bundledDir, exe)
     if (isExecutableFile(candidate)) return candidate
   }
   const pathDirs = (process.env.PATH ?? '').split(path.delimiter).filter(Boolean)
@@ -251,6 +267,8 @@ export interface ListOptions {
   tool: YtDlpTool
   cookiesFromBrowser?: string | null
   timeoutMs?: number
+  /** Whether the caller has an ffmpeg to merge separate video and audio. */
+  ffmpegAvailable?: boolean
 }
 
 /** Ask yt-dlp what a URL contains, without downloading anything. */
@@ -278,7 +296,7 @@ export async function listVideoInfo(url: string, options: ListOptions): Promise<
   } catch {
     throw new Error('yt-dlp returned something unexpected for that link')
   }
-  const hasFfmpeg = Boolean(options.tool) && Boolean(findFfmpeg())
+  const hasFfmpeg = Boolean(options.ffmpegAvailable)
   return {
     id: info.id,
     title: info.title ?? 'Untitled',

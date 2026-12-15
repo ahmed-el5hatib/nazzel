@@ -257,6 +257,14 @@ export default function SettingsDialog({
                       'Not installed — needed for YouTube and other video sites'
                     )}
               </div>
+              {tools.ytdlp.unverified && (
+                <div className="tool-warn">
+                  {t(
+                    'في ملف في مجلد الأدوات بصمته مش مطابقة للمتحقق منه، فمش بيتشغل. ثبّته تاني من هنا.',
+                    'The copy in the tools folder does not match its verified checksum, so it is not run. Install it again from here.'
+                  )}
+                </div>
+              )}
             </div>
             <div className="tool-actions">
               {tools.ytdlp.available && (
@@ -283,6 +291,14 @@ export default function SettingsDialog({
                       'Not installed — video is limited to a single file (usually 720p) and no MP3'
                     )}
               </div>
+              {tools.ffmpeg.unverified && (
+                <div className="tool-warn">
+                  {t(
+                    'في ملف في مجلد الأدوات بصمته مش مطابقة للمتحقق منه، فمش بيتشغل. ثبّته تاني من هنا.',
+                    'The copy in the tools folder does not match its verified checksum, so it is not run. Install it again from here.'
+                  )}
+                </div>
+              )}
             </div>
             {!tools.ffmpeg.available && (
               <button className="ghost" onClick={() => onInstall('ffmpeg')} disabled={Boolean(installing)}>
