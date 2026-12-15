@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.46 - 2026-12-15
+## 0.1.47 - 2026-12-15
 
 - The queue file is written beside itself and renamed into place. A save that is cut off - the
   process killed, the disk full, the machine losing power - used to leave a truncated file and no
