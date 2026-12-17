@@ -75,7 +75,19 @@ const LOG: Array<[RegExp, (match: RegExpMatchArray) => string]> = [
   [/^transcribing locally, nothing leaves this machine$/, () => 'بنفرّغ الصوت على الجهاز، مفيش حاجة بتطلع منه'],
   [/^transcribing (.+)$/, (m) => `بنفرّغ ${m[1]}`],
   [/^transcript failed: (.+)$/, (m) => `التفريغ فشل: ${arForStored(m[1]) ?? m[1]}`],
-  [/^transcript: (.+)$/, (m) => `التفريغ: ${m[1]}`]
+  [/^transcript: (.+)$/, (m) => `التفريغ: ${m[1]}`],
+  [
+    /^the file changed on the server since the last attempt; starting again from the beginning$/,
+    () => 'الملف اتغيّر على السيرفر من آخر محاولة؛ بنبدأ من الأول'
+  ],
+  [
+    /^the file on the server is a different size now; starting again from the beginning$/,
+    () => 'حجم الملف على السيرفر اتغيّر؛ بنبدأ من الأول'
+  ],
+  [
+    /^the partial file was shorter than the resume state claimed; fetching the missing part again$/,
+    () => 'الملف الناقص أقل من اللي السجل قال عليه؛ بننزّل الجزء الناقص تاني'
+  ]
 ]
 
 /** The Arabic wording for one of the app's own log lines, or null. */

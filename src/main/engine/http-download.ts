@@ -195,7 +195,12 @@ export class HttpDownload {
       resumable: canSegment
     })
 
-    const handle = await openPartFile(this.partPath)
+    // No usable state means nothing in the part file can be trusted: it may be a
+    // leftover from a bigger file, and keeping it would leave trailing bytes or
+    // fail the size check at the end. Start it again from an empty file.
+    const handle = resumeState
+      ? await openPartFile(this.partPath)
+      : await openFreshPartFile(this.partPath)
     const persist = setInterval(() => {
       void this.saveState()
     }, STATE_INTERVAL_MS)
@@ -445,8 +450,14 @@ export class HttpDownload {
       if (state.version !== STATE_VERSION) return null
       if (state.mode !== 'segmented') return null
       if (state.finalUrl !== this.finalUrl && state.url !== this.url) return null
-      if (state.total !== this.total) return null
-      if (state.etag && this.probeEtag && state.etag !== this.probeEtag) return null
+      if (state.total !== this.total) {
+        this.log('the file on the server is a different size now; starting again from the beginning')
+        return null
+      }
+      if (state.etag && this.probeEtag && state.etag !== this.probeEtag) {
+        this.log('the file changed on the server since the last attempt; starting again from the beginning')
+        return null
+      }
       const stat = await fsp.stat(this.partPath).catch(() => null)
       if (!stat) return null
       const valid = Array.isArray(state.segments) && state.segments.length > 0 &&
@@ -458,7 +469,24 @@ export class HttpDownload {
             seg.done >= 0 &&
             seg.done <= seg.end - seg.start + 1
         )
-      return valid ? state : null
+      if (!valid) return null
+      // The state file is written every few hundred milliseconds and the bytes
+      // reach the part file first, so a crash can leave a state that claims more
+      // than the file holds. Trusting it would resume past the missing bytes and
+      // leave a hole of zeros in the finished file, so every range is cut back to
+      // what the file really has and the rest is fetched again.
+      let clamped = false
+      for (const seg of state.segments) {
+        const capacity = Math.max(0, Math.min(seg.done, stat.size - seg.start))
+        if (capacity !== seg.done) {
+          seg.done = capacity
+          clamped = true
+        }
+      }
+      if (clamped) {
+        this.log('the partial file was shorter than the resume state claimed; fetching the missing part again')
+      }
+      return state
     } catch {
       return null
     }
@@ -494,6 +522,10 @@ async function openPartFile(filePath: string): Promise<FileHandle> {
   } catch {
     return await fsp.open(filePath, 'w+')
   }
+}
+
+async function openFreshPartFile(filePath: string): Promise<FileHandle> {
+  return fsp.open(filePath, 'w+')
 }
 
 async function cleanup(paths: string[]): Promise<void> {

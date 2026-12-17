@@ -264,3 +264,87 @@ test('refuses to save a web page when the URL is a video page', async () => {
     await server.close()
   }
 })
+
+test('a partial file shorter than the resume state claims is refetched, not left with a hole', async () => {
+  const size = 4 * 1024 * 1024
+  const server = await startServer({ size })
+  const dir = await tmp()
+  try {
+    const partPath = path.join(dir, 'file.bin.nzlpart')
+    const statePath = `${partPath}.json`
+    const half = size / 2
+    // The part file holds the real first 8 KB, but the state claims half arrived:
+    // exactly what a crash between writing bytes and saving the state leaves behind.
+    const head = await fetch(`${server.base}/file.bin`, { headers: { Range: 'bytes=0-8191' } })
+    await fs.writeFile(partPath, Buffer.from(await head.arrayBuffer()))
+    await fs.writeFile(
+      statePath,
+      JSON.stringify({
+        version: 1,
+        url: `${server.base}/file.bin`,
+        finalUrl: `${server.base}/file.bin`,
+        total: size,
+        etag: null,
+        filename: 'file.bin',
+        connections: 4,
+        mode: 'segmented',
+        segments: [
+          { start: 0, end: half - 1, done: half },
+          { start: half, end: size - 1, done: 0 }
+        ],
+        updated: Date.now()
+      })
+    )
+    const download = new HttpDownload({ url: `${server.base}/file.bin`, destDir: dir, connections: 4 })
+    const outcome = await download.run()
+    assert.equal(await sha256File(outcome.filePath), server.hash, 'resuming from an optimistic state file must not leave a hole of zeros')
+  } finally {
+    await server.close()
+  }
+})
+
+test('a leftover partial file from an earlier, larger attempt does not break the retry', async () => {
+  const size = 2 * 1024 * 1024
+  const server = await startServer({ size })
+  const dir = await tmp()
+  try {
+    // An older attempt at a bigger file left 5 MB behind and its state was lost.
+    await fs.writeFile(path.join(dir, 'file.bin.nzlpart'), Buffer.alloc(5 * 1024 * 1024))
+    const download = new HttpDownload({ url: `${server.base}/file.bin`, destDir: dir, connections: 4 })
+    const outcome = await download.run()
+    assert.equal(await sha256File(outcome.filePath), server.hash, 'the retry must produce the file, not trailing bytes')
+    assert.equal((await fs.stat(outcome.filePath)).size, size)
+  } finally {
+    await server.close()
+  }
+})
+
+test('a partial file whose saved state no longer matches the server starts again cleanly', async () => {
+  const size = 2 * 1024 * 1024
+  const server = await startServer({ size })
+  const dir = await tmp()
+  try {
+    const partPath = path.join(dir, 'file.bin.nzlpart')
+    await fs.writeFile(partPath, Buffer.alloc(size + 4096))
+    await fs.writeFile(
+      `${partPath}.json`,
+      JSON.stringify({
+        version: 1,
+        url: `${server.base}/file.bin`,
+        finalUrl: `${server.base}/file.bin`,
+        total: size + 4096,
+        etag: null,
+        filename: 'file.bin',
+        connections: 4,
+        mode: 'segmented',
+        segments: [{ start: 0, end: size + 4095, done: size + 4096 }],
+        updated: Date.now()
+      })
+    )
+    const download = new HttpDownload({ url: `${server.base}/file.bin`, destDir: dir, connections: 4 })
+    const outcome = await download.run()
+    assert.equal(await sha256File(outcome.filePath), server.hash, 'a stale state must restart, not fail the size check')
+  } finally {
+    await server.close()
+  }
+})

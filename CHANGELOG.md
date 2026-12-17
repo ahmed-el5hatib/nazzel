@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.1.51 - 2026-12-17
+
+- Retry now always produces the whole file. The resume state is written every 250 ms and the bytes
+  reach the partial file first, so a crash at the wrong moment left a state that claimed more than
+  the file held; the retry then resumed past the missing bytes and the finished file carried a hole
+  of zeros. Every offset is now cut back to what the partial really holds before anything is fetched.
+- A retry after an earlier attempt left a bigger partial behind used to fail every time with
+  "Incomplete download: 5242880 of 2097152 bytes". The partial is truncated when there is no state
+  to resume from, so the retry starts clean.
+- A partial whose state no longer matches the server (size or ETag changed) starts again from zero
+  and says why in the log, instead of silently jumping back to 0%.
+- A playlist that broke halfway keeps the videos it saved: pressing retry fetches only what is
+  missing, the row counts the whole playlist instead of only the retry's files, and nothing is
+  downloaded twice.
+
 ## 0.1.50 - 2026-12-17
 
 - A long transcript no longer looks stuck. whisper reports its own progress, and the row shows it:

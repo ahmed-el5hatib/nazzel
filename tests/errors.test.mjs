@@ -118,3 +118,16 @@ test('a message that is not one of ours is passed through untouched', () => {
   assert.equal(friendlyFileError('The server answered 404'), 'The server answered 404')
   assert.equal(splitBi(friendlyFileError('The server answered 404')), null)
 })
+
+test('the retry log lines read in Arabic, not English', async () => {
+  const { arForLog } = await import('../src/shared/i18n-error.ts')
+  for (const line of [
+    'the file changed on the server since the last attempt; starting again from the beginning',
+    'the file on the server is a different size now; starting again from the beginning',
+    'the partial file was shorter than the resume state claimed; fetching the missing part again'
+  ]) {
+    const arabic = arForLog(line)
+    assert.ok(arabic, `no Arabic for: ${line}`)
+    assert.match(arabic, /[\u0600-\u06FF]/, 'the Arabic half must be Arabic')
+  }
+})

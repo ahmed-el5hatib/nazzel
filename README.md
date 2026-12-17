@@ -178,7 +178,9 @@ taken a second time, and neither is one that is already in the queue.
   split into byte ranges fetched in parallel, the way a download accelerator does it.
 - **Pause, resume, survive a crash.** Per-range progress is written to a small state file next
   to the `.nzlpart` partial download, so an interrupted download continues where it stopped
-  instead of starting again. A killed process, a dropped connection and a closed app all resume.
+  instead of starting again. A killed process, a dropped connection and a closed app all resume,
+  and a retry always produces the whole file: what the partial really holds wins over what the
+  state file claims, so a crash at the wrong moment cannot leave a hole of zeros in the middle.
 - **A queue.** Add as many links as you like; the number of simultaneous downloads is a setting.
 - **Video links.** YouTube, Vimeo, and everything else yt-dlp supports. Formats are listed
   before the download starts: best quality, specific resolutions, a concrete stream, or
@@ -234,7 +236,9 @@ have a single file to send someone, turn on **Save a whole playlist as one archi
 and the same folder is packed into one zip named after the playlist, then removed once the
 archive is written. Either way the name comes from the playlist title with the characters a
 filesystem refuses taken out, and it comes out the same every time, so an interrupted download
-resumes into the folder it started instead of opening a second one beside it.
+resumes into the folder it started instead of opening a second one beside it. A playlist that
+breaks at video seven keeps the six it saved: pressing retry fetches only what is missing, the
+count in the row still says how many videos the playlist has, and nothing is downloaded twice.
 
 ![The playlist archive switch in Settings](docs/screenshots/playlist-archive-setting.webp)
 
@@ -439,7 +443,12 @@ The engine has no Electron dependency, which is why it can be tested headlessly 
 
 Resume works like this: each byte range keeps its own offset. Every 250 ms the offsets are
 written to `<file>.nzlpart.json`. On resume the ranges continue from those offsets, after the
-server confirms the file is the same one (same total size and `ETag` when present).
+server confirms the file is the same one (same total size and `ETag` when present). Two rules
+keep that honest: every offset is cut back to the bytes the partial file actually holds, because
+a crash can land between writing bytes and saving the state, and a partial whose state no longer
+matches the server is thrown away and fetched again from zero, with the reason written to the log.
+Retrying a file whose earlier attempt left a bigger partial behind truncates it first, so the
+retry cannot fail on trailing bytes that belong to nothing.
 
 ### Tests
 

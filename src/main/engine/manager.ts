@@ -59,6 +59,9 @@ interface Control {
 
 interface PersistedJob extends Job {}
 
+/** Files next to a video that are not videos themselves. */
+const SIDECAR = /\.(srt|vtt|ass|ssa|srv1|srv2|srv3|ttml|dfxp|json|part|ytdl|temp|html?|mhtml)$/i
+
 const EMIT_INTERVAL_MS = 200
 const PERSIST_INTERVAL_MS = 1000
 
@@ -385,6 +388,34 @@ export class DownloadManager extends EventEmitter {
     }
   }
 
+  /**
+   * The media files a run wrote into its folder, kept even when the run failed
+   * afterwards. Subtitles and sidecar files are not part of the count.
+   */
+  private async rememberSavedFiles(
+    job: Job,
+    destDir: string,
+    startedAt: number,
+    before: Map<string, number>
+  ): Promise<void> {
+    let entries: string[] = []
+    try {
+      entries = await fsp.readdir(destDir)
+    } catch {
+      return
+    }
+    const saved: string[] = []
+    for (const entry of entries) {
+      if (SIDECAR.test(entry)) continue
+      const full = path.join(destDir, entry)
+      const was = before.get(full)
+      if (was !== undefined && was <= startedAt) continue
+      saved.push(full)
+    }
+    if (saved.length === 0) return
+    job.mediaFiles = [...new Set([...job.mediaFiles, ...saved])]
+  }
+
   /** Every file in a folder with its modification time, for comparing after a run. */
   private async snapshotMtimes(dir: string): Promise<Map<string, number>> {
     const map = new Map<string, number>()
@@ -512,24 +543,33 @@ export class DownloadManager extends EventEmitter {
         : null
     }
 
-    const result = await downloadVideo({
-      url: job.url,
-      destDir: this.destination(job),
-      selector:
-        job.formatId ??
-        (job.extractAudioTo
-          ? 'bestaudio/best'
-          : job.scope === 'playlist'
-            ? 'bestvideo*+bestaudio/best'
-            : 'bestvideo*+bestaudio/best'),
-      plan,
-      tool: this.tools.ytdlp,
-      ffmpegPath: this.tools.ffmpeg,
-      cookiesFromBrowser: this.settings.cookiesFromBrowser,
-      onProgress: (update) => this.applyProgress(job, update),
-      onLog: (line) => this.log(job.id, line),
-      shouldStop: () => control.paused || control.cancelRequested
-    })
+    let result: Awaited<ReturnType<typeof downloadVideo>>
+    try {
+      result = await downloadVideo({
+        url: job.url,
+        destDir: this.destination(job),
+        selector:
+          job.formatId ??
+          (job.extractAudioTo
+            ? 'bestaudio/best'
+            : job.scope === 'playlist'
+              ? 'bestvideo*+bestaudio/best'
+              : 'bestvideo*+bestaudio/best'),
+        plan,
+        tool: this.tools.ytdlp,
+        ffmpegPath: this.tools.ffmpeg,
+        cookiesFromBrowser: this.settings.cookiesFromBrowser,
+        onProgress: (update) => this.applyProgress(job, update),
+        onLog: (line) => this.log(job.id, line),
+        shouldStop: () => control.paused || control.cancelRequested
+      })
+    } catch (err) {
+      // A run that broke halfway still saved the videos it got to. Remember
+      // them, so pressing retry counts the whole playlist instead of only the
+      // part the second attempt fetched.
+      await this.rememberSavedFiles(job, destDir, startedAt, before)
+      throw err
+    }
 
     if (result.stopped) {
       job.status = control.cancelRequested ? 'canceled' : 'paused'
@@ -553,14 +593,20 @@ export class DownloadManager extends EventEmitter {
     }
 
     job.status = 'completed'
-    job.alreadyDownloaded =
-      result.alreadyPresent ||
-      mediaFiles.every((file) => {
-        const was = before.get(file)
-        return was !== undefined && was <= startedAt
-      })
-    job.fileCount = mediaFiles.length
-    job.mediaFiles = [...mediaFiles]
+    // A retry runs in the same folder, so what an earlier attempt already saved
+    // is still there and the library leaves it alone. Count it with this run:
+    // a ten-video playlist that broke at seven must not read "three files" once
+    // the retry brings the rest.
+    const kept = job.mediaFiles.filter(
+      (file) => path.dirname(file) === destDir && fs.existsSync(file) && !mediaFiles.includes(file)
+    )
+    const downloadedNow = mediaFiles.filter((file) => {
+      const was = before.get(file)
+      return was === undefined || was > startedAt
+    })
+    job.alreadyDownloaded = result.alreadyPresent || (downloadedNow.length === 0 && kept.length === 0)
+    job.fileCount = mediaFiles.length + kept.length
+    job.mediaFiles = [...kept, ...mediaFiles]
     job.filePath = mediaFiles[mediaFiles.length - 1]
     job.subtitleFiles = result.subtitleFiles
     if (job.scope === 'playlist' && job.playlistTitle) {
