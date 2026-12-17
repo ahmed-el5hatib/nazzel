@@ -471,3 +471,5 @@ checks:
 ## License
 
 MIT — see [LICENSE](LICENSE).
+
+Thanks to [mohammed-moshii](https://github.com/mohammed-moshii), who reported a bug in Nazzel.
