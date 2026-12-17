@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.50 - 2026-12-17
+
+- A long transcript no longer looks stuck. whisper reports its own progress, and the row shows it:
+  the bar fills to that percentage and the line reads "التفريغ شغّال على الجهاز — 42%" instead of
+  one sentence that never changes while a lecture is being transcribed.
+
 ## 0.1.49 - 2026-12-15
 
 - yt-dlp can be brought up to the newest release from Settings: the yt-dlp card now has a

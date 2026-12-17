@@ -2,7 +2,7 @@ import { spawn } from 'node:child_process'
 import * as fsp from 'node:fs/promises'
 import * as os from 'node:os'
 import * as path from 'node:path'
-import { looksDegenerate, transcriptPaths, wavArgs, whisperArgs } from '../../shared/transcribe.js'
+import { looksDegenerate, parseWhisperProgress, transcriptPaths, wavArgs, whisperArgs } from '../../shared/transcribe.js'
 import { bi } from '../../shared/i18n-error.js'
 
 export interface TranscribeInput {
@@ -14,6 +14,8 @@ export interface TranscribeInput {
   /** A language code, or null to let whisper decide. */
   language: string | null
   onLog?: (line: string) => void
+  /** Whisper's own percentage, when it reports one. */
+  onProgress?: (percent: number) => void
 }
 
 export interface TranscribeResult {
@@ -44,7 +46,8 @@ export async function transcribeMedia(input: TranscribeInput): Promise<Transcrib
     await run(
       input.whisperPath,
       whisperArgs({ modelPath: input.modelPath, wavPath: wav, outBase, language: input.language }),
-      input.onLog
+      input.onLog,
+      input.onProgress
     )
     const text = await fsp.readFile(`${outBase}.txt`, 'utf8').catch(() => '')
     // Both files are written even when the text is garbage: the person can see
@@ -57,16 +60,33 @@ export async function transcribeMedia(input: TranscribeInput): Promise<Transcrib
   }
 }
 
-function run(command: string, args: string[], onLog?: (line: string) => void): Promise<void> {
+function run(
+  command: string,
+  args: string[],
+  onLog?: (line: string) => void,
+  onProgress?: (percent: number) => void
+): Promise<void> {
   return new Promise((resolve, reject) => {
     const child = spawn(command, args, { windowsHide: true })
     let stderr = ''
-    child.stdout.on('data', (chunk: Buffer) => onLog?.(chunk.toString().trim()))
+    const report = (text: string): void => {
+      if (!onProgress) return
+      for (const line of text.split(/\r?\n/)) {
+        const percent = parseWhisperProgress(line)
+        if (percent !== null) onProgress(percent)
+      }
+    }
+    child.stdout.on('data', (chunk: Buffer) => {
+      const text = chunk.toString()
+      onLog?.(text.trim())
+      report(text)
+    })
     child.stderr.on('data', (chunk: Buffer) => {
       const text = chunk.toString()
       stderr = `${stderr}${text}`.slice(-4000)
       const line = text.trim()
       if (line) onLog?.(line)
+      report(text)
     })
     child.on('error', (err) => reject(new Error(`${path.basename(command)}: ${err.message}`)))
     child.on('close', (code) => {

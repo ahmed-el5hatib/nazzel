@@ -309,6 +309,10 @@ step, so it is needed too. The audio is pulled out to a temporary 16 kHz mono wa
 and the temporary file is deleted; the download itself is never touched. If whisper fails, the
 file is still saved and the row says what went wrong.
 
+Transcribing a long recording takes longer than downloading it did, so the row shows whisper's
+own percentage and the bar fills with it, rather than one sentence that never changes and reads
+as stuck.
+
 A transcript that fails, or one the app closed in the middle of, is not a dead end: the row
 turns into a button that runs it again, without downloading the file a second time. A playlist
 with the box ticked gets a transcript for every video in it, not only the last one.

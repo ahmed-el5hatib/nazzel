@@ -140,3 +140,16 @@ export function looksDegenerate(text: string): boolean {
   const unique = new Set(words).size
   return unique / words.length < 0.15
 }
+
+/**
+ * whisper.cpp writes its progress to stderr as "progress =  12%". A long lecture
+ * can spend longer transcribing than downloading, and a row that says nothing
+ * for twenty minutes reads as stuck.
+ */
+export function parseWhisperProgress(line: string): number | null {
+  const match = /progress\s*=\s*(\d{1,3})\s*%/i.exec(line)
+  if (!match) return null
+  const value = Number(match[1])
+  if (!Number.isFinite(value)) return null
+  return Math.min(100, Math.max(0, value))
+}

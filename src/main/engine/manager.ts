@@ -616,6 +616,7 @@ export class DownloadManager extends EventEmitter {
       return
     }
     job.status = 'processing'
+    job.transcriptProgress = null
     this.emitJobs(true)
     this.log(job.id, 'transcribing locally, nothing leaves this machine')
     const written: string[] = []
@@ -629,7 +630,13 @@ export class DownloadManager extends EventEmitter {
           whisperPath: whisper.path,
           modelPath: whisper.modelPath,
           language: this.settings.transcribeLanguage,
-          onLog: (line) => this.log(job.id, line)
+          onLog: (line) => this.log(job.id, line),
+          // whisper reports its own percentage; the row shows it instead of
+          // sitting on one sentence for however long a lecture takes.
+          onProgress: (percent) => {
+            job.transcriptProgress = percent
+            this.emitJobs(false)
+          }
         })
         written.push(result.srt, result.txt)
         if (result.degenerate) unreadable++
@@ -649,6 +656,7 @@ export class DownloadManager extends EventEmitter {
       this.log(job.id, `transcript failed: ${job.transcriptWarning}`)
     } finally {
       job.status = 'completed'
+      job.transcriptProgress = null
       this.emitJobs(true)
     }
   }

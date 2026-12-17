@@ -148,18 +148,31 @@ function JobRow({ job, onPause, onResume, onCancel, onRemove, onReveal, onTransc
             <div className="bar">
               <div
                 className={`bar-fill ${paused ? 'paused' : ''} ${
-                  job.status === 'processing' || !job.totalBytes ? 'indeterminate' : ''
+                  (job.status === 'processing' && job.transcriptProgress == null) || !job.totalBytes
+                    ? 'indeterminate'
+                    : ''
                 }`}
-                style={{ width: `${progress}%` }}
+                style={{
+                  width: `${
+                    job.status === 'processing' && job.transcriptProgress != null
+                      ? job.transcriptProgress
+                      : progress
+                  }%`
+                }}
               />
             </div>
             <span className="bar-label">
               {job.status === 'processing'
                 ? job.transcribe
-                  ? t(
-                      'التفريغ بيشتغل على الجهاز دلوقتي — المحاضرة الطويلة بتاخد وقت أطول من التحميل',
-                      'Transcribing on this machine — a long recording takes longer than the download did'
-                    )
+                  ? job.transcriptProgress != null
+                    ? t(
+                        `التفريغ شغّال على الجهاز — ${job.transcriptProgress}%`,
+                        `Transcribing on this machine — ${job.transcriptProgress}%`
+                      )
+                    : t(
+                        'التفريغ بيشتغل على الجهاز دلوقتي — المحاضرة الطويلة بتاخد وقت أطول من التحميل',
+                        'Transcribing on this machine — a long recording takes longer than the download did'
+                      )
                   : t('بيجهّز الملف…', 'Finishing the file…')
                 : job.totalBytes
                   ? `${bytes(job.downloadedBytes)} / ${bytes(job.totalBytes)} · ${progress.toFixed(0)}%`

@@ -57,6 +57,8 @@ export interface Job {
   transcriptFiles: string[]
   /** Set when whisper looped on one phrase: the files exist but are not usable. */
   transcriptWarning: string | null
+  /** whisper's own percentage while it works, null when it reports none. */
+  transcriptProgress?: number | null
   error: string | null
   /** The file was already in the folder, so this job downloaded nothing. */
   alreadyDownloaded: boolean

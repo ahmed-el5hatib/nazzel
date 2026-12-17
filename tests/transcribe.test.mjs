@@ -10,6 +10,7 @@ import {
   whisperArgs,
   whisperArchiveName,
   whisperBinaryName,
+  parseWhisperProgress,
   TRANSCRIBE_MODELS,
   isTranscribeModel
 } from '../src/shared/transcribe.ts'
@@ -102,4 +103,13 @@ test('the build archive keeps the tool and its libraries, not the test binaries'
   assert.equal(linux('whisper-bin-ubuntu-x64/libwhisper.so'), true)
   assert.equal(linux('whisper-bin-ubuntu-x64/test-whisper-buffer-loader'), false)
   assert.equal(linux('whisper-bin-ubuntu-x64/whisper-bench'), false)
+})
+
+test('whisper progress lines become a percentage, and anything else is ignored', () => {
+  assert.equal(parseWhisperProgress('whisper_print_progress_callback: progress =   7%'), 7)
+  assert.equal(parseWhisperProgress('progress = 100%'), 100)
+  assert.equal(parseWhisperProgress('progress = 0%'), 0)
+  assert.equal(parseWhisperProgress('progress = 143%'), 100, 'never past the end')
+  assert.equal(parseWhisperProgress('whisper_full_with_state: failed'), null)
+  assert.equal(parseWhisperProgress(''), null)
 })
