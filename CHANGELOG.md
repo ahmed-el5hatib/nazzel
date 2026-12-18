@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.1.53 - 2026-12-18
+
+- Adding a link no longer refuses when the download folder was deleted. Nazzel makes the folder
+  again and downloads as usual; it only stops when the folder cannot be created at all, which is
+  what an unplugged drive or a place it may not write actually looks like. Before, deleting the
+  Downloads folder turned every new link away with "pick another place in Settings".
+- The message for a folder that disappears mid-download now offers both ways out, retry (which
+  rebuilds it) and Settings, instead of only Settings.
+
 ## 0.1.52 - 2026-12-18
 
 - A finished row no longer claims a file that is not there. When the app opens it checks the files

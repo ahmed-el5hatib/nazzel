@@ -182,7 +182,8 @@ taken a second time, and neither is one that is already in the queue.
   and a retry always produces the whole file: what the partial really holds wins over what the
   state file claims, so a crash at the wrong moment cannot leave a hole of zeros in the middle.
   A finished row tells the truth too: if its file was moved or deleted, or it sits on a drive that
-  is not plugged in, the row says it cannot find it instead of just reading "saved".
+  is not plugged in, the row says it cannot find it instead of just reading "saved". If the download
+  folder itself was deleted, adding a link builds it again rather than turning the link away.
 - **A queue.** Add as many links as you like; the number of simultaneous downloads is a setting.
 - **Video links.** YouTube, Vimeo, and everything else yt-dlp supports. Formats are listed
   before the download starts: best quality, specific resolutions, a concrete stream, or

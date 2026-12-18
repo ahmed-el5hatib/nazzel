@@ -34,6 +34,7 @@ test('a folder that is gone says to pick another one', () => {
   const message = friendlyFileError(raw)
   assert.match(message, /مش موجود/)
   assert.match(message, /الإعدادات/)
+  assert.match(message, /جرّب تاني/, 'a retry rebuilds the folder, so it must be offered')
   assert.ok(!/ENOENT/.test(message), 'the raw code must not reach the window')
 })
 

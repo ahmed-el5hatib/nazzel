@@ -54,9 +54,12 @@ export function uniquePath(target: string): string {
  */
 export function friendlyFileError(message: string): string {
   if (/\bENOENT\b|\bENOTDIR\b/.test(message)) {
+    // The folder can vanish mid-download (deleted, or a drive unplugged), and a
+    // retry builds it again. Sending the person to Settings first was wrong for
+    // that case, so both ways out are named.
     return bi(
-      'المجلد اللي بيتحفظ فيه الملفات مش موجود — اختار مجلد تاني من الإعدادات.',
-      'The folder it saves into is not there any more — pick another folder in Settings.'
+      'المجلد اللي بيتحفظ فيه الملفات مش موجود دلوقتي — جرّب تاني وهو هيعمله من جديد، أو اختار مجلد تاني من الإعدادات.',
+      'The folder it saves into is not there right now — press retry and it will be recreated, or pick another folder in Settings.'
     )
   }
   if (/\bEACCES\b|\bEPERM\b/.test(message)) {

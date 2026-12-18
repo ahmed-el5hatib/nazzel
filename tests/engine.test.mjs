@@ -348,3 +348,22 @@ test('a partial file whose saved state no longer matches the server starts again
     await server.close()
   }
 })
+
+test('a download into a folder that was deleted lands in a rebuilt folder', async () => {
+  const size = 2 * 1024 * 1024
+  const server = await startServer({ size })
+  const root = await tmp()
+  const target = path.join(root, 'gone')
+  try {
+    const first = new HttpDownload({ url: `${server.base}/file.bin`, destDir: target, connections: 4 })
+    await first.run()
+    await fs.rm(target, { recursive: true, force: true })
+    // What pressing retry does: the same destination, built again from nothing.
+    const second = new HttpDownload({ url: `${server.base}/file.bin`, destDir: target, connections: 4 })
+    const again = await second.run()
+    assert.equal(await sha256File(again.filePath), server.hash)
+    assert.equal((await fs.readdir(target)).length, 1, 'the folder is back with one file in it')
+  } finally {
+    await server.close()
+  }
+})

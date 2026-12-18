@@ -387,16 +387,21 @@ function registerIpc(): void {
           )
         )
       }
-      // The download folder can be on a drive that is no longer plugged in. Say so
-      // here, in the words of the person adding the link, instead of letting the
-      // download start and fail deep inside the engine.
+      // A deleted download folder is not a reason to refuse the link: Nazzel can
+      // make it again, and refusing here sent people to Settings over a folder
+      // they had simply removed. Only a folder it cannot create — a drive that is
+      // not plugged in, a place it may not write — stops the add.
       if (!fs.existsSync(settings.downloadDir)) {
-        throw new Error(
-          bi(
-            'فولدر التحميلات مش موجود — يمكن يكون على درايف مش موصول. اختار مكان تاني من الإعدادات.',
-            'The download folder is not there — it may be on a drive that is not connected. Pick another place in Settings.'
+        try {
+          fs.mkdirSync(settings.downloadDir, { recursive: true })
+        } catch {
+          throw new Error(
+            bi(
+              'فولدر التحميلات مش موجود ومش قادرين نعمله — يمكن يكون على درايف مش موصول. اختار مكان تاني من الإعدادات.',
+              'The download folder is not there and could not be created — it may be on a drive that is not connected. Pick another place in Settings.'
+            )
           )
-        )
+        }
       }
       try {
         fs.accessSync(settings.downloadDir, fs.constants.W_OK)
