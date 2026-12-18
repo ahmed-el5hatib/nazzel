@@ -279,6 +279,9 @@ regular Add bar for YouTube, playlists, and format selection.
 
 Use **Search downloads** to find saved queue entries by title, host, or URL. It works
 with the All, In progress, and Finished tabs, and clearing the search restores the list.
+Arabic is matched the way people write it rather than the way it was stored: "محاضره" finds
+"محاضرة", "احمد" finds "أحمد", vowel marks and the letter-stretching dash are ignored, and
+Arabic-Indic digits match plain ones.
 
 ![History search](docs/screenshots/2-history-search.webp)
 

@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.54 - 2026-12-18
+
+- Searching the history now matches Arabic the way people type it. The search folded nothing before,
+  so "محاضره" found nothing while "محاضرة" was in the list, and "احمد" missed "أحمد". Both sides are
+  now folded the same way: alef with hamza or madda to alef, alef maqsura to yeh, teh marbuta to heh,
+  waw and yeh with hamza to their plain letters, vowel marks and tatweel removed, and Arabic-Indic
+  digits read as plain ones. English matching is unchanged.
+
 ## 0.1.53 - 2026-12-18
 
 - Adding a link no longer refuses when the download folder was deleted. Nazzel makes the folder

@@ -19,3 +19,22 @@ test('search combines case-insensitive terms across filename, host, and URL', ()
   assert.equal(matchesHistory(job, 'pdf zip'), false)
   assert.equal(matchesHistory(job, '   '), true)
 })
+
+test('Arabic search ignores the ways the same word is written', () => {
+  const job = {
+    title: 'محاضرة الفقه - الدرس الأول.mp4',
+    host: 'example.org',
+    url: 'https://example.org/a.mp4'
+  }
+  assert.equal(matchesHistory(job, 'محاضره'), true, 'teh marbuta typed as heh')
+  assert.equal(matchesHistory(job, 'الأول'), true, 'with the hamza')
+  assert.equal(matchesHistory(job, 'الاول'), true, 'without the hamza')
+  assert.equal(matchesHistory(job, 'محاضرة الفقه'), true)
+  assert.equal(matchesHistory(job, 'الدرس الثاني'), false)
+})
+
+test('Arabic search ignores vowel marks, tatweel and Arabic-Indic digits', () => {
+  const job = { title: 'مُحَاضَرَةُ الــدرس ٢', host: 'example.org', url: 'https://example.org/a.mp4' }
+  assert.equal(matchesHistory(job, 'محاضرة'), true, 'vowel marks and tatweel are not part of the word')
+  assert.equal(matchesHistory(job, 'الدرس 2'), true, 'Arabic-Indic digit matches the ASCII one')
+})
