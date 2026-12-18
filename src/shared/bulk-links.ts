@@ -1,6 +1,22 @@
 import { isVideoUrl } from './video-hosts.js'
 
 export const MAX_BULK_LINKS = 100
+
+/**
+ * The link inside what someone pasted.
+ *
+ * People paste the message, not the link: "شوف الفيديو ده https://youtu.be/x"
+ * arrives from WhatsApp with words around it. When the text holds exactly one
+ * link, that link is what they meant. Two or more is a job for the bulk paste,
+ * so this says nothing rather than picking one at random.
+ */
+export function extractLink(text: string): { url: string | null; found: number } {
+  const trimmed = text.trim()
+  if (/^https?:\/\/\S+$/i.test(trimmed)) return { url: trimmed, found: 1 }
+  const matches = trimmed.match(/https?:\/\/[^\s<>"'`\u060C\u061B\u06D4]+/gi) ?? []
+  const cleaned = [...new Set(matches.map((match) => match.replace(/[)\]}>,.;:!?\u00BB\u201D\u2019]+$/, '')))]
+  return { url: cleaned.length === 1 ? cleaned[0] : null, found: cleaned.length }
+}
 export function parseBulkLinks(text: string) {
   const urls: string[] = []
   let invalid = 0

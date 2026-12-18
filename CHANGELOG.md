@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.1.55 - 2026-12-18
+
+- A link pasted inside a message is accepted. Copying "شوف الفيديو ده https://…" from WhatsApp and
+  dropping it in the Add bar used to fail with "that does not look like a link"; the single link in
+  the text is now taken as the link. Text holding more than one link says so and points at
+  "كذا لينك مع بعض" instead of picking one.
+- Network failures read as sentences instead of OpenSSL and socket text. A secure connection that
+  fails, a host that cannot be found, a server that refuses or drops the connection, and a timeout
+  each have their own Arabic and English line in the row.
+
 ## 0.1.54 - 2026-12-18
 
 - Searching the history now matches Arabic the way people type it. The search folded nothing before,

@@ -185,6 +185,8 @@ taken a second time, and neither is one that is already in the queue.
   is not plugged in, the row says it cannot find it instead of just reading "saved". If the download
   folder itself was deleted, adding a link builds it again rather than turning the link away.
 - **A queue.** Add as many links as you like; the number of simultaneous downloads is a setting.
+  Pasting a whole message is fine too: when the text holds one link, the link is what gets added,
+  and text with several links points you at **Add multiple links** instead of guessing.
 - **Video links.** YouTube, Vimeo, and everything else yt-dlp supports. Formats are listed
   before the download starts: best quality, specific resolutions, a concrete stream, or
   audio-only. See [YouTube: audio, subtitles and playlists](#youtube-audio-subtitles-and-playlists).

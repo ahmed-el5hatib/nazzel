@@ -14,6 +14,7 @@ import { Updater } from './engine/updater.js'
 import { ClipboardWatcher, type DownloadLink } from './engine/clipboard-watch.js'
 import type { Settings } from './engine/types.js'
 import { isVideoUrl } from '../shared/video-hosts.js'
+import { extractLink } from '../shared/bulk-links.js'
 import { clampIndexes, normalizeAudioChoice, normalizeSubtitleChoice } from '../shared/video-plan.js'
 import { modelFile, whisperBinaryName } from '../shared/transcribe.js'
 import { lectureFolder } from '../shared/lecture.js'
@@ -377,7 +378,18 @@ function registerIpc(): void {
       }
     ) => {
       if (!manager) throw new Error('The download queue is not ready yet')
-      const url = String(input?.url ?? '').trim()
+      // The link may arrive inside the message someone copied it from.
+      const pasted = String(input?.url ?? '').trim()
+      const { url: found, found: linkCount } = extractLink(pasted)
+      if (!found && linkCount > 1) {
+        throw new Error(
+          bi(
+            'في أكتر من لينك في النص ده — استخدم «كذا لينك مع بعض» تحت خانة اللينك.',
+            'There is more than one link in that text — use "Add multiple links" under the link box.'
+          )
+        )
+      }
+      const url = found ?? pasted
       if (!/^https?:\/\//i.test(url)) throw new Error('That does not look like a link (it should start with http or https)')
       if (input.kind === 'video' && !ytDlp) {
         throw new Error(

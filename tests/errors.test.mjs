@@ -132,3 +132,17 @@ test('the retry log lines read in Arabic, not English', async () => {
     assert.match(arabic, /[\u0600-\u06FF]/, 'the Arabic half must be Arabic')
   }
 })
+
+test('a failed secure connection says what went wrong, not OpenSSL', () => {
+  const raw = 'write EPROTO 140234:error:100000f7:SSL routines:OPENSSL_internal:WRONG_VERSION_NUMBER'
+  const message = friendlyFileError(raw)
+  assert.match(message, /المشفّر|https/)
+  assert.ok(!/OPENSSL|EPROTO/.test(message), 'raw OpenSSL text must not reach the row')
+})
+
+test('a host that does not exist and a server that drops the connection read as sentences', () => {
+  assert.match(friendlyFileError('getaddrinfo ENOTFOUND no-such-host.example'), /مش لاقي السيرفر/)
+  assert.match(friendlyFileError('connect ECONNREFUSED 127.0.0.1:80'), /رفض الاتصال/)
+  assert.match(friendlyFileError('socket hang up'), /رفض الاتصال/)
+  assert.match(friendlyFileError('ETIMEDOUT'), /وقت كفاية/)
+})

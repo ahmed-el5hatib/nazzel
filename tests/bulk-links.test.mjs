@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { parseBulkLinks, matchesHistory } from '../src/shared/bulk-links.ts'
+import { parseBulkLinks, matchesHistory, extractLink } from '../src/shared/bulk-links.ts'
 
 test('accepts CRLF or spaces, keeps query strings, and drops fragments and repeats', () => {
   assert.deepEqual(parseBulkLinks('https://EXAMPLE.org/A.zip#ref\r\nhttps://example.org/A.zip https://x.org/b.bin?one=1'), {
@@ -37,4 +37,13 @@ test('Arabic search ignores vowel marks, tatweel and Arabic-Indic digits', () =>
   const job = { title: 'مُحَاضَرَةُ الــدرس ٢', host: 'example.org', url: 'https://example.org/a.mp4' }
   assert.equal(matchesHistory(job, 'محاضرة'), true, 'vowel marks and tatweel are not part of the word')
   assert.equal(matchesHistory(job, 'الدرس 2'), true, 'Arabic-Indic digit matches the ASCII one')
+})
+
+test('the link inside a pasted message is found', () => {
+  assert.deepEqual(extractLink('https://example.org/a.zip'), { url: 'https://example.org/a.zip', found: 1 })
+  assert.deepEqual(extractLink('  https://example.org/a.zip  '), { url: 'https://example.org/a.zip', found: 1 })
+  assert.deepEqual(extractLink('شوف الفيديو ده https://youtu.be/abc'), { url: 'https://youtu.be/abc', found: 1 })
+  assert.deepEqual(extractLink('حمّله من هنا: (https://example.org/a.zip).'), { url: 'https://example.org/a.zip', found: 1 })
+  assert.deepEqual(extractLink('https://a.org/x و https://b.org/y'), { url: null, found: 2 })
+  assert.deepEqual(extractLink('مفيش لينك هنا'), { url: null, found: 0 })
 })

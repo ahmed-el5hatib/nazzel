@@ -86,6 +86,24 @@ export function friendlyFileError(message: string): string {
   if (/\bEROFS\b/.test(message)) {
     return bi('المكان ده للقراءة بس — اختار مجلد تاني من الإعدادات.', 'That place is read-only — pick another folder in Settings.')
   }
+  // What the network says when the link is wrong, the site is down, or the
+  // certificate does not match. These arrived as raw OpenSSL and socket text in
+  // the row, which tells the person nothing they can act on.
+  if (/EPROTO|ERR_SSL|CERT_|UNABLE_TO_VERIFY|SELF_SIGNED|wrong version number|SSL routines/i.test(message)) {
+    return bi(
+      'الاتصال المشفّر فشل — يمكن اللينك مكتوب https والسيرفر مش بيدعمه، أو شهادة الأمان بتاعته مش سليمة.',
+      'The secure connection failed — the link may say https while the server does not support it, or its certificate is not valid.'
+    )
+  }
+  if (/ENOTFOUND|EAI_AGAIN|getaddrinfo/i.test(message)) {
+    return bi('مش لاقي السيرفر ده — اتأكد من اللينك ومن الاتصال بالنت.', 'That server could not be found — check the link and the connection.')
+  }
+  if (/ECONNREFUSED|ECONNRESET|EPIPE|socket hang up/i.test(message)) {
+    return bi('السيرفر رفض الاتصال أو قطعه — جرّب تاني بعد شوية.', 'The server refused the connection or dropped it — try again in a while.')
+  }
+  if (/ETIMEDOUT|timed out|timeout/i.test(message)) {
+    return bi('السيرفر ماخدش وقت كفاية للرد — جرّب تاني بعد شوية.', 'The server did not answer in time — try again in a while.')
+  }
   return message
 }
 
