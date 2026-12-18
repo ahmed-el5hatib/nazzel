@@ -186,7 +186,9 @@ taken a second time, and neither is one that is already in the queue.
   folder itself was deleted, adding a link builds it again rather than turning the link away.
 - **A queue.** Add as many links as you like; the number of simultaneous downloads is a setting.
   Pasting a whole message is fine too: when the text holds one link, the link is what gets added,
-  and text with several links points you at **Add multiple links** instead of guessing.
+  and text with several links points you at **Add multiple links** instead of guessing. A link that
+  is already queued or downloading is not added a second time, so pressing Add twice cannot put two
+  copies of the same file on the disk.
 - **Video links.** YouTube, Vimeo, and everything else yt-dlp supports. Formats are listed
   before the download starts: best quality, specific resolutions, a concrete stream, or
   audio-only. See [YouTube: audio, subtitles and playlists](#youtube-audio-subtitles-and-playlists).

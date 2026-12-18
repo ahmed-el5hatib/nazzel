@@ -118,16 +118,13 @@ export default function App() {
 
   const add = useCallback(
     async (input: AddPayload) => {
-      try {
-        await window.nazzel.add(input)
-      } catch (err) {
-        // The message comes from the main process: it may carry both languages and
-        // the IPC wrapper. Show the half this window speaks, without the wrapper.
-        flash(localize(err instanceof Error ? err.message : String(err), lang))
-        throw err
-      }
+      // The error is shown where the link was typed, by the Add bar itself, in the
+      // half of the message this window speaks. Flashing it here as well put the
+      // same sentence on screen twice, and in a bulk paste it flashed once per
+      // failed link.
+      await window.nazzel.add(input)
     },
-    [flash, lang]
+    []
   )
 
   const fetchFormats = useCallback(async (url: string): Promise<VideoInfo> => window.nazzel.listFormats(url), [])

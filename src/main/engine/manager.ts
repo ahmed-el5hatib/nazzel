@@ -125,6 +125,18 @@ export class DownloadManager extends EventEmitter {
     return this.jobs.get(id)
   }
 
+  /**
+   * A job already holding this link and still on its way. Two copies of the same
+   * 2 GB file is never what someone meant by pressing Add twice, and the
+   * clipboard path has always refused the second one; this is the same rule in
+   * one place so both routes agree.
+   */
+  activeWithUrl(url: string): Job | undefined {
+    return this.list().find(
+      (job) => job.url === url && ['queued', 'probing', 'downloading', 'paused', 'processing'].includes(job.status)
+    )
+  }
+
   activeCount(): number {
     return this.list().filter((job) =>
       ['probing', 'downloading', 'processing'].includes(job.status)

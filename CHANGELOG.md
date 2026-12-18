@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.1.56 - 2026-12-18
+
+- Adding a link that is already queued or downloading no longer makes a second job. The clipboard
+  route always refused the duplicate; the Add bar did not, so pressing Add twice started two
+  downloads of the same file and left two copies on disk. Both routes now use one check, and the
+  message says the link is already on its way.
+- An add error is shown once, under the link box, instead of twice: the same sentence used to appear
+  inline and again as a banner. In a bulk paste it flashed once per failed link.
+
 ## 0.1.55 - 2026-12-18
 
 - A link pasted inside a message is accepted. Copying "شوف الفيديو ده https://…" from WhatsApp and

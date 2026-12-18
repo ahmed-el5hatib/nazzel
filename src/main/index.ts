@@ -181,13 +181,7 @@ function notifyQueued(link: DownloadLink): void {
 function queueFromClipboard(link: DownloadLink): void {
   if (!manager) return
   if (recentQueueId(link.url)) return
-  const existing = manager
-    .list()
-    .find(
-      (job) =>
-        job.url === link.url &&
-        ['queued', 'probing', 'downloading', 'paused', 'processing'].includes(job.status)
-    )
+  const existing = manager.activeWithUrl(link.url)
   if (existing) {
     noteQueued(link.url, existing.id)
     return
@@ -391,6 +385,15 @@ function registerIpc(): void {
       }
       const url = found ?? pasted
       if (!/^https?:\/\//i.test(url)) throw new Error('That does not look like a link (it should start with http or https)')
+      const already = manager.activeWithUrl(url)
+      if (already) {
+        throw new Error(
+          bi(
+            'اللينك ده في القائمة بالفعل وبيتنزّل دلوقتي — مش محتاج تضيفه تاني.',
+            'That link is already in the list and on its way — no need to add it again.'
+          )
+        )
+      }
       if (input.kind === 'video' && !ytDlp) {
         throw new Error(
           bi(
