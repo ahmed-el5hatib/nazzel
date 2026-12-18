@@ -396,19 +396,21 @@ traffic quota. Browser downloads and video jobs handled by yt-dlp are not capped
 
 ## Status
 
-Version 0.1.6. Working today, on Windows and Linux:
+Version 0.1.55. Working today, on Windows and Linux:
 
 - Any HTTP/HTTPS file, split across several connections, with pause, resume and retry.
 - YouTube and other video sites through yt-dlp: a format picker, audio-only as MP3 or M4A
   or the original stream, subtitles in the languages the video actually has, and playlists
   or channels as an explicit choice - a single video link never expands into a queue.
 - A queue with a concurrency limit, saved history, light and dark themes, Arabic and English.
-- The browser extension, carried inside the installer.
+- Scheduled downloads, one shared speed cap, and the browser extension carried inside the
+  installer, which can take over a download the browser starts.
+- Local transcription with whisper, on this machine.
 - The app checks for its own updates and offers them.
 
-Not there yet, and not pretending otherwise: per-host speed limits, scheduled downloads,
-taking over downloads started in the browser, a macOS build, and code signing on either
-platform - so both installers warn the first time.
+Not there yet, and not pretending otherwise: per-host speed limits (the cap is one shared
+limit), a macOS build, and code signing on either platform - so both installers warn the
+first time.
 
 ## Build from source
 
