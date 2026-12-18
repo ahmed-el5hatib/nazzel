@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.1.52 - 2026-12-18
+
+- A finished row no longer claims a file that is not there. When the app opens it checks the files
+  its completed jobs point at, and a row whose file was moved, deleted, or lives on a drive that is
+  not connected says "مش لاقي الملف على الجهاز دلوقتي" instead of only "اتحفظ". A playlist row says
+  how many of its files are missing, and the row keeps its completed status because the download
+  did finish.
+- A playlist retry rebuilds its folder when the folder was deleted between attempts, and counts
+  only what it actually fetched this time.
+
 ## 0.1.51 - 2026-12-17
 
 - Retry now always produces the whole file. The resume state is written every 250 ms and the bytes

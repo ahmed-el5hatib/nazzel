@@ -78,6 +78,9 @@ test('pressing play clears the explanation', async () => {
 
 test('a finished job read back from disk carries no explanation', async () => {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'nazzel-restore3-'))
+  // The file is really there, so the row has nothing to explain.
+  const savedFile = path.join(dir, 'lecture.mp4')
+  await fs.writeFile(savedFile, 'bytes')
   await queueWith(dir, {
     id: 'job-3',
     url: 'http://example.com/lecture.mp4',
@@ -85,7 +88,7 @@ test('a finished job read back from disk carries no explanation', async () => {
     status: 'completed',
     title: 'lecture.mp4',
     host: 'example.com',
-    filePath: '/tmp/lecture.mp4',
+    filePath: savedFile,
     createdAt: Date.now() - 60_000,
     finishedAt: Date.now() - 30_000
   })
@@ -126,4 +129,54 @@ test('a job whose stored status this build does not know comes back as failed', 
   const job = manager.get('job-odd')
   assert.ok(job, 'the job is kept, not dropped')
   assert.equal(job.status, 'error', 'an unknown state reads as a failure rather than crashing the row')
+})
+
+test('a finished row whose file is gone says so when the app opens', async () => {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'nazzel-restore-missing-'))
+  const gone = path.join(dir, 'deleted-lecture.mp4')
+  await queueWith(dir, {
+    id: 'job-gone',
+    url: 'http://example.com/lecture.mp4',
+    kind: 'file',
+    status: 'completed',
+    title: 'lecture.mp4',
+    host: 'example.com',
+    filePath: gone,
+    mediaFiles: [gone],
+    downloadedBytes: 4096,
+    totalBytes: 4096,
+    createdAt: Date.now() - 60_000
+  })
+  const manager = new DownloadManager(settings(dir), { ytdlp: null, ffmpeg: null, whisper: null }, dir)
+  const job = manager.get('job-gone')
+  assert.equal(job.status, 'completed', 'the download did finish, so the row keeps its status')
+  assert.ok(job.note, 'a row must not claim a file that is not there')
+  const halves = splitBi(job.note)
+  assert.ok(halves && halves.ar && halves.en, 'the note carries both languages')
+  assert.match(halves.en, /not on this machine right now/)
+  await manager.stop?.()
+})
+
+test('a finished row whose files are still there says nothing extra', async () => {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'nazzel-restore-present-'))
+  const here = path.join(dir, 'kept.mp4')
+  await fs.writeFile(here, 'bytes')
+  await queueWith(dir, {
+    id: 'job-here',
+    url: 'http://example.com/kept.mp4',
+    kind: 'file',
+    status: 'completed',
+    title: 'kept.mp4',
+    host: 'example.com',
+    filePath: here,
+    mediaFiles: [here],
+    downloadedBytes: 5,
+    totalBytes: 5,
+    createdAt: Date.now() - 60_000
+  })
+  const manager = new DownloadManager(settings(dir), { ytdlp: null, ffmpeg: null, whisper: null }, dir)
+  const job = manager.get('job-here')
+  assert.equal(job.status, 'completed')
+  assert.equal(job.note, null, 'a row whose file is there must stay quiet')
+  await manager.stop?.()
 })

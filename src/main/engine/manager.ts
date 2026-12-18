@@ -855,6 +855,24 @@ export class DownloadManager extends EventEmitter {
         if (restored.status === 'completed' && !restored.downloadedBytes && restored.totalBytes) {
           restored.downloadedBytes = restored.totalBytes
         }
+        // A finished row claims the file is on disk. If the folder was deleted,
+        // or the file lives on a drive that is not plugged in, that claim is
+        // wrong the moment the window opens, so the row says what it can see.
+        if (restored.status === 'completed') {
+          const saved = restored.mediaFiles.length > 0 ? restored.mediaFiles : restored.filePath ? [restored.filePath] : []
+          const missing = saved.filter((file) => !fs.existsSync(file))
+          if (missing.length > 0 && missing.length === saved.length) {
+            restored.note = bi(
+              'مش لاقي الملف على الجهاز دلوقتي — يمكن اتنقل أو اتمسح، أو الدرايف مش موصول.',
+              'The file is not on this machine right now — it may have been moved or deleted, or the drive is not connected.'
+            )
+          } else if (missing.length > 0) {
+            restored.note = bi(
+              `${missing.length} من ${saved.length} ملف مش موجودين على الجهاز دلوقتي.`,
+              `${missing.length} of ${saved.length} files are not on this machine right now.`
+            )
+          }
+        }
         this.jobs.set(restored.id, restored)
       }
     } catch {

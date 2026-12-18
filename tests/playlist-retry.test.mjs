@@ -87,3 +87,47 @@ echo "NAZZEL_FILE:${three}"`
     await manager.stop?.()
   }
 })
+
+test('a playlist retry recreates its folder when the folder was deleted', async () => {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'nazzel-playlist-gone-'))
+  const folder = path.join(dir, 'Gone Play')
+  await fs.mkdir(folder, { recursive: true })
+  const one = path.join(folder, 'a [1].mp4')
+  const two = path.join(folder, 'b [2].mp4')
+
+  const tool = await fakeTool(
+    dir,
+    `printf 'x' > "${one}"
+echo "NAZZEL_FILE:${one}"
+exit 1`
+  )
+  const manager = new DownloadManager(settings(dir), { ytdlp: tool, ffmpeg: null, whisper: null }, dir)
+  try {
+    const job = manager.add({
+      url: 'https://example.com/playlist',
+      kind: 'video',
+      scope: 'playlist',
+      playlistTitle: 'Gone Play',
+      playlistCount: 2
+    })
+    const failed = await settle(manager, job.id)
+    assert.equal(failed.status, 'error')
+
+    // The folder is gone between attempts: the retry must build it again.
+    await fs.rm(folder, { recursive: true, force: true })
+    await fakeTool(
+      dir,
+      `printf 'x' > "${one}"
+printf 'x' > "${two}"
+echo "NAZZEL_FILE:${one}"
+echo "NAZZEL_FILE:${two}"`
+    )
+    manager.resume(job.id)
+    const done = await settle(manager, job.id)
+    assert.equal(done.status, 'completed', 'a deleted folder must not stop the retry')
+    assert.equal(done.fileCount, 2)
+    assert.equal((await fs.readdir(folder)).length, 2, 'the folder is back with both videos')
+  } finally {
+    await manager.stop?.()
+  }
+})
