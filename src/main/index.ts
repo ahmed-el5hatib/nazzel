@@ -3,7 +3,14 @@ import * as path from 'node:path'
 import * as fs from 'node:fs'
 import { DownloadManager } from './engine/manager.js'
 import { listPlaylistInfo, listVideoInfo, resolveFfmpeg, resolveYtDlp, type YtDlpTool } from './engine/ytdlp.js'
-import { installFfmpeg, installWhisper, installYtDlp, installYtDlpNewest } from './engine/install-tools.js'
+import {
+  installFfmpeg,
+  installWhisper,
+  installYtDlp,
+  installYtDlpNewest,
+  whisperTrust,
+  type ToolTrustState
+} from './engine/install-tools.js'
 import { toolTrust } from './engine/tool-integrity.js'
 import { ffmpegAssetName, ytdlpAssetName } from '../shared/tool-sources.js'
 import { loadSettings, newBridgeToken, normalizeSettings, saveSettings } from './engine/settings.js'
@@ -69,8 +76,15 @@ function modelsDir(): string {
 /** The helper binaries the Settings window can install. */
 type InstallableTool = 'ytdlp' | 'ytdlp-newest' | 'ffmpeg' | 'whisper'
 
-/** whisper.cpp and the model it loads, once both are actually on disk. */
+/**
+ * Where whisper.cpp stands: 'missing', 'verified', or present and refused. Set
+ * by refreshTools, because deciding it means hashing the binary.
+ */
+let whisperTrustState: ToolTrustState = 'missing'
+
+/** whisper.cpp and the model it loads, once both are on disk and the build is trusted. */
 function whisperPaths(): { path: string; modelPath: string } | null {
+  if (whisperTrustState !== 'verified') return null
   const exe = path.join(toolsDir(), 'whisper', whisperBinaryName(process.platform))
   const model = path.join(modelsDir(), modelFile(settings.transcribeModel))
   return fs.existsSync(exe) && fs.existsSync(model) ? { path: exe, modelPath: model } : null
@@ -116,6 +130,7 @@ async function refreshTools(): Promise<void> {
     ytdlp: (await toolTrust(toolsDir(), ytdlpAssetName(process.platform))) === 'unverified',
     ffmpeg: (await toolTrust(toolsDir(), ffmpegAssetName(process.platform))) === 'unverified'
   }
+  whisperTrustState = await whisperTrust(toolsDir())
   manager?.setTools({ ytdlp: ytDlp, ffmpeg: ffmpegPath, whisper: whisperPaths() })
 }
 
@@ -132,7 +147,8 @@ function toolState(): unknown {
     whisper: {
       available: Boolean(whisperPaths()),
       path: whisperPaths()?.path ?? null,
-      model: settings.transcribeModel
+      model: settings.transcribeModel,
+      unverified: whisperTrustState === 'unverified'
     }
   }
 }

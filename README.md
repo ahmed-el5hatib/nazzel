@@ -203,8 +203,13 @@ taken a second time, and neither is one that is already in the queue.
 - **Sensible fallbacks.** Servers that ignore `Range` get a single stream. Servers that
   compress the response are decompressed. A connection that drops mid-range is retried from
   the byte it reached. Existing files are never overwritten (`report.pdf`, `report (1).pdf`).
-- **Helper installs.** yt-dlp and ffmpeg can be installed from Settings into the app's own
-  folder, no system PATH editing.
+- **Helper installs.** yt-dlp, ffmpeg and whisper.cpp can be installed from Settings into the
+  app's own folder, no system PATH editing. Each one is pinned to a known version and checked
+  against a digest before it is used - the publisher's checksum file for yt-dlp and ffmpeg, a
+  recorded digest for whisper.cpp, which publishes none - and a file that does not match is
+  never run. yt-dlp also has a **Newest** button for when the sites it reads have moved on: it
+  asks GitHub which release is newest, checks that release's own checksum, and leaves the copy
+  already installed untouched if anything does not line up.
 
 ## YouTube: audio, subtitles and playlists
 
@@ -319,7 +324,9 @@ no key and no request.
 
 Settings installs whisper.cpp and the model in one click: Base by default (about 141 MB), Tiny
 if you want it small and quick, Small when the audio is difficult. ffmpeg does the extraction
-step, so it is needed too. The audio is pulled out to a temporary 16 kHz mono wav, transcribed,
+step, so it is needed too. The build it installs is pinned and its archive is checked against a
+recorded digest before anything is extracted; if the copy on disk is not that build, Nazzel
+does not run it and Settings offers to install it again. The audio is pulled out to a temporary 16 kHz mono wav, transcribed,
 and the temporary file is deleted; the download itself is never touched. If whisper fails, the
 file is still saved and the row says what went wrong.
 

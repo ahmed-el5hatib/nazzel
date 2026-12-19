@@ -249,22 +249,19 @@ export default function SettingsDialog({
           <div className="tool-card">
             <div>
               <div className="tool-name">yt-dlp</div>
-              <div className="tool-state">
+              <div className={`tool-state${tools.ytdlp.unverified ? ' tool-warn' : ''}`}>
                 {tools.ytdlp.available
                   ? `${L(tools.ytdlp.version ?? '')} · ${localize(tools.ytdlp.how ?? '', lang)}`
-                  : t(
-                      'مش مثبّت — محتاجينه ليوتيوب وباقي مواقع الفيديو',
-                      'Not installed — needed for YouTube and other video sites'
-                    )}
+                  : tools.ytdlp.unverified
+                    ? t(
+                        'مش شغال — النسخة اللي في مجلد الأدوات مش هي اللي اتأكدنا منها. ثبّتها تاني من هنا.',
+                        'Not usable — the copy in the tools folder is not the one that was verified. Install it again from here.'
+                      )
+                    : t(
+                        'مش مثبّت — محتاجينه ليوتيوب وباقي مواقع الفيديو',
+                        'Not installed — needed for YouTube and other video sites'
+                      )}
               </div>
-              {tools.ytdlp.unverified && (
-                <div className="tool-warn">
-                  {t(
-                    'في ملف في مجلد الأدوات بصمته مش مطابقة للمتحقق منه، فمش بيتشغل. ثبّته تاني من هنا.',
-                    'The copy in the tools folder does not match its verified checksum, so it is not run. Install it again from here.'
-                  )}
-                </div>
-              )}
             </div>
             <div className="tool-actions">
               {tools.ytdlp.available && (
@@ -291,22 +288,19 @@ export default function SettingsDialog({
           <div className="tool-card">
             <div>
               <div className="tool-name">ffmpeg</div>
-              <div className="tool-state">
+              <div className={`tool-state${tools.ffmpeg.unverified ? ' tool-warn' : ''}`}>
                 {tools.ffmpeg.available
                   ? t('متاح — محتاجينه لأعلى جودة و MP3', 'Available — needed for 1080p+ and MP3')
-                  : t(
-                      'مش مثبّت — الجودة محدودة ومفيش MP3',
-                      'Not installed — video is limited to a single file (usually 720p) and no MP3'
-                    )}
+                  : tools.ffmpeg.unverified
+                    ? t(
+                        'مش شغال — النسخة اللي في مجلد الأدوات مش هي اللي اتأكدنا منها. ثبّتها تاني من هنا.',
+                        'Not usable — the copy in the tools folder is not the one that was verified. Install it again from here.'
+                      )
+                    : t(
+                        'مش مثبّت — الجودة محدودة ومفيش MP3',
+                        'Not installed — video is limited to a single file (usually 720p) and no MP3'
+                      )}
               </div>
-              {tools.ffmpeg.unverified && (
-                <div className="tool-warn">
-                  {t(
-                    'في ملف في مجلد الأدوات بصمته مش مطابقة للمتحقق منه، فمش بيتشغل. ثبّته تاني من هنا.',
-                    'The copy in the tools folder does not match its verified checksum, so it is not run. Install it again from here.'
-                  )}
-                </div>
-              )}
             </div>
             {!tools.ffmpeg.available && (
               <button className="ghost" onClick={() => onInstall('ffmpeg')} disabled={Boolean(installing)}>
@@ -370,10 +364,15 @@ export default function SettingsDialog({
           <div className="tool-card">
             <div>
               <div className="tool-name">whisper.cpp</div>
-              <div className="tool-state">
+              <div className={`tool-state${tools.whisper.unverified ? ' tool-warn' : ''}`}>
                 {tools.whisper.available
                   ? t(`مثبّت · موديل ${L(tools.whisper.model ?? '')}`, `Installed · ${tools.whisper.model} model`)
-                  : t('مش مثبّت — محتاجينه لأي تفريغ', 'Not installed — needed for any transcript')}
+                  : tools.whisper.unverified
+                    ? t(
+                        'مش شغال — النسخة اللي على الجهاز مش هي اللي اتأكدنا منها. ثبّتها تاني من هنا.',
+                        'Not usable — the build on this machine is not the one that was verified. Install it again from here.'
+                      )
+                    : t('مش مثبّت — محتاجينه لأي تفريغ', 'Not installed — needed for any transcript')}
               </div>
             </div>
             <button className="ghost" onClick={() => onInstall('whisper')} disabled={Boolean(installing)}>

@@ -3,7 +3,7 @@ import * as fsp from 'node:fs/promises'
 import * as path from 'node:path'
 import * as zlib from 'node:zlib'
 import { httpRequest } from './http.js'
-import { recordVerifiedTool, sha256File } from './tool-integrity.js'
+import { cachedSha256, isVerifiedTool, recordVerifiedTool, sha256File } from './tool-integrity.js'
 import {
   FFMPEG_BTBN_ASSET,
   FFMPEG_BTBN_BASE,
@@ -31,9 +31,14 @@ import {
   modelUrl,
   whisperArchiveName,
   whisperBinaryName,
+  WHISPER_BUILD,
   WHISPER_RELEASE_BASE,
   type TranscribeModel
 } from '../../shared/transcribe.js'
+import {
+  whisperArchivesByDigest,
+  whisperBinaryDigest
+} from '../../shared/whisper-sources.js'
 
 export type InstallProgress = (received: number, total: number | null) => void
 
@@ -285,6 +290,48 @@ export async function installFfmpeg(toolsDir: string, onProgress?: InstallProgre
   throw new Error(`ffmpeg could not be fetched and verified. ${failures.join(' | ')}`)
 }
 
+export type ToolTrustState = 'missing' | 'verified' | 'unverified'
+
+export interface WhisperTrustOptions {
+  platform?: NodeJS.Platform
+  arch?: string
+  /** The digest the pinned build's whisper-cli has, when the caller knows it. */
+  pinnedBinarySha256?: string | null
+}
+
+/**
+ * Whether the whisper.cpp on disk is a build the app is willing to run.
+ *
+ * A copy installed before the app recorded digests is recognised by its bytes:
+ * if it is exactly the pinned build's whisper-cli, it is the same file the
+ * installer would have verified, so it is recorded and used. Anything else -
+ * a different build, or a file that changed - is refused, and Settings offers
+ * to install it again.
+ */
+export async function whisperTrust(
+  toolsDir: string,
+  options: WhisperTrustOptions = {}
+): Promise<ToolTrustState> {
+  const platform = options.platform ?? process.platform
+  const arch = options.arch ?? process.arch
+  const binary = path.join('whisper', whisperBinaryName(platform))
+  const full = path.join(toolsDir, binary)
+  if (!fs.existsSync(full)) return 'missing'
+  if (await isVerifiedTool(toolsDir, binary)) return 'verified'
+
+  const pinned =
+    options.pinnedBinarySha256 !== undefined
+      ? options.pinnedBinarySha256
+      : whisperBinaryDigest(whisperArchiveName(platform, arch))
+  if (!pinned) return 'unverified'
+  const actual = await cachedSha256(full)
+  if (actual && actual === pinned.toLowerCase()) {
+    await recordVerifiedTool(toolsDir, binary, pinned, WHISPER_BUILD)
+    return 'verified'
+  }
+  return 'unverified'
+}
+
 /**
  * Minimal ZIP reader: returns the uncompressed bytes of every entry whose
  * name passes the predicate. Enough for pulling two .exe files out of a build
@@ -342,22 +389,42 @@ export function extractZipEntries(zipPath: string, predicate: (name: string) => 
  * and the shared libraries it loads are kept, which is what makes this a 10 MB
  * download instead of a 100 MB one.
  *
- * The build is pinned to one release tag (WHISPER_BUILD). whisper.cpp does not
- * publish a digest for its archives, so this path is checked for address and
- * transport (https, known hosts) but not for content; the recorded gap is in
- * docs/releasing.md.
+ * The build is pinned to one release tag (WHISPER_BUILD), and the archive has to
+ * match the digest recorded for it in shared/whisper-sources.ts: whisper.cpp
+ * publishes no checksum file, so the number was taken once and written down.
+ * An archive with no recorded digest is refused rather than installed.
  */
+export interface WhisperInstallSource {
+  base: string
+  digests: Record<string, string>
+  /** https and host rules; the shared policy unless a caller sets its own. */
+  policy?: DownloadPolicy
+}
+
+const WHISPER_SOURCE: WhisperInstallSource = {
+  base: WHISPER_RELEASE_BASE,
+  digests: whisperArchivesByDigest()
+}
+
 export async function installWhisper(
   toolsDir: string,
   modelsDir: string,
   model: TranscribeModel,
-  onProgress?: InstallProgress
+  onProgress?: InstallProgress,
+  source: WhisperInstallSource = WHISPER_SOURCE
 ): Promise<{ whisperPath: string; modelPath: string }> {
   const archive = whisperArchiveName(process.platform, process.arch)
-  const url = `${WHISPER_RELEASE_BASE}/${archive}`
+  const url = `${source.base}/${archive}`
   const dir = path.join(toolsDir, 'whisper')
   const download = path.join(toolsDir, archive)
-  await downloadFile(url, download, { onProgress })
+  const expected = source.digests[archive]
+  if (!expected) {
+    throw new Error(
+      `Nazzel has no verified copy of ${archive} for this platform, so nothing was installed.`
+    )
+  }
+  const policy = source.policy ?? TOOL_DOWNLOAD_POLICY
+  await downloadFile(url, download, { onProgress, expectedSha256: expected, policy })
 
   const entries = archive.endsWith('.zip')
     ? extractZipEntries(download, whisperEntryFilter(process.platform))
@@ -380,10 +447,18 @@ export async function installWhisper(
   if (!fs.existsSync(whisperPath)) {
     throw new Error('whisper-cli was not found inside the downloaded archive')
   }
+  // Recorded under its path inside the tools folder, the same way the other two
+  // are recorded, so what is on disk can be checked against what was verified.
+  await recordVerifiedTool(
+    toolsDir,
+    path.join('whisper', whisperBinaryName(process.platform)),
+    await sha256File(whisperPath),
+    `${WHISPER_BUILD} (${archive})`
+  )
 
   await fsp.mkdir(modelsDir, { recursive: true })
   const modelPath = path.join(modelsDir, modelFile(model))
-  if (!fs.existsSync(modelPath)) await downloadFile(modelUrl(model), modelPath, { onProgress })
+  if (!fs.existsSync(modelPath)) await downloadFile(modelUrl(model), modelPath, { onProgress, policy })
   return { whisperPath, modelPath }
 }
 

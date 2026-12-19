@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.1.57 - 2026-12-19
+
+- whisper.cpp is verified the way the other two helpers are. Its archive has to match a recorded
+  digest before a single file is extracted from it, and the copy on disk is only run when it is
+  the build that was verified. whisper.cpp publishes no checksum file, so the digests for the
+  pinned build b5907 - Windows x64, Linux x64, Linux arm64 - are written down in the source; an
+  archive with no recorded digest is refused rather than installed.
+- A whisper.cpp installed by an older build is recognised by its bytes: if it is exactly the
+  pinned build it keeps working, so nobody has to reinstall something that was already right.
+  Anything else is refused, and Settings says which.
+- The Settings cards for yt-dlp, ffmpeg and whisper.cpp now say "Not usable" with the reason
+  when a copy fails its check, instead of "Not installed" sitting next to a warning.
+
 ## 0.1.56 - 2026-12-18
 
 - Adding a link that is already queued or downloading no longer makes a second job. The clipboard
