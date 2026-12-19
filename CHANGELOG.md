@@ -12,6 +12,7 @@
   Anything else is refused, and Settings says which.
 - The Settings cards for yt-dlp, ffmpeg and whisper.cpp now say "Not usable" with the reason
   when a copy fails its check, instead of "Not installed" sitting next to a warning.
+- Assets: Setup 196,951,398 bytes, portable 182,190,922 bytes, AppImage 240,634,393 bytes, deb 201,837,168 bytes
 
 ## 0.1.56 - 2026-12-18
 
