@@ -14,6 +14,7 @@ import type { Job, JobKind, ProgressUpdate, Settings } from './types.js'
 import { friendlyFileError, hostOf } from './util.js'
 import { bi } from '../../shared/i18n-error.js'
 import { archiveNameFor, sanitizeFolderName } from '../../shared/names.js'
+import { missingFileNote } from './backup.js'
 import { zipFolder } from './zip.js'
 
 export interface AddInput {
@@ -300,6 +301,66 @@ export class DownloadManager extends EventEmitter {
       if (['completed', 'canceled'].includes(job.status)) this.jobs.delete(job.id)
     }
     this.emitJobs(true)
+  }
+
+  /**
+   * Take rows built somewhere else - a backup made on another machine - into
+   * this queue. The rows arrive ready to run, with their own ids, so this only
+   * puts them in, says so, and lets the queue pick them up.
+   */
+  adopt(jobs: Job[]): number {
+    let added = 0
+    for (const job of jobs) {
+      if (!job?.id || this.jobs.has(job.id)) continue
+      if (job.status === 'completed') {
+        const saved = job.mediaFiles.length > 0 ? job.mediaFiles : job.filePath ? [job.filePath] : []
+        const note = missingFileNote(saved)
+        if (note) job.note = note
+      }
+      this.jobs.set(job.id, job)
+      added++
+    }
+    if (added > 0) {
+      this.emitJobs(true)
+      this.schedule()
+    }
+    return added
+  }
+
+  /**
+   * Fetch a finished link again, in the same row.
+   *
+   * The row is what someone is looking at when the file turns out to be gone -
+   * deleted, moved, or on a drive that is not plugged in - so the row is what
+   * goes back to work, with the folder, the quality and the transcript choice it
+   * was given the first time. Only a finished or stopped row can do this: a job
+   * that is still on its way is resumed, not started over.
+   */
+  redownload(id: string): Job | undefined {
+    const job = this.jobs.get(id)
+    if (!job) return undefined
+    if (!['completed', 'canceled', 'error'].includes(job.status)) return undefined
+    job.status = 'queued'
+    job.downloadedBytes = 0
+    job.totalBytes = null
+    job.speed = 0
+    job.etaSeconds = null
+    job.error = null
+    job.note = null
+    job.filePath = null
+    job.mediaFiles = []
+    job.fileCount = 0
+    job.subtitleFiles = []
+    job.transcriptFiles = []
+    job.transcriptWarning = null
+    job.transcriptProgress = null
+    job.alreadyDownloaded = false
+    job.finishedAt = null
+    job.startAt = null
+    job.createdAt = Date.now()
+    this.emitJobs(true)
+    this.schedule()
+    return job
   }
 
   shutdown(): void {
@@ -872,18 +933,8 @@ export class DownloadManager extends EventEmitter {
         // wrong the moment the window opens, so the row says what it can see.
         if (restored.status === 'completed') {
           const saved = restored.mediaFiles.length > 0 ? restored.mediaFiles : restored.filePath ? [restored.filePath] : []
-          const missing = saved.filter((file) => !fs.existsSync(file))
-          if (missing.length > 0 && missing.length === saved.length) {
-            restored.note = bi(
-              'مش لاقي الملف على الجهاز دلوقتي — يمكن اتنقل أو اتمسح، أو الدرايف مش موصول.',
-              'The file is not on this machine right now — it may have been moved or deleted, or the drive is not connected.'
-            )
-          } else if (missing.length > 0) {
-            restored.note = bi(
-              `${missing.length} من ${saved.length} ملف مش موجودين على الجهاز دلوقتي.`,
-              `${missing.length} of ${saved.length} files are not on this machine right now.`
-            )
-          }
+          const note = missingFileNote(saved)
+          if (note) restored.note = note
         }
         this.jobs.set(restored.id, restored)
       }

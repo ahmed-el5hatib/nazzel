@@ -26,6 +26,8 @@ interface Props {
   onClose: () => void
   onSave: (patch: Partial<Settings>) => Promise<void>
   onChooseFolder: () => Promise<string>
+  onExportBackup: () => Promise<string | null>
+  onImportBackup: () => Promise<string | null>
   onNewToken: () => Promise<void>
   onInstall: (tool: 'ytdlp' | 'ytdlp-newest' | 'ffmpeg' | 'whisper') => Promise<void>
 }
@@ -43,6 +45,8 @@ export default function SettingsDialog({
   onClose,
   onSave,
   onChooseFolder,
+  onExportBackup,
+  onImportBackup,
   onNewToken,
   onInstall
 }: Props) {
@@ -538,6 +542,39 @@ export default function SettingsDialog({
               </button>
               <button className="ghost" onClick={() => void onNewToken()}>
                 {t('توكن جديد', 'New token')}
+              </button>
+            </div>
+          </div>
+
+          <div className="section-head">
+            <h3>{t('نسخة احتياطية', 'Backup and restore')}</h3>
+            <span className="hint">
+              {t('الإعدادات وقائمة التحميل في ملف واحد', 'The settings and the queue in one file')}
+            </span>
+          </div>
+
+          <div className="tool-card">
+            <div>
+              <div className="tool-name">{t('احفظ أو ارجّع', 'Save or restore')}</div>
+              <div className="tool-state">
+                {t(
+                  'الملف فيه الإعدادات والقائمة. الملفات نفسها مش جواه. الاستيراد بيضيف الناقص وبيسيب اللي موجود.',
+                  'The file holds the settings and the queue, not the downloads themselves. Importing adds what is missing and leaves what is already here.'
+                )}
+              </div>
+            </div>
+            <div className="field-row">
+              <button
+                className="ghost"
+                onClick={async () => setOpenNote(await onExportBackup())}
+              >
+                {t('احفظ نسخة', 'Save a backup')}
+              </button>
+              <button
+                className="ghost"
+                onClick={async () => setOpenNote(await onImportBackup())}
+              >
+                {t('ارجّع من نسخة', 'Restore a backup')}
               </button>
             </div>
           </div>

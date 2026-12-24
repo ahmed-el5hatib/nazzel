@@ -191,6 +191,10 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ env.RELEASE_TAG }}
+          # The release is titled with the app's name, not just the tag: the
+          # releases page is what people land on, and "v0.1.58" says nothing
+          # about what it is.
+          name: Nazzel ${{ env.RELEASE_TAG }}
           target_commitish: ${{ github.sha }}
           draft: true
           files: |

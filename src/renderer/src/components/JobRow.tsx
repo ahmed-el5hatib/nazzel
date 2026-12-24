@@ -29,6 +29,7 @@ interface Props {
   onRemove: (id: string) => void
   onReveal: (id: string) => void
   onTranscribe: (id: string) => void
+  onRedownload: (id: string) => void
 }
 
 /**
@@ -50,7 +51,7 @@ const STATUS: Record<
   canceled: { label: ['اتوقف', 'Stopped'], tone: 'red', icon: <StopIcon /> }
 }
 
-function JobRow({ job, onPause, onResume, onCancel, onRemove, onReveal, onTranscribe }: Props) {
+function JobRow({ job, onPause, onResume, onCancel, onRemove, onReveal, onTranscribe, onRedownload }: Props) {
   const { lang, t } = useI18n()
   // A queue file written by another version can carry a status this window does
   // not know. One unknown row must not take the whole window down with it.
@@ -224,6 +225,17 @@ function JobRow({ job, onPause, onResume, onCancel, onRemove, onReveal, onTransc
             <FolderIcon />
           </button>
         )}
+        {/* A finished row whose file is gone, or one someone wants a second copy
+            of: the row goes back to work with the same folder and quality. */}
+        {(job.status === 'completed' || job.status === 'canceled' || job.status === 'error') && (
+          <button
+            className="icon-btn"
+            title={t('نزّله تاني', 'Download again')}
+            onClick={() => onRedownload(job.id)}
+          >
+            <RetryIcon />
+          </button>
+        )}
         {running && (
           <button className="icon-btn danger" title={t('اقفل التحميل', 'Cancel')} onClick={() => onCancel(job.id)}>
             <TrashIcon />
@@ -252,7 +264,8 @@ function sameRow(prev: Props, next: Props): boolean {
     prev.onCancel !== next.onCancel ||
     prev.onRemove !== next.onRemove ||
     prev.onReveal !== next.onReveal ||
-    prev.onTranscribe !== next.onTranscribe
+    prev.onTranscribe !== next.onTranscribe ||
+    prev.onRedownload !== next.onRedownload
   ) {
     return false
   }

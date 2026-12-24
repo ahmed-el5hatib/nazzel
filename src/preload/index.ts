@@ -47,6 +47,11 @@ const api = {
   retry: (id: string) => ipcRenderer.invoke('nazzel:retry', id),
   remove: (id: string) => ipcRenderer.invoke('nazzel:remove', id),
   clearFinished: () => ipcRenderer.invoke('nazzel:clear-finished'),
+  redownload: (id: string): Promise<Job | undefined> => ipcRenderer.invoke('nazzel:redownload', id),
+  exportBackup: (): Promise<{ ok: boolean; canceled?: boolean; path?: string; jobs?: number; reason?: string }> =>
+    ipcRenderer.invoke('nazzel:backup-export'),
+  importBackup: (): Promise<{ ok: boolean; canceled?: boolean; added?: number; skipped?: number; path?: string; reason?: string }> =>
+    ipcRenderer.invoke('nazzel:backup-import'),
   transcribeAgain: (id: string) => ipcRenderer.invoke('nazzel:transcribe-again', id),
   reveal: (id: string): Promise<{ ok: boolean; reason?: string }> => ipcRenderer.invoke('nazzel:reveal', id),
   openFile: (id: string): Promise<{ ok: boolean; reason?: string }> => ipcRenderer.invoke('nazzel:open-file', id),

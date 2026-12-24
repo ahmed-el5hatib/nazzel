@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.1.58 - 2026-12-24
+
+- The queue can be saved and read back. Settings has a **Backup and restore** card: *Save a
+  backup* writes one JSON file with the settings and every row of the queue, and *Restore a
+  backup* reads one back in. The downloads themselves are not in it - the file is a few
+  kilobytes - but the hundred links someone collected are no longer lost when the app is
+  uninstalled, the profile is reset, or the machine is replaced.
+- Importing adds and never overwrites. A link that is already in the queue is counted and
+  skipped, so importing the same file twice changes nothing. A row that was finished comes back
+  finished, and says plainly that its file is not on this machine when it is not. A download that
+  was mid-flight comes back waiting, because its partial file did not travel with the backup. The
+  bridge token stays this machine's, and a download folder that does not exist here is ignored in
+  favour of the one that does.
+- A file that cannot fit on the disk is refused before it starts. The app asks the destination
+  device how much room it has, keeps 64 MB of it free, and says how big the file is and how much
+  is left instead of writing until the disk fills and leaving a partial file behind. A resume
+  only asks for the bytes it still has to fetch, and a server that will not say how big the file
+  is is not turned away over a size nobody knows.
+- A finished row can be downloaded again: the arrow beside *Show in folder* puts the same link
+  back in the queue with the folder, the quality, the subtitles and the transcript choice it was
+  given the first time. It is the way back from a deleted file, a moved folder or a drive that is
+  not plugged in.
+
 ## 0.1.57 - 2026-12-19
 
 - whisper.cpp is verified the way the other two helpers are. Its archive has to match a recorded

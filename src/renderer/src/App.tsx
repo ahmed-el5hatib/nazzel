@@ -159,6 +159,14 @@ export default function App() {
     },
     [flash, t]
   )
+  const onRedownloadJob = useCallback(
+    async (id: string) => {
+      const job = await window.nazzel.redownload(id)
+      if (!job) flash(t('مش قادر ينزّل السطر ده تاني دلوقتي', 'That row cannot be downloaded again right now'))
+      else flash(t('رجّعناه للطابور — هينزل تاني بنفس الإعدادات', 'Back in the queue — it downloads again with the same settings'))
+    },
+    [flash, t]
+  )
 
   const visible = useMemo(() => {
     const matched = jobs.filter((job) => matchesHistory(job, search))
@@ -378,6 +386,7 @@ export default function App() {
               onRemove={onRemoveJob}
               onReveal={onRevealJob}
               onTranscribe={onTranscribeJob}
+              onRedownload={onRedownloadJob}
             />
           ))
         )}
@@ -509,6 +518,24 @@ export default function App() {
             setSettings(next)
           }}
           onChooseFolder={() => window.nazzel.chooseFolder()}
+          onExportBackup={async () => {
+            const result = await window.nazzel.exportBackup()
+            if (result.canceled) return null
+            if (!result.ok) return result.reason ?? t('مش قادر يحفظ النسخة', 'The backup could not be saved')
+            return t(
+              `اتحفظت نسخة فيها ${result.jobs ?? 0} سطر في ${result.path ?? ''}`,
+              `Saved a backup of ${result.jobs ?? 0} rows to ${result.path ?? ''}`
+            )
+          }}
+          onImportBackup={async () => {
+            const result = await window.nazzel.importBackup()
+            if (result.canceled) return null
+            if (!result.ok) return result.reason ?? t('مش قادر يقرا النسخة', 'The backup could not be read')
+            return t(
+              `اتضاف ${result.added ?? 0} سطر، و${result.skipped ?? 0} كانوا موجودين بالفعل`,
+              `Added ${result.added ?? 0} rows and skipped ${result.skipped ?? 0} that were already queued`
+            )
+          }}
           onNewToken={async () => {
             const next = await window.nazzel.newBridgeToken()
             setSettings(next)

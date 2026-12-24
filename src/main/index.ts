@@ -1,6 +1,7 @@
 import { app, BrowserWindow, clipboard, ipcMain, nativeTheme, Notification, shell, dialog } from 'electron'
 import * as path from 'node:path'
 import * as fs from 'node:fs'
+import { randomUUID } from 'node:crypto'
 import { DownloadManager } from './engine/manager.js'
 import { listPlaylistInfo, listVideoInfo, resolveFfmpeg, resolveYtDlp, type YtDlpTool } from './engine/ytdlp.js'
 import {
@@ -17,6 +18,7 @@ import { loadSettings, newBridgeToken, normalizeSettings, saveSettings } from '.
 import { startBridge, type BridgeHandle, type BridgeRequest } from './engine/bridge.js'
 import { materializeExtension, type ExtensionFolder } from './engine/extension-bundle.js'
 import { sniffPage } from './engine/sniffer.js'
+import { makeBackup, mergeImport, parseBackup } from './engine/backup.js'
 import { Updater } from './engine/updater.js'
 import { ClipboardWatcher, type DownloadLink } from './engine/clipboard-watch.js'
 import type { Settings } from './engine/types.js'
@@ -603,6 +605,75 @@ function registerIpc(): void {
     broadcast('nazzel:settings', settings)
     return settings.downloadDir
   })
+
+  /**
+   * Save the settings and the queue as one file, wherever the person chooses.
+   * A backup that picks its own path is one nobody can find again.
+   */
+  ipcMain.handle('nazzel:backup-export', async () => {
+    const stamp = new Date().toISOString().slice(0, 10)
+    const result = await dialog.showSaveDialog({
+      title: bi('احفظ نسخة احتياطية من الإعدادات والقائمة', 'Save a backup of the settings and the queue'),
+      defaultPath: path.join(app.getPath('documents'), `nazzel-backup-${stamp}.json`),
+      filters: [{ name: 'JSON', extensions: ['json'] }]
+    })
+    if (result.canceled || !result.filePath) return { ok: false, canceled: true }
+    try {
+      const backup = makeBackup(settings, manager?.list() ?? [], app.getVersion())
+      fs.writeFileSync(result.filePath, JSON.stringify(backup, null, 2), 'utf8')
+      return { ok: true, path: result.filePath, jobs: backup.jobs.length }
+    } catch (err) {
+      return { ok: false, reason: err instanceof Error ? err.message : String(err) }
+    }
+  })
+
+  /**
+   * Read a backup back in. Nothing is deleted: a link that is already queued is
+   * counted and skipped, so importing the same file twice changes nothing.
+   */
+  ipcMain.handle('nazzel:backup-import', async () => {
+    const result = await dialog.showOpenDialog({
+      title: bi('اختار نسخة احتياطية', 'Choose a backup'),
+      defaultPath: app.getPath('documents'),
+      properties: ['openFile'],
+      filters: [{ name: 'JSON', extensions: ['json'] }]
+    })
+    if (result.canceled || !result.filePaths[0]) return { ok: false, canceled: true }
+    const file = result.filePaths[0]
+    let text: string
+    try {
+      const stat = fs.statSync(file)
+      if (stat.size > 64 * 1024 * 1024) {
+        return { ok: false, reason: bi('الملف ده كبير أوي على نسخة احتياطية.', 'That file is far too big to be a backup.') }
+      }
+      text = fs.readFileSync(file, 'utf8')
+    } catch (err) {
+      return { ok: false, reason: err instanceof Error ? err.message : String(err) }
+    }
+    const parsed = parseBackup(text)
+    if (!parsed.ok) return { ok: false, reason: parsed.reason }
+    if (!manager) return { ok: false, reason: bi('قائمة التحميل لسه مش جاهزة.', 'The download queue is not ready yet.') }
+    const existing = new Set(manager.list().map((job) => job.url))
+    const merged = mergeImport({
+      backup: parsed.backup,
+      existingUrls: existing,
+      current: settings,
+      now: Date.now(),
+      makeId: () => randomUUID()
+    })
+    const added = manager.adopt(merged.jobs)
+    settings = merged.settings
+    saveSettings(settingsPath(), settings)
+    manager.setSettings(settings)
+    applyClipboardSetting()
+    broadcast('nazzel:settings', settings)
+    updater?.setEnabled(settings.autoUpdate)
+    void refreshTools()
+    void restartBridge()
+    return { ok: true, added, skipped: merged.skipped, path: file }
+  })
+
+  ipcMain.handle('nazzel:redownload', (_e, id: string) => manager?.redownload(id))
 
   ipcMain.handle('nazzel:update-settings', (_e, patch: Partial<Settings>) => {
     settings = normalizeSettings({ ...settings, ...patch })

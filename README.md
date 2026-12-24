@@ -203,6 +203,14 @@ taken a second time, and neither is one that is already in the queue.
 - **Sensible fallbacks.** Servers that ignore `Range` get a single stream. Servers that
   compress the response are decompressed. A connection that drops mid-range is retried from
   the byte it reached. Existing files are never overwritten (`report.pdf`, `report (1).pdf`).
+- **Room is checked first.** Before the first byte, the app asks the destination device how much
+  space it has and keeps 64 MB of it free. A file that cannot fit is refused with both numbers -
+  how big the file is and how much is left - instead of writing until the disk fills. A resume is
+  only asked for the bytes it still has to fetch, and a server that will not say how big the file
+  is is never turned away over a size nobody knows.
+- **Download again.** The arrow on a finished row puts the same link back in the queue with the
+  folder, quality, subtitles and transcript choice it was given the first time. That is the way
+  back from a file that was deleted, a folder that moved, or a drive that is not plugged in.
 - **Helper installs.** yt-dlp, ffmpeg and whisper.cpp can be installed from Settings into the
   app's own folder, no system PATH editing. Each one is pinned to a known version and checked
   against a digest before it is used - the publisher's checksum file for yt-dlp and ffmpeg, a
@@ -262,6 +270,23 @@ A watch link that happens to carry `&list=` downloads that one video. The list i
 ![Two finished jobs, one audio with a subtitle and one playlist](docs/screenshots/youtube-done.webp)
 
 *Finished rows say what they did: `MP3 192k`, `ترجمة ar`, `3 ملف`.*
+
+## Backup and restore
+
+**Settings → Backup and restore** writes the settings and every row of the queue into one JSON
+file, wherever you choose to put it. The downloads themselves are not in it: the file is a few
+kilobytes, and it is meant to be small enough to keep on a USB stick.
+
+Importing merges. Nothing on the queue is deleted and nothing is doubled: a link that is already
+queued is counted and skipped, so importing the same file twice changes nothing. A finished row
+comes back finished and says so plainly when its file is not on this machine; a download that was
+mid-flight comes back waiting, because its partial file did not travel with the backup. The
+bridge token stays this machine's, and a download folder that does not exist here is ignored in
+favour of the one that does.
+
+The file is checked before anything is imported. A file that is not a Nazzel backup, one written
+by a newer version, and a row that is not an `http`/`https` link are all refused or skipped with a
+sentence that says which.
 
 ## Scheduled downloads
 
@@ -405,7 +430,7 @@ traffic quota. Browser downloads and video jobs handled by yt-dlp are not capped
 
 ## Status
 
-Version 0.1.55. Working today, on Windows and Linux:
+Version 0.1.58. Working today, on Windows and Linux:
 
 - Any HTTP/HTTPS file, split across several connections, with pause, resume and retry.
 - YouTube and other video sites through yt-dlp: a format picker, audio-only as MP3 or M4A
@@ -415,11 +440,12 @@ Version 0.1.55. Working today, on Windows and Linux:
 - Scheduled downloads, one shared speed cap, and the browser extension carried inside the
   installer, which can take over a download the browser starts.
 - Local transcription with whisper, on this machine.
+- A backup of the settings and the queue in one file, room checked before a download starts, and
+  a finished row that can be fetched again.
 - The app checks for its own updates and offers them.
 
-Not there yet, and not pretending otherwise: per-host speed limits (the cap is one shared
-limit), a macOS build, and code signing on either platform - so both installers warn the
-first time.
+Not there yet, and not pretending otherwise: a macOS build, and code signing on either
+platform - so both installers warn the first time.
 
 ## Build from source
 

@@ -7,7 +7,8 @@ import * as zlib from 'node:zlib'
 import { httpRequest } from './http.js'
 import { probeUrl } from './probe.js'
 import type { ProgressUpdate } from './types.js'
-import { delay, sanitizeFilename, uniquePath } from './util.js'
+import { delay, humanBytes, sanitizeFilename, uniquePath } from './util.js'
+import { roomFor } from '../../shared/disk-space.js'
 
 /** Below this size a file is not worth splitting: the overhead wins. */
 const MIN_SEGMENT_BYTES = 512 * 1024
@@ -66,6 +67,12 @@ export interface HttpDownloadOptions {
   rejectHtml?: boolean
   rateLimiter?: DownloadRateLimiter
   timeoutMs?: number
+  /**
+   * Free bytes on the device holding the destination. The default asks the
+   * filesystem; tests pass their own so the refusal can be exercised without
+   * filling a real disk.
+   */
+  freeSpace?: (dir: string) => Promise<number | null>
 }
 
 export interface DownloadOutcome {
@@ -96,6 +103,7 @@ export class HttpDownload {
   private readonly timeoutMs: number
 
   private readonly rateLimiter: DownloadRateLimiter | undefined
+  private readonly freeSpace: (dir: string) => Promise<number | null>
   private finalUrl = ''
   private finalPath = ''
   private partPath = ''
@@ -126,6 +134,7 @@ export class HttpDownload {
     this.onStart = options.onStart
     this.rejectHtml = options.rejectHtml ?? false
     this.timeoutMs = options.timeoutMs ?? 30_000
+    this.freeSpace = options.freeSpace ?? freeBytesIn
   }
 
   get destination(): string {
@@ -194,6 +203,10 @@ export class HttpDownload {
       totalBytes: this.total,
       resumable: canSegment
     })
+
+    // Nothing has been written yet: the part file is opened below. Refusing here
+    // costs a sentence instead of a half file on a full disk.
+    await this.checkRoom(this.downloaded)
 
     // No usable state means nothing in the part file can be trusted: it may be a
     // leftover from a bigger file, and keeping it would leave trailing bytes or
@@ -278,6 +291,30 @@ export class HttpDownload {
       totalBytes: this.total,
       resumable: this.resumable
     }
+  }
+
+  /**
+   * Refuse a download that cannot fit on the destination device.
+   *
+   * What is already in the part file is not needed again, so a resume is only
+   * asked for the bytes it still has to fetch. An unknown size, or a device that
+   * will not report its free space, is not a reason to stop.
+   */
+  private async checkRoom(alreadyOnDisk: number): Promise<void> {
+    if (this.total === null || this.total <= 0) return
+    const needed = Math.max(0, this.total - Math.max(0, alreadyOnDisk))
+    if (needed === 0) return
+    const free = await this.freeSpace(this.destDir)
+    const room = roomFor(free, needed)
+    if (room.ok) return
+    const freeBytes = room.freeBytes ?? 0
+    this.log(`not enough room: ${humanBytes(freeBytes)} free, ${humanBytes(needed)} needed`)
+    throw new Error(
+      bi(
+        `المساحة مش كفاية: الملف محتاج ${humanBytes(needed)} والمتبقي على الجهاز ${humanBytes(freeBytes)}. فضّي شوية مساحة أو اختار مجلد تاني من الإعدادات.`,
+        `There is not enough room: this file needs ${humanBytes(needed)} and the device has ${humanBytes(freeBytes)} free. Free some space, or pick another folder in Settings.`
+      )
+    )
   }
 
   private planSegments(total: number): Segment[] {
@@ -540,4 +577,19 @@ function defaultNameFromUrl(url: string): string {
     /* ignore */
   }
   return 'download'
+}
+
+/**
+ * Free bytes on the device that holds `dir`. `bavail` is what an ordinary user
+ * may write, which is the number that matters; a device that cannot answer says
+ * so with null rather than with a guess.
+ */
+async function freeBytesIn(dir: string): Promise<number | null> {
+  try {
+    const stats = await fsp.statfs(dir)
+    const free = Number(stats.bavail) * Number(stats.bsize)
+    return Number.isFinite(free) ? free : null
+  } catch {
+    return null
+  }
 }
