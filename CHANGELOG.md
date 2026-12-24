@@ -22,6 +22,7 @@
   back in the queue with the folder, the quality, the subtitles and the transcript choice it was
   given the first time. It is the way back from a deleted file, a moved folder or a drive that is
   not plugged in.
+- Assets: Setup 196,955,014 bytes, portable 182,196,109 bytes, AppImage 240,638,490 bytes, deb 201,861,248 bytes
 
 ## 0.1.57 - 2026-12-19
 
