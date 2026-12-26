@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.1.59 - 2026-12-26
+
+- **Retry every failed row at once.** A network that drops takes a whole batch with it: five rows
+  fail together and pressing play on each one is busywork. The toolbar now offers *Retry failed*
+  with the count, and every failed or stopped row goes back in the queue keeping its link, its
+  folder and its options. A finished row is not touched.
+- **Pause all, and resume all.** *Pause all* stops every running row and marks the waiting ones
+  paused too, so the queue does not start the next one the moment a slot frees up - which is what
+  pausing one row at a time used to do, one after another. Partials are kept, as with a single
+  pause, and *Resume all* puts everything back.
+- **The status bar says how much room is left** on the device the downloads are saved to, asked
+  again when the folder changes and when the queue starts or stops moving. A device that will not
+  report its free space simply leaves the number out.
+
 ## 0.1.58 - 2026-12-24
 
 - The queue can be saved and read back. Settings has a **Backup and restore** card: *Save a

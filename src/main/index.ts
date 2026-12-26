@@ -544,6 +544,24 @@ function registerIpc(): void {
   ipcMain.handle('nazzel:retry', (_e, id: string) => manager?.resume(id))
   ipcMain.handle('nazzel:remove', (_e, id: string) => manager?.remove(id))
   ipcMain.handle('nazzel:clear-finished', () => manager?.clearFinished())
+  ipcMain.handle('nazzel:retry-failed', () => manager?.retryAllFailed() ?? 0)
+  ipcMain.handle('nazzel:pause-all', () => manager?.pauseAll() ?? 0)
+  ipcMain.handle('nazzel:resume-all', () => manager?.resumeAll() ?? 0)
+
+  /**
+   * Free bytes on the device the downloads are saved to, so the window can say
+   * it before a download fills it. A device that will not answer says null
+   * rather than a guess.
+   */
+  ipcMain.handle('nazzel:disk-space', async () => {
+    try {
+      const stats = await fs.promises.statfs(settings.downloadDir)
+      const free = Number(stats.bavail) * Number(stats.bsize)
+      return Number.isFinite(free) ? free : null
+    } catch {
+      return null
+    }
+  })
   ipcMain.handle('nazzel:transcribe-again', (_e, id: string) => manager?.transcribeAgain(id))
 
   /**

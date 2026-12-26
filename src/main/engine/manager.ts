@@ -296,6 +296,77 @@ export class DownloadManager extends EventEmitter {
     }
   }
 
+  /**
+   * Every row that failed or was stopped goes back in the queue at once.
+   *
+   * A network that drops takes a whole batch with it: five rows that were
+   * downloading all fail together, and pressing play on each one is busywork.
+   * Nothing is thrown away here - the jobs keep their links, their folders and
+   * their options, and a row that is already moving is left alone.
+   */
+  retryAllFailed(): number {
+    let count = 0
+    for (const job of this.list()) {
+      if (job.status !== 'error' && job.status !== 'canceled') continue
+      job.status = 'queued'
+      job.error = null
+      job.note = null
+      job.speed = 0
+      job.etaSeconds = null
+      job.finishedAt = null
+      count++
+    }
+    if (count > 0) {
+      this.emitJobs(true)
+      this.schedule()
+    }
+    return count
+  }
+
+  /**
+   * Stop everything that is moving, keeping every partial file.
+   *
+   * A waiting row is marked paused too, so the queue does not start the next
+   * one the moment a slot frees up - which is what pausing one row at a time
+   * used to do, one after another, all evening.
+   */
+  pauseAll(): number {
+    let count = 0
+    for (const job of this.list()) {
+      if (job.status === 'queued') {
+        job.status = 'paused'
+        count++
+        continue
+      }
+      if (!['downloading', 'probing', 'processing'].includes(job.status)) continue
+      const control = this.controls.get(job.id)
+      if (!control) continue
+      control.paused = true
+      control.http?.pause()
+      count++
+    }
+    if (count > 0) this.emitJobs(true)
+    return count
+  }
+
+  /** Put back everything that was paused, in one action. */
+  resumeAll(): number {
+    let count = 0
+    for (const job of this.list()) {
+      if (job.status !== 'paused') continue
+      job.status = 'queued'
+      job.error = null
+      job.note = null
+      job.speed = 0
+      count++
+    }
+    if (count > 0) {
+      this.emitJobs(true)
+      this.schedule()
+    }
+    return count
+  }
+
   clearFinished(): void {
     for (const job of this.list()) {
       if (['completed', 'canceled'].includes(job.status)) this.jobs.delete(job.id)

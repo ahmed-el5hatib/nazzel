@@ -47,6 +47,10 @@ const api = {
   retry: (id: string) => ipcRenderer.invoke('nazzel:retry', id),
   remove: (id: string) => ipcRenderer.invoke('nazzel:remove', id),
   clearFinished: () => ipcRenderer.invoke('nazzel:clear-finished'),
+  retryFailed: (): Promise<number> => ipcRenderer.invoke('nazzel:retry-failed'),
+  pauseAll: (): Promise<number> => ipcRenderer.invoke('nazzel:pause-all'),
+  resumeAll: (): Promise<number> => ipcRenderer.invoke('nazzel:resume-all'),
+  diskSpace: (): Promise<number | null> => ipcRenderer.invoke('nazzel:disk-space'),
   redownload: (id: string): Promise<Job | undefined> => ipcRenderer.invoke('nazzel:redownload', id),
   exportBackup: (): Promise<{ ok: boolean; canceled?: boolean; path?: string; jobs?: number; reason?: string }> =>
     ipcRenderer.invoke('nazzel:backup-export'),

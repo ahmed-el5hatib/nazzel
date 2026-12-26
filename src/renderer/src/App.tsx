@@ -55,6 +55,7 @@ export default function App() {
     return 'light'
   })
   const [notice, setNotice] = useState<string | null>(null)
+  const [freeSpace, setFreeSpace] = useState<number | null>(null)
   const noticeTimer = useRef<number | null>(null)
 
   useEffect(() => {
@@ -168,6 +169,13 @@ export default function App() {
     [flash, t]
   )
 
+  // How much room the download folder's device has. Asked again whenever the
+  // folder changes and whenever the queue starts or stops moving, so the number
+  // is not a reading from the start of the session.
+  useEffect(() => {
+    void window.nazzel.diskSpace().then(setFreeSpace)
+  }, [settings?.downloadDir, counts.done, anyActive])
+
   const visible = useMemo(() => {
     const matched = jobs.filter((job) => matchesHistory(job, search))
     if (filter === 'active') {
@@ -195,6 +203,8 @@ export default function App() {
 
   const totalSpeed = jobs.reduce((sum, job) => sum + (job.speed || 0), 0)
   const anyActive = jobs.some((job) => ['downloading', 'probing', 'processing', 'queued'].includes(job.status))
+  const failedCount = jobs.filter((job) => job.status === 'error' || job.status === 'canceled').length
+  const pausedCount = jobs.filter((job) => job.status === 'paused').length
 
   return (
     <div className="app">
@@ -338,6 +348,32 @@ export default function App() {
           <button className="ghost small" onClick={() => setShowLogs((value) => !value)}>
             {showLogs ? t('اقفل السجل', 'Hide log') : t('السجل', 'Log')}
           </button>
+          {failedCount > 0 && (
+            <button
+              className="ghost small"
+              title={t('كل سطر فشل أو اتوقف يرجع الطابور', 'Every failed or stopped row goes back in the queue')}
+              onClick={async () => {
+                const count = await window.nazzel.retryFailed()
+                if (count > 0) flash(t(`رجّعنا ${count} سطر للطابور`, `${count} rows are back in the queue`))
+              }}
+            >
+              {t(`جرّب الفاشل (${failedCount})`, `Retry failed (${failedCount})`)}
+            </button>
+          )}
+          {anyActive && (
+            <button
+              className="ghost small"
+              title={t('يوقف كل اللي بينزل ويسيب الملفات الناقصة زي ما هي', 'Stops everything that is moving and keeps every partial file')}
+              onClick={() => void window.nazzel.pauseAll()}
+            >
+              {t('وقّف الكل', 'Pause all')}
+            </button>
+          )}
+          {!anyActive && pausedCount > 0 && (
+            <button className="ghost small" onClick={() => void window.nazzel.resumeAll()}>
+              {t(`كمّل الكل (${pausedCount})`, `Resume all (${pausedCount})`)}
+            </button>
+          )}
           <button className="ghost small" onClick={() => window.nazzel.clearFinished()}>
             {t('نظّف اللي خلص', 'Clear finished')}
           </button>
@@ -432,6 +468,7 @@ export default function App() {
             t('بيحمّل…', 'Loading…')
           )}
           {portable ? ` · ${t('نسخة محمولة، بياناتها في', 'portable, data in')} ${portable}` : ''}
+          {freeSpace !== null ? ` · ${t(`${bytes(freeSpace)} فاضية`, `${bytes(freeSpace)} free`)}` : ''}
         </span>
         <span className="statusbar-right">
           {settings
