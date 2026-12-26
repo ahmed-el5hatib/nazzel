@@ -13,6 +13,12 @@
 - **The status bar says how much room is left** on the device the downloads are saved to, asked
   again when the folder changes and when the queue starts or stops moving. A device that will not
   report its free space simply leaves the number out.
+- **Installing ffmpeg works again.** The build the app asks for was deleted upstream: BtbN keeps
+  only a handful of autobuilds (the pinned 11 December one was gone by 26 December) and gyan no
+  longer publishes `ffmpeg-9.1-essentials_build.zip`, so Settings would have downloaded a 404 and
+  reported a failure. The app now asks for BtbN's current build and gyan's current
+  `ffmpeg-release-essentials.zip`, both still verified against the publisher's checksum before
+  anything is run.
 - The Linux build stopped taking the release with it when an upstream ffmpeg mirror moved. The
   pinned BtbN autobuild from 11 December was deleted upstream by 26 December and gyan stopped
   publishing its tar.xz, so the Linux job found nothing to download and failed after the Windows

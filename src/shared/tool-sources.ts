@@ -23,13 +23,13 @@ export const YTDLP_RELEASE_BASE = `https://github.com/yt-dlp/yt-dlp/releases/dow
 export const YTDLP_CHECKSUMS_URL = `${YTDLP_RELEASE_BASE}/SHA2-256SUMS`
 
 /** The ffmpeg builds the app is built and installed with, in the order tried. */
-export const FFMPEG_BTBN_BUILD = 'autobuild-2026-12-11-12-45'
+export const FFMPEG_BTBN_BUILD = 'autobuild-2026-12-26-12-40'
 export const FFMPEG_BTBN_BASE = `https://github.com/BtbN/FFmpeg-Builds/releases/download/${FFMPEG_BTBN_BUILD}`
 export const FFMPEG_BTBN_CHECKSUMS_URL = `${FFMPEG_BTBN_BASE}/checksums.sha256`
 export const FFMPEG_BTBN_ASSET = 'win64-gpl.zip'
 
-export const FFMPEG_GYAN_PACKAGE = 'ffmpeg-9.1-essentials_build.zip'
-export const FFMPEG_GYAN_URL = `https://www.gyan.dev/ffmpeg/builds/packages/${FFMPEG_GYAN_PACKAGE}`
+export const FFMPEG_GYAN_PACKAGE = 'ffmpeg-release-essentials.zip'
+export const FFMPEG_GYAN_URL = `https://www.gyan.dev/ffmpeg/builds/${FFMPEG_GYAN_PACKAGE}`
 export const FFMPEG_GYAN_SHA_URL = `${FFMPEG_GYAN_URL}.sha256`
 
 /**
