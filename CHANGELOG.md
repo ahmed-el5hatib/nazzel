@@ -13,6 +13,12 @@
 - **The status bar says how much room is left** on the device the downloads are saved to, asked
   again when the folder changes and when the queue starts or stops moving. A device that will not
   report its free space simply leaves the number out.
+- The Linux build stopped taking the release with it when an upstream ffmpeg mirror moved. The
+  pinned BtbN autobuild from 11 December was deleted upstream by 26 December and gyan stopped
+  publishing its tar.xz, so the Linux job found nothing to download and failed after the Windows
+  job had already uploaded. The build now tries the pinned build, then BtbN's rolling tag (still
+  checked against that release's own checksum file), then gyan's zip - each verified before it is
+  used - so a mirror moving on costs a slower build instead of a missing release.
 
 ## 0.1.58 - 2026-12-24
 

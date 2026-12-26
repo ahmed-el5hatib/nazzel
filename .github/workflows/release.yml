@@ -114,13 +114,20 @@ jobs:
           if ($actual -ne $expected.ToLower()) { throw "yt-dlp checksum mismatch: expected $expected, got $actual" }
           Write-Host "yt-dlp $version verified, sha256 $actual"
 
-      - name: Bundle ffmpeg (pinned, checksum verified, two sources)
+      - name: Bundle ffmpeg (pinned, checksum verified, three sources)
         shell: pwsh
         run: |
-          $btb = 'https://github.com/BtbN/FFmpeg-Builds/releases/download/autobuild-2026-12-11-12-45'
-          $gyan = 'https://www.gyan.dev/ffmpeg/builds/packages/ffmpeg-9.1-essentials_build.zip'
+          # BtbN keeps only a handful of autobuilds, so a dated tag disappears within
+          # days: 2026-12-11 was gone by 2026-12-26 and took the release with it. The
+          # dated tag stays first for a reproducible build; BtbN's rolling "latest"
+          # tag is the fallback, and its own checksum file still has to match, so a
+          # moving target is not an unverified one. gyan's zip is the last resort.
+          $btb = 'https://github.com/BtbN/FFmpeg-Builds/releases/download/autobuild-2026-12-26-12-40'
+          $btbLatest = 'https://github.com/BtbN/FFmpeg-Builds/releases/download/latest'
+          $gyan = 'https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip'
           $sources = @(
             @{ name = 'btbn'; url = $btb },
+            @{ name = 'btbn-latest'; url = $btbLatest },
             @{ name = 'gyan'; url = $gyan }
           )
           $done = $false
@@ -128,7 +135,7 @@ jobs:
             if ($done) { break }
             try {
               Write-Host "Trying $($src.name): $($src.url)"
-              if ($src.name -eq 'btbn') {
+              if ($src.name -like 'btbn*') {
                 Invoke-WebRequest -Uri "$($src.url)/checksums.sha256" -OutFile checksums.txt -MaximumRetryCount 3 -RetryIntervalSec 5
                 $line = Get-Content checksums.txt | Where-Object { $_ -match 'win64-gpl\.zip\s*$' } | Select-Object -First 1
                 if (-not $line) { throw 'no win64-gpl.zip listed in checksums' }
@@ -277,49 +284,71 @@ jobs:
           chmod +x resources/bin/yt-dlp
           echo "yt-dlp $version verified, sha256 $actual"
 
-      - name: Bundle ffmpeg (pinned, checksum verified, two sources)
+      - name: Bundle ffmpeg (pinned, checksum verified, three sources)
         run: |
           set -euo pipefail
-          btb="https://github.com/BtbN/FFmpeg-Builds/releases/download/autobuild-2026-12-11-12-45"
-          gyan="https://www.gyan.dev/ffmpeg/builds/packages/ffmpeg-9.1-essentials_build.tar.xz"
+          # BtbN keeps only a handful of autobuilds, so a dated tag disappears within
+          # days: autobuild-2026-12-11-12-45 was gone by 2026-12-26 and took the Linux
+          # release with it. The dated tag stays first for a reproducible build;
+          # BtbN's rolling "latest" tag is next, still checked against that release's
+          # own checksum file, so a moving target is not an unverified one. gyan's
+          # zip is the last resort, and its tar.xz is no longer published.
+          pinned="https://github.com/BtbN/FFmpeg-Builds/releases/download/autobuild-2026-12-26-12-40"
+          latest="https://github.com/BtbN/FFmpeg-Builds/releases/download/latest"
+          gyan="https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip"
+
           try_btbn() {
-            curl -fsSL --retry 3 --retry-delay 5 -o checksums.txt "$btb/checksums.sha256"
-            line=$(grep -E 'linux64-gpl\.tar\.xz$' checksums.txt | head -1)
+            base="$1"
+            curl -fsSL --retry 3 --retry-delay 5 -o checksums.txt "$base/checksums.sha256" || return 1
+            line=$(grep -E 'linux64-gpl[.]tar[.]xz$' checksums.txt | head -1)
             [ -n "$line" ] || return 1
             expected=$(echo "$line" | awk '{print $1}')
             asset=$(echo "$line" | awk '{print $NF}')
-            curl -fsSL --retry 3 --retry-delay 5 -o ffmpeg.tar.xz "$btb/$asset"
+            curl -fsSL --retry 3 --retry-delay 5 -o ffmpeg.tar.xz "$base/$asset" || return 1
             echo "$expected" > expected.txt
+            KIND=tar
           }
           try_gyan() {
-            curl -fsSL --retry 3 --retry-delay 5 -o ffmpeg.tar.xz "$gyan"
-            curl -fsSL --retry 3 --retry-delay 5 -o expected.txt "$gyan.sha256"
+            curl -fsSL --retry 3 --retry-delay 5 -o ffmpeg.zip "$gyan" || return 1
+            curl -fsSL --retry 3 --retry-delay 5 -o expected.txt "$gyan.sha256" || return 1
+            KIND=zip
           }
+
           done_ok=0
-          for source in btbn gyan; do
+          for source in "$pinned" "$latest" gyan; do
             [ "$done_ok" = 1 ] && break
-            rm -rf ffmpeg-tmp ffmpeg.tar.xz expected.txt checksums.txt
-            if "try_$source"; then
-              expected=$(head -1 expected.txt | awk '{print $1}')
-              actual=$(sha256sum ffmpeg.tar.xz | awk '{print $1}')
-              if [ "$expected" != "$actual" ]; then
-                echo "ffmpeg checksum mismatch from $source: expected $expected, got $actual" >&2
-                continue
-              fi
-              mkdir -p ffmpeg-tmp
-              tar -xJf ffmpeg.tar.xz -C ffmpeg-tmp
-              exe=$(find ffmpeg-tmp -name ffmpeg -type f | head -1)
-              if [ -z "$exe" ]; then
-                echo "no ffmpeg binary inside the $source archive" >&2
-                continue
-              fi
-              cp "$exe" resources/bin/ffmpeg
-              chmod +x resources/bin/ffmpeg
-              echo "ffmpeg from $source verified, sha256 $actual"
-              done_ok=1
+            rm -rf ffmpeg-tmp ffmpeg.tar.xz ffmpeg.zip expected.txt checksums.txt
+            KIND=""
+            if [ "$source" = gyan ]; then
+              try_gyan || { echo "source gyan did not answer with a usable archive" >&2; continue; }
             else
-              echo "source $source did not answer with a usable archive" >&2
+              try_btbn "$source" || { echo "source $source did not answer with a usable archive" >&2; continue; }
             fi
+            expected=$(head -1 expected.txt | awk '{print $1}')
+            if [ "$KIND" = tar ]; then
+              actual=$(sha256sum ffmpeg.tar.xz | awk '{print $1}')
+            else
+              actual=$(sha256sum ffmpeg.zip | awk '{print $1}')
+            fi
+            if [ "$expected" != "$actual" ]; then
+              echo "ffmpeg checksum mismatch from $source: expected $expected, got $actual" >&2
+              continue
+            fi
+            mkdir -p ffmpeg-tmp
+            if [ "$KIND" = tar ]; then
+              tar -xJf ffmpeg.tar.xz -C ffmpeg-tmp
+            else
+              unzip -q ffmpeg.zip -d ffmpeg-tmp
+            fi
+            exe=$(find ffmpeg-tmp -name ffmpeg -type f | head -1)
+            if [ -z "$exe" ]; then
+              echo "no ffmpeg binary inside the $source archive" >&2
+              continue
+            fi
+            cp "$exe" resources/bin/ffmpeg
+            chmod +x resources/bin/ffmpeg
+            echo "ffmpeg from $source verified, sha256 $actual"
+            done_ok=1
           done
           [ "$done_ok" = 1 ] || { echo "ffmpeg could not be fetched and verified from any source" >&2; exit 1; }
           ls -l resources/bin
