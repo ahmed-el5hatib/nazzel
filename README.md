@@ -185,6 +185,11 @@ taken a second time, and neither is one that is already in the queue.
   is not plugged in, the row says it cannot find it instead of just reading "saved". If the download
   folder itself was deleted, adding a link builds it again rather than turning the link away.
 - **A queue.** Add as many links as you like; the number of simultaneous downloads is a setting.
+  When a connection drops and takes several rows with it, **Retry failed** puts every failed and
+  stopped row back in the queue at once, each with its own folder and options. **Pause all** stops
+  the running rows *and* marks the waiting ones paused, so nothing starts behind your back;
+  **Resume all** puts them back. The status bar says how much room is left on the disk the
+  downloads are saved to.
   Pasting a whole message is fine too: when the text holds one link, the link is what gets added,
   and text with several links points you at **Add multiple links** instead of guessing. A link that
   is already queued or downloading is not added a second time, so pressing Add twice cannot put two
@@ -430,7 +435,7 @@ traffic quota. Browser downloads and video jobs handled by yt-dlp are not capped
 
 ## Status
 
-Version 0.1.58. Working today, on Windows and Linux:
+Version 0.1.59. Working today, on Windows and Linux:
 
 - Any HTTP/HTTPS file, split across several connections, with pause, resume and retry.
 - YouTube and other video sites through yt-dlp: a format picker, audio-only as MP3 or M4A
